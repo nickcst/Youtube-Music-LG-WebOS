@@ -8,8 +8,7 @@
   // The ones in ADDED aren't in YouTube's own menu: charts, and YouTube
   // Music's library pages, which are empty until you sign in. YouTube's general library, with its
   // watch history, is FElibrary; all YouTube playlists are FEplaylist_aggregation.
-  var MENU = ['FEtopics_music', 'SEARCH', 'FEmusic_my_charts', 'FEmusic_my_playlists', 'FEmusic_my_songs',
-    'FEmusic_my_albums', 'FEmusic_my_recent'];
+  var MENU = ['FEtopics_music', 'SEARCH', 'FEmusic_my_charts', 'FEmusic_my_playlists', 'FEmusic_my_songs'];
   // The ids here are this script's own, and YouTube is asked for the real page
   // instead. With the real ids, YouTube moves you out of the menu as soon as you
   // reach the entry.
@@ -17,9 +16,7 @@
     // Any chart playlist the page doesn't offer will do: showCharts replaces it.
     FEmusic_my_charts: { title: 'Charts', icon: 'TRENDING', page: 'VLPL4fGSI1pDJn6H1adzIM6ez64e8bHXKNTj' },
     FEmusic_my_playlists: { title: 'Playlists', icon: 'SUBSCRIPTIONS', page: 'FEmusic_liked_playlists' },
-    FEmusic_my_albums: { title: 'Albums', icon: 'BOOKMARK', page: 'FEmusic_liked_albums' },
-    FEmusic_my_songs: { title: 'Liked songs', icon: 'LIKE', page: 'FEmusic_liked_videos' },
-    FEmusic_my_recent: { title: 'Recently played', icon: 'WATCH_HISTORY', page: 'FEmusic_last_played' }
+    FEmusic_my_songs: { title: 'Liked songs', icon: 'LIKE', page: 'FEmusic_liked_videos' }
   };
   // Playlists by YouTube Music Global Charts, which YouTube keeps up to date. For
   // each country (ZZ: global): Top 100 Songs, then Daily Top Music Videos,
@@ -434,4 +431,57 @@
       if (type === 'keydown') window.location.hash = hash;
     }, true);
   });
+
+  // More room between the menu and the page. Playlist pages have no menu.
+  var style = document.createElement('style');
+  style.textContent =
+    'ytlr-tv-surface-content-renderer, ytlr-classic-search-page { margin-left: 2.5vw }' +
+    'ytlr-tv-surface-content-renderer ytlr-two-column-renderer { margin-left: -2.5vw }' +
+    'ytlr-guide-entry-renderer:hover ytlr-button:not(.zylon-focus) { background: rgba(255, 255, 255, .1) !important }';
+  function addStyle() {
+    document.documentElement.appendChild(style);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addStyle);
+  else addStyle();
+
+  // YouTube's menu only opens with the arrow keys. Open it for the pointer too, by
+  // pressing Left until the menu has the focus, and Right when the pointer leaves.
+  var LEFT = 37;
+  var RIGHT = 39;
+  var openedByPointer = false;
+  var waitForExit = false;
+
+  function press(code) {
+    ['keydown', 'keyup'].forEach(function (type) {
+      var event = document.createEvent('Event');
+      event.initEvent(type, true, true);
+      event.keyCode = event.which = code;
+      (document.activeElement || document.body).dispatchEvent(event);
+    });
+  }
+
+  function menuHasFocus() {
+    return !!document.querySelector('ytlr-guide-response.zylon-focus');
+  }
+
+  document.addEventListener('mousemove', function (event) {
+    var menu = document.querySelector('ytlr-guide-response');
+    var hasMenu = menu && /^#\/(search|browse\?c=(?!VL))/.test(window.location.hash);
+    var inside = hasMenu && event.clientX < menu.getBoundingClientRect().right;
+    if (!inside) {
+      if (openedByPointer && hasMenu && menuHasFocus()) press(RIGHT);
+      openedByPointer = waitForExit = false;
+    } else if (!waitForExit && !menuHasFocus()) {
+      // A row can be scrolled far to the right.
+      for (var i = 0; i < 100 && !menuHasFocus(); i++) press(LEFT);
+      openedByPointer = menuHasFocus();
+      waitForExit = !openedByPointer;
+    }
+  });
+
+  // Choosing something closes the menu; keep it closed until the pointer has left.
+  document.addEventListener('click', function () {
+    openedByPointer = false;
+    waitForExit = true;
+  }, true);
 })();

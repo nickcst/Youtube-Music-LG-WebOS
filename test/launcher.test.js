@@ -51,8 +51,7 @@ test('menu script keeps only music entries and opens Music after sign-in', async
       .map((i) => (i.guideEntryRenderer.navigationEndpoint.browseEndpoint || { browseId: 'search' }).browseId), json);
     const all = [search, browse('FEtopics'), browse('FElibrary'), browse('FEtopics_music'), browse('FEtopics_gaming')];
 
-    const full = ['FEtopics_music', 'search', 'FEmusic_my_charts', 'FEmusic_my_playlists', 'FEmusic_my_songs',
-      'FEmusic_my_albums', 'FEmusic_my_recent'];
+    const full = ['FEtopics_music', 'search', 'FEmusic_my_charts', 'FEmusic_my_playlists', 'FEmusic_my_songs'];
     assert.deepEqual(await ids(guide(all, 'SIGN_IN')), full);
     await ids(guide(all, null, '0'));
     await page.waitForTimeout(100);
@@ -189,6 +188,37 @@ test('Charts opens a page with the lists for the country and the world', async (
       'Song | Singer | Official Music Video', 'Name Official MV', 'Hello (Live)', '(Official Video)')),
     ['1. Wham! - Last Christmas', '2. Sia - Snowman', '3. Song', '4. Name', '5. Hello (Live)', '6. (Official Video)']);
     assert.deepEqual(await titles(first('PLmine', 'a')), ['a'], 'your own playlists are not numbered');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('the menu opens when the pointer reaches it and closes when it leaves', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    // A stand-in for YouTube's page: Left moves two steps to the menu, Right moves out.
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body style="margin:0;height:700px">
+      <ytlr-guide-response style="position:absolute;width:100px;height:700px"></ytlr-guide-response><script>
+      let at = 2; const keys = [];
+      document.addEventListener('keydown', (e) => {
+        keys.push(e.keyCode); at = Math.max(0, at + (e.keyCode === 37 ? -1 : 1));
+        document.querySelector('ytlr-guide-response').className = at ? '' : 'zylon-focus';
+      });</script>` }));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv#/browse?c=FEtopics_music');
+    const move = async (x) => { await page.mouse.move(x, 300); return page.evaluate(() => keys.splice(0)); };
+    assert.deepEqual(await move(400), []);
+    assert.deepEqual(await move(50), [37, 37]);
+    assert.deepEqual(await move(60), [], 'already open');
+    assert.deepEqual(await move(400), [39]);
+    await move(50);
+    await page.mouse.click(50, 300);
+    await page.evaluate(() => { at = 1; document.querySelector('ytlr-guide-response').className = ''; });
+    assert.deepEqual(await move(70), [], 'stays closed after choosing something');
+    await page.evaluate(() => { location.hash = '#/watch?v=x'; });
+    await move(400);
+    assert.deepEqual(await move(50), [], 'not while a video plays');
   } finally {
     await browser.close();
   }
