@@ -52,7 +52,8 @@ test('menu script keeps only music entries and opens Music after sign-in', async
     assert.deepEqual(await ids(guide(all, 'SIGN_IN')), ['FEtopics_music', 'search', 'FElibrary']);
     await page.waitForTimeout(100);
     assert.equal(page.url(), 'https://www.youtube.com/tv', 'the sign-in screen is left alone');
-    await ids(guide(all, 'ACCOUNT_CIRCLE'));
+    assert.deepEqual(await ids(guide(all, 'ACCOUNT_CIRCLE')),
+      ['FEtopics_music', 'search', 'FEplaylist_aggregation', 'FEmusic_library_landing', 'FElibrary']);
     await page.waitForURL(/FEtopics_music/);
     assert.deepEqual(await ids(guide([browse('New')], 'X')), ['New'], 'unknown menus are left alone');
   } finally {
@@ -86,7 +87,40 @@ test('search keeps music, and Home and Subscriptions load Music', async () => {
     const read = () => page.evaluate((r) => JSON.parse(r).contents.sectionListRenderer.contents, reply);
     assert.deepEqual(await read(), [shelf(lockup('MUSIC'), other, lockup('PLAYLIST')), other]);
     await page.evaluate(() => { location.hash = '#/browse?c=FElibrary'; });
-    assert.equal((await read()).length, 3, 'other pages are not filtered');
+    assert.equal((await read())[0].shelfRenderer.content.horizontalListRenderer.items.length, 5, 'other pages only lose Shorts');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('removes Shorts everywhere and suggestions under a playing video', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: 'tv page' }));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv#/browse?c=FEtopics_music');
+    const read = (reply) => page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, ...reply }));
+    const shelf = (items, type) => ({ shelfRenderer: { tvhtml5ShelfRendererType: type, content: { horizontalListRenderer: { items } } } });
+    const tile = (id, playlistId) => ({ tileRenderer: { onSelectCommand: { watchEndpoint: { videoId: id, playlistId } } } });
+    const short = { tileRenderer: { onSelectCommand: { reelWatchEndpoint: {} } } };
+    const other = { somethingElse: {} };
+
+    const browse = await read({ contents: { a: { contents: [
+      shelf([tile('1'), short]), shelf([short]), shelf([tile('2')], 'TVHTML5_SHELF_RENDERER_TYPE_SHORTS'), shelf([]), other,
+    ] } } });
+    assert.deepEqual(browse.contents.a.contents, JSON.parse(JSON.stringify([shelf([tile('1')]), shelf([]), other])));
+
+    const watch = (playlistId) => ({
+      currentVideoEndpoint: { watchEndpoint: { videoId: '1', playlistId } },
+      contents: { singleColumnWatchNextResults: { autoplay: { keep: 1 }, pivot: { sectionListRenderer: {
+        contents: [shelf([tile('2', 'PL'), tile('3')]), shelf([tile('4')])], continuations: [1],
+      } } } },
+    });
+    const single = (await read(watch())).contents.singleColumnWatchNextResults;
+    assert.deepEqual(single, { autoplay: { keep: 1 }, pivot: { sectionListRenderer: { contents: [] } } });
+    const list = (await read(watch('PL'))).contents.singleColumnWatchNextResults.pivot.sectionListRenderer;
+    assert.deepEqual(list.contents, JSON.parse(JSON.stringify([shelf([tile('2', 'PL')])])));
   } finally {
     await browser.close();
   }

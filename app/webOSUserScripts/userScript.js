@@ -5,8 +5,13 @@
   if (window.location.hostname !== 'www.youtube.com' || !/^\/tv\b/.test(window.location.pathname)) return;
 
   // Left menu, in order. Ids are YouTube's; anything not listed is removed.
+  // The ones in ADDED aren't in YouTube's own menu and need you to be signed in.
   // Others: FEtopics (Home), FEsubscriptions, FEtopics_podcasts, FEtopics_live.
-  var MENU = ['FEtopics_music', 'SEARCH', 'FElibrary'];
+  var MENU = ['FEtopics_music', 'SEARCH', 'FEplaylist_aggregation', 'FEmusic_library_landing', 'FElibrary'];
+  var ADDED = {
+    FEplaylist_aggregation: { title: 'Playlists', icon: 'SUBSCRIPTIONS' },
+    FEmusic_library_landing: { title: 'Music library', icon: 'YOUTUBE_MUSIC' }
+  };
   var MUSIC = '#/browse?c=FEtopics_music';
   var COLOUR_KEYS = { 403: MUSIC, 405: '#/browse?c=FElibrary' };
   // Pages that fill up with your general YouTube videos; they show Music instead.
@@ -33,6 +38,18 @@
     });
     // If YouTube changes its format, leave the menu alone rather than break it.
     if (!kept[0]) return;
+    if (isSignedIn(guide)) {
+      Object.keys(ADDED).forEach(function (id) {
+        var at = MENU.indexOf(id);
+        if (at < 0 || kept[at]) return;
+        kept[at] = { guideEntryRenderer: {
+          navigationEndpoint: { browseEndpoint: { browseId: id } },
+          icon: { iconType: ADDED[id].icon },
+          formattedTitle: { simpleText: ADDED[id].title },
+          trackingParams: kept[0].guideEntryRenderer.trackingParams
+        } };
+      });
+    }
     guide.items[0].guideSectionRenderer.items = kept.filter(Boolean);
     guide.items.length = 1;
   }
@@ -74,6 +91,60 @@
     if (more && more.items) more.items = keepMusicResults(more.items);
   }
 
+  function rowOf(section) {
+    var shelf = section && section.shelfRenderer;
+    var row = shelf && shelf.content && shelf.content.horizontalListRenderer;
+    return row && row.items ? row : null;
+  }
+
+  function isShort(item) {
+    if (!item || typeof item !== 'object') return false;
+    if (item.shelfRenderer) return /SHORTS/.test(item.shelfRenderer.tvhtml5ShelfRendererType);
+    if (item.lockupViewModel) return item.lockupViewModel.contentType === 'LOCKUP_CONTENT_TYPE_SHORT';
+    var tile = item.tileRenderer;
+    return !!tile && (/SHORT/.test(tile.contentType) || /SHORT/.test(tile.style) ||
+      !!(tile.onSelectCommand && tile.onSelectCommand.reelWatchEndpoint));
+  }
+
+  // Removes Shorts wherever they are in a reply, and rows left empty by that.
+  function removeShorts(node) {
+    if (!node || typeof node !== 'object') return;
+    for (var key in node) {
+      var value = node[key];
+      if (Array.isArray(value)) {
+        node[key] = value.filter(function (item) {
+          if (isShort(item)) return false;
+          var row = rowOf(item);
+          var had = row && row.items.length;
+          removeShorts(item);
+          return !had || row.items.length > 0;
+        });
+      } else {
+        removeShorts(value);
+      }
+    }
+  }
+
+  // Suggestions under a playing video aren't labelled as music or not, so all of
+  // them go. Songs from the playlist being played stay.
+  function removeSuggestions(watch, reply) {
+    var list = watch.pivot && watch.pivot.sectionListRenderer;
+    if (!list || !list.contents) return;
+    var current = reply.currentVideoEndpoint && reply.currentVideoEndpoint.watchEndpoint;
+    var playing = current && current.playlistId;
+    list.contents = list.contents.filter(function (section) {
+      var row = rowOf(section);
+      if (!row || !row.items.length) return true;
+      row.items = row.items.filter(function (item) {
+        if (!item.tileRenderer && !item.lockupViewModel) return true;
+        return !!playing && stringify(item).indexOf('"playlistId":"' + playing + '"') >= 0;
+      });
+      return row.items.length > 0;
+    });
+    // Without this, scrolling down would load more suggestions.
+    if (!playing) delete list.continuations;
+  }
+
   // Requests to YouTube are written with JSON.stringify.
   var stringify = JSON.stringify;
   JSON.stringify = function (body) {
@@ -104,12 +175,16 @@
     try {
       if (value && value.items && value.topbar && String(text).indexOf('guideEntryRenderer') >= 0) {
         tidyMenu(value);
+        // YouTube can otherwise resume straight into Shorts.
+        value.startupBehaviours = (value.startupBehaviours || []).filter(function (b) { return !b.launchToShorts; });
         setTimeout(function () { openMusicAfterSignIn(value); }, 0);
-      } else if (value && value.responseContext && String(text).indexOf('LOCKUP_CONTENT_TYPE_') >= 0 &&
-          /^#\/search/.test(window.location.hash)) {
-        tidySearch(value);
+      } else if (value && value.responseContext) {
+        if (/_SHORT|reelWatchEndpoint/.test(text)) removeShorts(value);
+        if (/^#\/search/.test(window.location.hash)) tidySearch(value);
+        var watch = value.contents && value.contents.singleColumnWatchNextResults;
+        if (watch) removeSuggestions(watch, value);
       }
-    } catch (e) { /* keep YouTube's own menu */ }
+    } catch (e) { /* leave the page as YouTube made it */ }
     return value;
   };
 
