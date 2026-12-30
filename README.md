@@ -39,8 +39,8 @@ Premium removes them once you sign in.
   (`theme=m`), but after the first launch it only shows a "Ready to cast" screen.
 - The Cast button on a phone opens the TV's built-in YouTube app. webOS decides
   that, and a sideloaded app can't change it.
-- Music may stop when you leave the app. The app tries to keep it playing, but
-  webOS can suspend apps in the background, and this is untested.
+- Expect music to stop when you leave the app: webOS normally suspends web apps
+  in the background.
 - After a single video ends, YouTube still picks what plays next, and that may not
   be music. Turn off Autoplay in YouTube's settings, or play from a playlist.
 - Signed out, the Music section can be empty until you sign in.
@@ -48,7 +48,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.14.0_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.13.2_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -58,7 +58,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.14.0_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.14.0_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.13.2_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 

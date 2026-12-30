@@ -645,32 +645,6 @@
     return value;
   };
 
-  // Keeps music playing after you leave the app, where webOS allows it. YouTube
-  // pauses when the page is hidden, so while something plays it isn't told.
-  var hiddenState = window.Document && Object.getOwnPropertyDescriptor(Document.prototype, 'hidden');
-  var playsHidden = false;
-  if (hiddenState && hiddenState.get) {
-    var isHidden = function () { return hiddenState.get.call(document); };
-    var isPlaying = function () {
-      var video = document.querySelector('video');
-      return /\bWEB_PAGE_TYPE_WATCH\b/.test(document.body.className) && !!video && !video.paused && !video.ended;
-    };
-    ['visibilitychange', 'webkitvisibilitychange'].forEach(function (type) {
-      window.addEventListener(type, function (event) {
-        if (isHidden()) playsHidden = playsHidden || isPlaying();
-        if (playsHidden) event.stopImmediatePropagation();
-        // Both events may come, so forget it after them.
-        if (!isHidden()) setTimeout(function () { if (!isHidden()) playsHidden = false; }, 0);
-      }, true);
-    });
-    var seemsHidden = function () { return isHidden() && !playsHidden; };
-    var seemsState = function () { return seemsHidden() ? 'hidden' : 'visible'; };
-    Object.defineProperty(document, 'hidden', { configurable: true, get: seemsHidden });
-    Object.defineProperty(document, 'webkitHidden', { configurable: true, get: seemsHidden });
-    Object.defineProperty(document, 'visibilityState', { configurable: true, get: seemsState });
-    Object.defineProperty(document, 'webkitVisibilityState', { configurable: true, get: seemsState });
-  }
-
   // Red: Music. Yellow: Library. YouTube handles the other colours itself.
   ['keydown', 'keyup'].forEach(function (type) {
     window.addEventListener(type, function (e) {
