@@ -610,6 +610,16 @@
   var BUTTON = 'background: rgba(255, 255, 255, .13)';
   var FOCUSED = 'background: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, .24)); box-shadow: ' +
     RIM + ', 0 .4vw 1.6vw rgba(0, 0, 0, .35)';
+  // Over a video, which can be white.
+  var ON_VIDEO = 'background: rgba(24, 24, 30, .68); box-shadow: ' + RIM;
+  // YouTube draws black boxes behind these on slower devices.
+  var TEXT_ON_VIDEO = [
+    'ytlr-pivot ytlr-shelf-header ytlr-avatar-lockup', 'ytlr-pivot ytlr-shelf-header ytlr-avatar-lockup-renderer',
+    'ytlr-pivot ytlr-tile-metadata-renderer yt-formatted-string',
+    'ytlr-pivot ytlr-tile-metadata-renderer yt-core-attributed-string',
+    'ytlr-video-title-tray yt-formatted-string', 'ytlr-video-title-tray yt-core-attributed-string',
+    'ytlr-video-metadata-line span::before', 'ytlr-progress-bar [dir=ltr] > span'
+  ].join(', ');
   var GROUPS = ['ytlr-player-actions-container > div:last-child > div', 'ytlr-segmented-buttons-view-model'];
   var BLUR = 'backdrop-filter: blur(24px) saturate(130%)';
 
@@ -626,6 +636,9 @@
     '[dir=rtl] ' + PAGE + ', [dir=rtl] ytlr-classic-search-page { margin-left: -2.5vw }' +
     '[dir=rtl] ' + PAGE + ' ytlr-two-column-renderer { margin-left: 2.5vw }' +
     '[dir=rtl] ytlr-tv-secondary-nav-renderer { left: -2.5vw }' +
+    TEXT_ON_VIDEO + ' { background-color: transparent !important;' +
+    'text-shadow: 0 0 .1vw #000, 0 0 .2vw #000, 0 0 .4vw rgba(0, 0, 0, .8), 0 0 .8vw rgba(0, 0, 0, .7) !important }' +
+    'ytlr-progress-bar [dir=ltr] > span { color: #fff !important }' +
     'ytlr-guide-entry-renderer:hover ytlr-button:not(.zylon-focus) { background: rgba(255, 255, 255, .1) !important }'
     // Liquid Glass. YouTube's class names change, so this goes by element names.
     // The player page has no background, as the TV shows the video behind it.
@@ -649,10 +662,12 @@
     glass('ytlr-text-box', BUTTON + '; box-shadow: ' + RIM) +
     glass('ytlr-grid-button-renderer::before', BUTTON) +
     glass('yt-button-container', BUTTON + '; box-shadow: ' + RIM) +
+    glass('.WEB_PAGE_TYPE_WATCH yt-button-container', ON_VIDEO) +
     glass('yt-button-container[aria-checked=true]', 'background: rgba(255, 45, 85, .45)') +
     glass('ytlr-playback-preview > div > div', PANEL) +
     // Groups of buttons on one pill: the pill is the glass, not each button.
-    glass(GROUPS[0], BUTTON + '; box-shadow: ' + RIM) + glass(GROUPS[1], BUTTON + '; box-shadow: ' + RIM) +
+    glass(GROUPS[0], ON_VIDEO) + glass(GROUPS[1], BUTTON + '; box-shadow: ' + RIM) +
+    glass('.WEB_PAGE_TYPE_WATCH ' + GROUPS[1], ON_VIDEO) +
     glass(GROUPS[0] + ' yt-button-container:not(.zylon-focus)', 'background: none; box-shadow: none') +
     glass(GROUPS[1] + ' yt-button-container:not(.zylon-focus)', 'background: none; box-shadow: none') +
     glass('ytlr-button.zylon-focus', FOCUSED) +
@@ -661,6 +676,8 @@
     glass('ytlr-guide-entry-renderer ytlr-button.zylon-focus', 'background: none; box-shadow: none') +
     glass('ytlr-button.zylon-focus *', 'color: #fff') +
     glass('yt-button-container.zylon-focus', FOCUSED) + glass('yt-button-container.zylon-focus *', 'color: #fff') +
+    glass('.WEB_PAGE_TYPE_WATCH yt-button-container.zylon-focus', 'background: rgba(255, 255, 255, .94)') +
+    glass('.WEB_PAGE_TYPE_WATCH yt-button-container.zylon-focus *', 'color: #0f0f0f') +
     // Blur needs webOS 6 or newer; older TVs keep the darker colours above.
     '@supports (backdrop-filter: blur(1px)) {' +
     glass('body:not(.WEB_PAGE_TYPE_WATCH) ytlr-guide-response > div', 'background: rgba(40, 40, 50, .4); ' + BLUR) +

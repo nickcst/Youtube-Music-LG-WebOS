@@ -321,6 +321,21 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
     assert.deepEqual(await state(), on, 'remembered');
     await page.evaluate(() => { document.body.className = 'WEB_PAGE_TYPE_WATCH'; });
     assert.equal((await state())[3], false, 'nothing covers the video');
+    const player = await page.evaluate(() => {
+      const box = document.createElement('div');
+      const add = (parent, name) => parent.appendChild(document.createElement(name));
+      document.body.appendChild(box);
+      const text = add(add(add(box, 'ytlr-pivot'), 'ytlr-tile-metadata-renderer'), 'yt-formatted-string');
+      text.style.backgroundColor = '#000';
+      const button = add(box, 'yt-button-container');
+      const colours = [text, button].map((e) => getComputedStyle(e).backgroundColor);
+      button.className = 'zylon-focus';
+      colours.push(getComputedStyle(button).backgroundColor);
+      box.remove();
+      return colours;
+    });
+    assert.deepEqual(player, ['rgba(0, 0, 0, 0)', 'rgba(24, 24, 30, 0.68)', 'rgba(255, 255, 255, 0.94)'],
+      'no boxes behind text, and buttons that show on a white video');
     await page.evaluate(() => { document.body.className = ''; document.querySelector('p').textContent = 'Liquid Glass'; });
     await page.click('ytlr-settings-toggle-button:last-child');
     assert.deepEqual(await state(), off);
