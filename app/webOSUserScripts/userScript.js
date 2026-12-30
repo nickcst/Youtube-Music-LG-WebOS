@@ -4,19 +4,61 @@
 (function () {
   if (window.location.hostname !== 'www.youtube.com' || !/^\/tv\b/.test(window.location.pathname)) return;
 
+  // The names this script adds, in the TV's language. YouTube translates the rest.
+  var NAMES = ['charts', 'library', 'liked', 'top', 'trending', 'weekly', 'daily',
+    'country', 'world', 'globalTop', 'globalTrending'];
+  var TRANSLATIONS = {
+    en: 'Charts|Library|Liked songs|Top 100 songs|Trending videos|Updated weekly|Updated daily|Your country|Worldwide|Global Top 100|Global trending',
+    ar: 'القوائم الموسيقية|المكتبة|أغانٍ أعجبتني|أفضل 100 أغنية|الفيديوهات الرائجة|يتم التحديث أسبوعيًا|يتم التحديث يوميًا|بلدك|حول العالم|أفضل 100 عالميًا|الرائج عالميًا',
+    cs: 'Hitparády|Knihovna|Oblíbené skladby|Top 100 skladeb|Populární videa|Aktualizace každý týden|Aktualizace každý den|Vaše země|Celý svět|Světová Top 100|Populární ve světě',
+    da: 'Hitlister|Bibliotek|Likede sange|Top 100-sange|Populære videoer|Opdateres ugentligt|Opdateres dagligt|Dit land|Hele verden|Global top 100|Populært globalt',
+    de: 'Charts|Mediathek|Lieblingssongs|Top 100 Songs|Angesagte Videos|Wöchentlich aktualisiert|Täglich aktualisiert|Dein Land|Weltweit|Globale Top 100|Weltweit angesagt',
+    es: 'Listas de éxitos|Biblioteca|Canciones que te gustan|Top 100 canciones|Vídeos en tendencia|Actualización semanal|Actualización diaria|Tu país|Todo el mundo|Top 100 mundial|Tendencias mundiales',
+    fi: 'Listat|Kirjasto|Tykätyt kappaleet|Top 100 -kappaleet|Suositut videot|Päivittyy viikoittain|Päivittyy päivittäin|Oma maasi|Koko maailma|Maailman Top 100|Suosittua maailmalla',
+    fr: 'Classements|Bibliothèque|Titres aimés|Top 100 des titres|Vidéos tendance|Mis à jour chaque semaine|Mis à jour chaque jour|Votre pays|Monde entier|Top 100 mondial|Tendances mondiales',
+    he: 'מצעדים|הספרייה|שירים שאהבת|100 השירים המובילים|סרטונים פופולריים|מתעדכן מדי שבוע|מתעדכן מדי יום|המדינה שלך|כל העולם|100 המובילים בעולם|פופולרי בעולם',
+    hi: 'चार्ट|लाइब्रेरी|पसंद किए गए गाने|टॉप 100 गाने|ट्रेंडिंग वीडियो|हर हफ़्ते अपडेट|हर दिन अपडेट|आपका देश|दुनिया भर|ग्लोबल टॉप 100|ग्लोबल ट्रेंडिंग',
+    id: 'Tangga lagu|Koleksi|Lagu yang disukai|100 lagu teratas|Video trending|Diperbarui tiap minggu|Diperbarui tiap hari|Negara Anda|Seluruh dunia|Top 100 global|Trending global',
+    it: 'Classifiche|Raccolta|Brani che ti piacciono|Top 100 brani|Video di tendenza|Aggiornamento settimanale|Aggiornamento quotidiano|Il tuo paese|Tutto il mondo|Top 100 mondiale|Tendenze mondiali',
+    ja: 'チャート|ライブラリ|高く評価した曲|トップ 100 曲|急上昇動画|毎週更新|毎日更新|お住まいの国|全世界|世界トップ 100|世界の急上昇',
+    ko: '차트|보관함|좋아요 표시한 노래|인기곡 100|인기 급상승 동영상|매주 업데이트|매일 업데이트|내 국가|전 세계|글로벌 인기곡 100|글로벌 인기 급상승',
+    nl: "Hitlijsten|Bibliotheek|Gelikete nummers|Top 100 nummers|Trending video's|Wekelijks bijgewerkt|Dagelijks bijgewerkt|Jouw land|Wereldwijd|Wereldwijde top 100|Wereldwijd trending",
+    no: 'Topplister|Bibliotek|Likte sanger|Topp 100 sanger|Populære videoer|Oppdateres ukentlig|Oppdateres daglig|Ditt land|Hele verden|Global topp 100|Populært globalt',
+    pl: 'Listy przebojów|Biblioteka|Polubione utwory|Top 100 utworów|Popularne teledyski|Aktualizacja co tydzień|Aktualizacja codziennie|Twój kraj|Cały świat|Światowe Top 100|Popularne na świecie',
+    pt: 'Paradas|Biblioteca|Músicas curtidas|Top 100 músicas|Vídeos em alta|Atualização semanal|Atualização diária|Seu país|Mundo todo|Top 100 global|Em alta no mundo',
+    ru: 'Чарты|Библиотека|Понравившиеся треки|Топ-100 треков|Популярные клипы|Обновляется еженедельно|Обновляется ежедневно|Ваша страна|Весь мир|Мировой топ-100|Популярное в мире',
+    sv: 'Topplistor|Bibliotek|Gillade låtar|Topp 100 låtar|Populära videor|Uppdateras varje vecka|Uppdateras varje dag|Ditt land|Hela världen|Global topp 100|Populärt globalt',
+    tr: 'Listeler|Kitaplık|Beğenilen şarkılar|En iyi 100 şarkı|Trend videolar|Haftalık güncellenir|Günlük güncellenir|Ülken|Dünya geneli|Dünya Top 100|Dünyada trend',
+    uk: 'Чарти|Бібліотека|Вподобані треки|Топ-100 треків|Популярні кліпи|Оновлюється щотижня|Оновлюється щодня|Ваша країна|Увесь світ|Світовий топ-100|Популярне у світі',
+    vi: 'Bảng xếp hạng|Thư viện|Bài hát đã thích|100 bài hát hàng đầu|Video thịnh hành|Cập nhật hằng tuần|Cập nhật hằng ngày|Quốc gia của bạn|Toàn cầu|Top 100 toàn cầu|Thịnh hành toàn cầu',
+    'zh-Hans': '排行榜|媒体库|赞过的歌曲|热门歌曲 100 首|热门视频|每周更新|每日更新|您所在的国家/地区|全球|全球热门 100 首|全球热门视频',
+    'zh-Hant': '排行榜|媒體庫|喜歡的歌曲|熱門歌曲 100 首|發燒影片|每週更新|每日更新|你所在的國家/地區|全球|全球熱門 100 首|全球發燒影片'
+  };
+
+  // Same as language() in ../text.js.
+  function language() {
+    var tag = String(navigator.language || 'en');
+    if (/^zh/i.test(tag)) return /hant|tw|hk|mo/i.test(tag) ? 'zh-Hant' : 'zh-Hans';
+    return tag.toLowerCase().split(/[-_]/)[0].replace(/^(nb|nn)$/, 'no').replace(/^iw$/, 'he');
+  }
+
+  var TEXT = {};
+  (TRANSLATIONS.hasOwnProperty(language()) ? TRANSLATIONS[language()] : TRANSLATIONS.en)
+    .split('|').forEach(function (text, i) { TEXT[NAMES[i]] = text; });
+
   // Left menu, in order. Ids are YouTube's; anything not listed is removed.
   // The ones in ADDED aren't in YouTube's own menu: charts, and YouTube
   // Music's library pages, which are empty until you sign in. YouTube's general library, with its
   // watch history, is FElibrary; all YouTube playlists are FEplaylist_aggregation.
-  var MENU = ['FEtopics_music', 'SEARCH', 'FEmusic_my_charts', 'FEmusic_my_playlists', 'FEmusic_my_songs'];
+  var MENU = ['FEtopics_music', 'SEARCH', 'FEmusic_my_charts', 'FEmusic_my_library', 'FEmusic_my_songs'];
   // The ids here are this script's own, and YouTube is asked for the real page
   // instead. With the real ids, YouTube moves you out of the menu as soon as you
   // reach the entry.
   var ADDED = {
     // Any chart playlist the page doesn't offer will do: showCharts replaces it.
-    FEmusic_my_charts: { title: 'Charts', icon: 'TRENDING', page: 'VLPL4fGSI1pDJn6H1adzIM6ez64e8bHXKNTj' },
-    FEmusic_my_playlists: { title: 'Playlists', icon: 'SUBSCRIPTIONS', page: 'FEmusic_liked_playlists' },
-    FEmusic_my_songs: { title: 'Liked songs', icon: 'LIKE', page: 'FEmusic_liked_videos' }
+    FEmusic_my_charts: { title: TEXT.charts, icon: 'TRENDING', page: 'VLPL4fGSI1pDJn6H1adzIM6ez64e8bHXKNTj' },
+    FEmusic_my_library: { title: TEXT.library, icon: 'SUBSCRIPTIONS', page: 'FEmusic_liked_playlists' },
+    FEmusic_my_songs: { title: TEXT.liked, icon: 'LIKE', page: 'FEmusic_liked_videos' }
   };
   // Playlists by YouTube Music Global Charts, which YouTube keeps up to date. For
   // each country (ZZ: global): Top 100 Songs, then Daily Top Music Videos,
@@ -96,7 +138,7 @@
   };
   var country = 'ZZ';
   var MUSIC = '#/browse?c=FEtopics_music';
-  var COLOUR_KEYS = { 403: MUSIC, 405: '#/browse?c=FEmusic_my_playlists' };
+  var COLOUR_KEYS = { 403: MUSIC, 405: '#/browse?c=FEmusic_my_library' };
   // Pages that fill up with your general YouTube videos; they show Music instead.
   var REPLACED = ['default', 'FEtopics', 'FEwhat_to_watch', 'FEsubscriptions'];
   // How YouTube labels search results that aren't music.
@@ -195,7 +237,7 @@
         title: { runs: [{ text: title }] }, size: 'AVATAR_LOCKUP_SIZE_SMALL'
       } } } },
       content: { horizontalListRenderer: {
-        items: [button('Top 100 songs', 'Updated weekly', 0), button('Trending videos', 'Updated daily', 1)],
+        items: [button(TEXT.top, TEXT.weekly, 0), button(TEXT.trending, TEXT.daily, 1)],
         collapsedItemCount: 0,
         visibleItemCount: 0
       } }
@@ -236,8 +278,8 @@
   function chartName(playlistId) {
     var id = ('VL' + playlistId).slice(CHART_PREFIX.length);
     var world = CHARTS.ZZ.split(' ').indexOf(id);
-    if (world >= 0) return ['Global Top 100', 'Global trending'][world];
-    return ['Top 100 songs', 'Trending videos'][CHARTS[country].split(' ').indexOf(id)];
+    if (world >= 0) return [TEXT.globalTop, TEXT.globalTrending][world];
+    return [TEXT.top, TEXT.trending][CHARTS[country].split(' ').indexOf(id)];
   }
 
   // The Charts page: covers that open the lists.
@@ -259,8 +301,8 @@
       }
       return;
     }
-    var rows = [chartRow('Worldwide', 'ZZ')];
-    if (country !== 'ZZ') rows.unshift(chartRow('Your country', country));
+    var rows = [chartRow(TEXT.world, 'ZZ')];
+    if (country !== 'ZZ') rows.unshift(chartRow(TEXT.country, country));
     surface.content = { sectionListRenderer: { contents: rows } };
   }
 
@@ -295,8 +337,8 @@
     for (var key in node) {
       var value = node[key];
       if (value && typeof value === 'object') hideAddedWord(value);
-      else if (searchedFor && typeof value === 'string' && value.slice(-searchedFor.length) === searchedFor) {
-        node[key] = value.slice(0, -ADDED_WORD.length);
+      else if (searchedFor && typeof value === 'string' && value.indexOf(searchedFor) >= 0) {
+        node[key] = value.replace(searchedFor, searchedFor.slice(0, -ADDED_WORD.length));
       }
     }
   }
@@ -421,7 +463,7 @@
     return value;
   };
 
-  // Red: Music. Yellow: Playlists. YouTube handles the other colours itself.
+  // Red: Music. Yellow: Library. YouTube handles the other colours itself.
   ['keydown', 'keyup'].forEach(function (type) {
     window.addEventListener(type, function (e) {
       var hash = COLOUR_KEYS[e.keyCode];
@@ -437,6 +479,8 @@
   style.textContent =
     'ytlr-tv-surface-content-renderer, ytlr-classic-search-page { margin-left: 2.5vw }' +
     'ytlr-tv-surface-content-renderer ytlr-two-column-renderer { margin-left: -2.5vw }' +
+    '[dir=rtl] ytlr-tv-surface-content-renderer, [dir=rtl] ytlr-classic-search-page { margin-left: -2.5vw }' +
+    '[dir=rtl] ytlr-tv-surface-content-renderer ytlr-two-column-renderer { margin-left: 2.5vw }' +
     'ytlr-guide-entry-renderer:hover ytlr-button:not(.zylon-focus) { background: rgba(255, 255, 255, .1) !important }';
   function addStyle() {
     document.documentElement.appendChild(style);
@@ -446,10 +490,12 @@
 
   // YouTube's menu only opens with the arrow keys. Open it for the pointer too, by
   // pressing Left until the menu has the focus, and Right when the pointer leaves.
+  // In right-to-left languages the menu is on the right.
   var LEFT = 37;
   var RIGHT = 39;
   var openedByPointer = false;
   var waitForExit = false;
+  var pointerAt;
 
   function press(code) {
     ['keydown', 'keyup'].forEach(function (type) {
@@ -465,15 +511,22 @@
   }
 
   document.addEventListener('mousemove', function (event) {
+    // Browsers also report a pointer that hasn't moved, for example while loading.
+    var before = pointerAt;
+    pointerAt = event.clientX + ',' + event.clientY;
+    if (!before || before === pointerAt) return;
+
     var menu = document.querySelector('ytlr-guide-response');
     var hasMenu = menu && /^#\/(search|browse\?c=(?!VL))/.test(window.location.hash);
-    var inside = hasMenu && event.clientX < menu.getBoundingClientRect().right;
+    var isRtl = document.body.dir === 'rtl';
+    var edge = menu && menu.getBoundingClientRect();
+    var inside = hasMenu && (isRtl ? event.clientX > edge.left : event.clientX < edge.right);
     if (!inside) {
-      if (openedByPointer && hasMenu && menuHasFocus()) press(RIGHT);
+      if (openedByPointer && hasMenu && menuHasFocus()) press(isRtl ? LEFT : RIGHT);
       openedByPointer = waitForExit = false;
     } else if (!waitForExit && !menuHasFocus()) {
       // A row can be scrolled far to the right.
-      for (var i = 0; i < 100 && !menuHasFocus(); i++) press(LEFT);
+      for (var i = 0; i < 100 && !menuHasFocus(); i++) press(isRtl ? RIGHT : LEFT);
       openedByPointer = menuHasFocus();
       waitForExit = !openedByPointer;
     }

@@ -51,7 +51,7 @@ test('menu script keeps only music entries and opens Music after sign-in', async
       .map((i) => (i.guideEntryRenderer.navigationEndpoint.browseEndpoint || { browseId: 'search' }).browseId), json);
     const all = [search, browse('FEtopics'), browse('FElibrary'), browse('FEtopics_music'), browse('FEtopics_gaming')];
 
-    const full = ['FEtopics_music', 'search', 'FEmusic_my_charts', 'FEmusic_my_playlists', 'FEmusic_my_songs'];
+    const full = ['FEtopics_music', 'search', 'FEmusic_my_charts', 'FEmusic_my_library', 'FEmusic_my_songs'];
     assert.deepEqual(await ids(guide(all, 'SIGN_IN')), full);
     await ids(guide(all, null, '0'));
     await page.waitForTimeout(100);
@@ -155,7 +155,7 @@ test('Charts opens a page with the lists for the country and the world', async (
       .horizontalListRenderer.items.map((i) => i.tileRenderer.onSelectCommand.browseEndpoint.browseId.slice(14)));
     const world = ['6puJdseH2Rt9sMvt9E2M4i', '6t3TXLGiiJdD-sZbrG3tG0'];
 
-    assert.equal(await asked('FEmusic_my_playlists', 'XX'), 'FEmusic_liked_playlists');
+    assert.equal(await asked('FEmusic_my_library', 'XX'), 'FEmusic_liked_playlists');
     const charts = (await asked('FEmusic_my_charts', 'XX')).slice(2);
     assert.deepEqual(await lists(), [world], 'only worldwide if the country has no charts');
     await asked('FEmusic_my_charts', 'SE');
@@ -208,7 +208,10 @@ test('the menu opens when the pointer reaches it and closes when it leaves', asy
     await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
     await page.goto('https://www.youtube.com/tv#/browse?c=FEtopics_music');
     const move = async (x) => { await page.mouse.move(x, 300); return page.evaluate(() => keys.splice(0)); };
-    assert.deepEqual(await move(400), []);
+    await page.evaluate(() => {
+      for (let i = 0; i < 2; i++) document.dispatchEvent(new MouseEvent('mousemove', { clientX: 0, clientY: 0 }));
+    });
+    assert.deepEqual(await move(400), [], 'a pointer that never moved does not open it');
     assert.deepEqual(await move(50), [37, 37]);
     assert.deepEqual(await move(60), [], 'already open');
     assert.deepEqual(await move(400), [39]);
@@ -219,6 +222,43 @@ test('the menu opens when the pointer reaches it and closes when it leaves', asy
     await page.evaluate(() => { location.hash = '#/watch?v=x'; });
     await move(400);
     assert.deepEqual(await move(50), [], 'not while a video plays');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('names follow the TV language, with English as the fallback', async () => {
+  const browser = await chromium.launch();
+  const menuName = async (locale) => {
+    const page = await browser.newPage({ locale });
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: 'tv page' }));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv');
+    const name = await page.evaluate((j) => JSON.parse(j).items[0].guideSectionRenderer.items[1].guideEntryRenderer.formattedTitle.simpleText,
+      JSON.stringify({ topbar: {}, items: [{ guideSectionRenderer: { items: [{ guideEntryRenderer: {
+        navigationEndpoint: { browseEndpoint: { browseId: 'FEtopics_music' } }, formattedTitle: { simpleText: 'Musikk' } } }] } }] }));
+    await page.close();
+    return name;
+  };
+  try {
+    const expected = { 'nb-NO': 'Topplister', nn: 'Topplister', 'de-AT': 'Charts', 'fr-CA': 'Classements',
+      'zh-TW': '排行榜', 'ja-JP': 'チャート', 'is-IS': 'Charts' };
+    for (const locale of Object.keys(expected)) assert.equal(await menuName(locale), expected[locale], locale);
+
+    const page = await browser.newPage({ locale: 'nb-NO' });
+    await page.route(/^https:/, (r) => r.abort());
+    await page.goto('file://' + path.join(__dirname, '../app/index.html'));
+    assert.equal(await page.textContent('#retry'), 'Prøv igjen');
+    await page.close();
+
+    // Every language has every text.
+    const fs = require('fs');
+    const count = (file, parts) => {
+      const lines = fs.readFileSync(path.join(__dirname, '../app', file), 'utf8').match(/^    (['\w-]+): ['"][^\n]*\|[^\n]*$/gm);
+      lines.forEach((l) => assert.equal(l.split('|').length, parts, l));
+      return lines.map((l) => l.trim().split(':')[0]);
+    };
+    assert.deepEqual(count('webOSUserScripts/userScript.js', 11), count('text.js', 3));
   } finally {
     await browser.close();
   }

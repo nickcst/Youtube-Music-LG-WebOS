@@ -11,8 +11,8 @@ This project is not affiliated with or endorsed by Google or LG.
 - The left menu shows only Music, Search, Charts and YouTube Music's library pages,
   plus your account and Settings. Charts has YouTube Music's own playlists: Top 100
   songs (weekly) and Trending music videos (daily), for your country and worldwide,
-  as numbered lists with shorter titles. The library pages are Playlists and Liked
-  songs, and need you to be signed in.
+  as numbered lists with shorter titles. The library pages are Library (your
+  playlists) and Liked songs, and need you to be signed in.
   Edit `MENU` in `app/webOSUserScripts/userScript.js` to change it.
 - YouTube's Home and Subscriptions pages show Music instead.
 - Search adds "song" to what you type, unless it already has a word like "album"
@@ -20,7 +20,9 @@ This project is not affiliated with or endorsed by Google or LG.
 - Shorts are removed everywhere, and so are the suggestions under a playing
   video. Songs from the playlist you're playing stay.
 - The left menu also opens when you point at it.
-- Red opens Music and Yellow opens Playlists.
+- The names it adds are in the TV's language, or English if there's no translation.
+  To fix or add one, edit `app/webOSUserScripts/userScript.js` and `app/text.js`.
+- Red opens Music and Yellow opens Library.
 
 All but the first of these rely on an undocumented webOS feature that runs the
 app's script inside the page. On a TV that ignores it, or if YouTube changes its
@@ -43,7 +45,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.9.0_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.10.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -53,7 +55,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.9.0_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.9.0_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.10.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 
