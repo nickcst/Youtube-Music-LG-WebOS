@@ -10,11 +10,14 @@ This project is not affiliated with or endorsed by Google or LG.
 - The first launch opens YouTube's sign-in screen; later launches open Music.
 - The left menu shows only Music, Search and Library, plus your account and
   Settings. Edit `MENU` in `app/webOSUserScripts/userScript.js` to change it.
+- YouTube's Home and Subscriptions pages show Music instead.
+- Search adds "song" to what you type, unless it already has a word like "album"
+  or "mix", and hides results YouTube labels as videos, Shorts or channels.
 - Red opens Music and Yellow opens Library.
 
-The menu and colour keys rely on an undocumented webOS feature that runs the
+All but the first of these rely on an undocumented webOS feature that runs the
 app's script inside the page. On a TV that ignores it, or if YouTube changes its
-menu format, you get the regular menu. The script doesn't block ads; YouTube
+format, you get the regular menu and search. The script doesn't block ads; YouTube
 Premium removes them once you sign in.
 
 ## Limits
@@ -26,12 +29,14 @@ Premium removes them once you sign in.
   that, and a sideloaded app can't change it.
 - Expect music to stop when you leave the app: webOS normally suspends web apps
   in the background.
+- Suggestions beside a playing video can still include other videos: YouTube
+  doesn't label which of those are music.
 - Signed out, the Music section can be empty until you sign in.
 - Signed-in browsing and playback have not been tested by the developer.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.2.1_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.3.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -41,7 +46,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.2.1_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.2.1_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.3.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 

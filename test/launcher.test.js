@@ -59,3 +59,35 @@ test('menu script keeps only music entries and opens Music after sign-in', async
     await browser.close();
   }
 });
+
+test('search keeps music, and Home and Subscriptions load Music', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: 'tv page' }));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv#/search?q=x');
+    const sent = (body) => page.evaluate((b) => {
+      const text = JSON.stringify(b);
+      return { browseId: /"browseId":"([^"]*)"/.exec(text)?.[1], query: /"query":"([^"]*)"/.exec(text)?.[1], original: b.browseId || b.query };
+    }, { context: { client: {} }, ...body });
+    assert.equal((await sent({ browseId: 'FEsubscriptions' })).browseId, 'FEtopics_music');
+    assert.equal((await sent({ browseId: 'default' })).browseId, 'FEtopics_music');
+    assert.equal((await sent({ browseId: 'FElibrary' })).browseId, 'FElibrary');
+    assert.deepEqual(await sent({ query: 'adele' }), { browseId: undefined, query: 'adele song', original: 'adele' });
+    assert.equal((await sent({ query: 'jazz playlist' })).query, 'jazz playlist');
+
+    const lockup = (t) => ({ lockupViewModel: { contentType: 'LOCKUP_CONTENT_TYPE_' + t } });
+    const shelf = (...items) => ({ shelfRenderer: { content: { horizontalListRenderer: { items } } } });
+    const other = { somethingElse: {} };
+    const reply = JSON.stringify({ responseContext: {}, contents: { sectionListRenderer: { contents: [
+      shelf(lockup('CHANNEL'), lockup('MUSIC'), lockup('VIDEO'), other, lockup('PLAYLIST')), shelf(lockup('SHORT')), other,
+    ] } } });
+    const read = () => page.evaluate((r) => JSON.parse(r).contents.sectionListRenderer.contents, reply);
+    assert.deepEqual(await read(), [shelf(lockup('MUSIC'), other, lockup('PLAYLIST')), other]);
+    await page.evaluate(() => { location.hash = '#/browse?c=FElibrary'; });
+    assert.equal((await read()).length, 3, 'other pages are not filtered');
+  } finally {
+    await browser.close();
+  }
+});

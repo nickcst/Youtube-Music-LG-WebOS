@@ -9,6 +9,11 @@
   var MENU = ['FEtopics_music', 'SEARCH', 'FElibrary'];
   var MUSIC = '#/browse?c=FEtopics_music';
   var COLOUR_KEYS = { 403: MUSIC, 405: '#/browse?c=FElibrary' };
+  // Pages that fill up with your general YouTube videos; they show Music instead.
+  var REPLACED = ['default', 'FEtopics', 'FEwhat_to_watch', 'FEsubscriptions'];
+  // How YouTube labels search results that aren't music.
+  var NOT_MUSIC = ['LOCKUP_CONTENT_TYPE_VIDEO', 'LOCKUP_CONTENT_TYPE_SHORT', 'LOCKUP_CONTENT_TYPE_CHANNEL'];
+  var MUSIC_WORDS = /\b(music|songs?|album|playlist|lyrics|mix|remix|live|concert)\b/i;
   var checkedStart = false;
 
   function entryId(item) {
@@ -45,6 +50,54 @@
     if (/^(#\/?)?$/.test(window.location.hash)) window.location.hash = MUSIC;
   }
 
+  // Only removes results YouTube itself labels as something else. Anything it
+  // doesn't recognise, ads included, is left as it is.
+  function keepMusicResults(items) {
+    return items.filter(function (item) {
+      return !item.lockupViewModel || NOT_MUSIC.indexOf(item.lockupViewModel.contentType) < 0;
+    });
+  }
+
+  function tidySearch(reply) {
+    var list = reply.contents && reply.contents.sectionListRenderer;
+    if (list && list.contents) {
+      list.contents = list.contents.filter(function (section) {
+        var shelf = section.shelfRenderer;
+        var row = shelf && shelf.content && shelf.content.horizontalListRenderer;
+        if (!row || !row.items || !row.items.length) return true;
+        row.items = keepMusicResults(row.items);
+        return row.items.length > 0;
+      });
+    }
+    // Further results, loaded while scrolling.
+    var more = reply.continuationContents && reply.continuationContents.horizontalListContinuation;
+    if (more && more.items) more.items = keepMusicResults(more.items);
+  }
+
+  // Requests to YouTube are written with JSON.stringify.
+  var stringify = JSON.stringify;
+  JSON.stringify = function (body) {
+    try {
+      if (body && body.context && body.context.client) {
+        var change = null;
+        if (REPLACED.indexOf(body.browseId) >= 0) {
+          change = { browseId: 'FEtopics_music' };
+        } else if (typeof body.query === 'string' && body.query && !MUSIC_WORDS.test(body.query)) {
+          change = { query: body.query + ' song' };
+        }
+        if (change) {
+          var copy = {};
+          for (var k in body) if (Object.prototype.hasOwnProperty.call(body, k)) copy[k] = body[k];
+          for (var c in change) copy[c] = change[c];
+          var args = Array.prototype.slice.call(arguments);
+          args[0] = copy;
+          return stringify.apply(this, args);
+        }
+      }
+    } catch (e) { /* send the original */ }
+    return stringify.apply(this, arguments);
+  };
+
   var parse = JSON.parse;
   JSON.parse = function (text) {
     var value = parse.apply(this, arguments);
@@ -52,6 +105,9 @@
       if (value && value.items && value.topbar && String(text).indexOf('guideEntryRenderer') >= 0) {
         tidyMenu(value);
         setTimeout(function () { openMusicAfterSignIn(value); }, 0);
+      } else if (value && value.responseContext && String(text).indexOf('LOCKUP_CONTENT_TYPE_') >= 0 &&
+          /^#\/search/.test(window.location.hash)) {
+        tidySearch(value);
       }
     } catch (e) { /* keep YouTube's own menu */ }
     return value;
