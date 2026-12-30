@@ -8,15 +8,15 @@ This project is not affiliated with or endorsed by Google or LG.
 ## What it changes
 
 - The first launch opens YouTube's sign-in screen; later launches open Music.
-- The left menu shows only Music, Search and Library, plus your account and
-  Settings. Signed in, it also has Playlists and Music library, two YouTube pages
-  that its own menu doesn't list. Edit `MENU` in `app/webOSUserScripts/userScript.js` to change it.
+- The left menu shows only Music and Search, plus your account and Settings.
+  Signed in, it adds YouTube Music's library pages: Playlists, Albums, Liked
+  songs, Recently played and Music library. Edit `MENU` in `app/webOSUserScripts/userScript.js` to change it.
 - YouTube's Home and Subscriptions pages show Music instead.
 - Search adds "song" to what you type, unless it already has a word like "album"
   or "mix", and hides results YouTube labels as videos, Shorts or channels.
 - Shorts are removed everywhere, and so are the suggestions under a playing
   video. Songs from the playlist you're playing stay.
-- Red opens Music and Yellow opens Library.
+- Red opens Music and Yellow opens Playlists.
 
 All but the first of these rely on an undocumented webOS feature that runs the
 app's script inside the page. On a TV that ignores it, or if YouTube changes its
@@ -39,7 +39,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.4.0_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.5.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -49,7 +49,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.4.0_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.4.0_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.5.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 

@@ -5,15 +5,20 @@
   if (window.location.hostname !== 'www.youtube.com' || !/^\/tv\b/.test(window.location.pathname)) return;
 
   // Left menu, in order. Ids are YouTube's; anything not listed is removed.
-  // The ones in ADDED aren't in YouTube's own menu and need you to be signed in.
-  // Others: FEtopics (Home), FEsubscriptions, FEtopics_podcasts, FEtopics_live.
-  var MENU = ['FEtopics_music', 'SEARCH', 'FEplaylist_aggregation', 'FEmusic_library_landing', 'FElibrary'];
+  // The ones in ADDED are YouTube Music's library pages. They aren't in YouTube's
+  // own menu and need you to be signed in. YouTube's general library, with its
+  // watch history, is FElibrary; all YouTube playlists are FEplaylist_aggregation.
+  var MENU = ['FEtopics_music', 'SEARCH', 'FEmusic_liked_playlists', 'FEmusic_liked_albums',
+    'FEmusic_liked_videos', 'FEmusic_last_played', 'FEmusic_library_landing'];
   var ADDED = {
-    FEplaylist_aggregation: { title: 'Playlists', icon: 'SUBSCRIPTIONS' },
+    FEmusic_liked_playlists: { title: 'Playlists', icon: 'SUBSCRIPTIONS' },
+    FEmusic_liked_albums: { title: 'Albums', icon: 'BOOKMARK' },
+    FEmusic_liked_videos: { title: 'Liked songs', icon: 'BOOKMARK' },
+    FEmusic_last_played: { title: 'Recently played', icon: 'YOUTUBE_MUSIC' },
     FEmusic_library_landing: { title: 'Music library', icon: 'YOUTUBE_MUSIC' }
   };
   var MUSIC = '#/browse?c=FEtopics_music';
-  var COLOUR_KEYS = { 403: MUSIC, 405: '#/browse?c=FElibrary' };
+  var COLOUR_KEYS = { 403: MUSIC, 405: '#/browse?c=FEmusic_liked_playlists' };
   // Pages that fill up with your general YouTube videos; they show Music instead.
   var REPLACED = ['default', 'FEtopics', 'FEwhat_to_watch', 'FEsubscriptions'];
   // How YouTube labels search results that aren't music.
@@ -188,7 +193,7 @@
     return value;
   };
 
-  // Red: Music. Yellow: Library. YouTube handles the other colours itself.
+  // Red: Music. Yellow: Playlists. YouTube handles the other colours itself.
   ['keydown', 'keyup'].forEach(function (type) {
     window.addEventListener(type, function (e) {
       var hash = COLOUR_KEYS[e.keyCode];

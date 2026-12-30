@@ -49,11 +49,12 @@ test('menu script keeps only music entries and opens Music after sign-in', async
       .map((i) => (i.guideEntryRenderer.navigationEndpoint.browseEndpoint || { browseId: 'search' }).browseId), json);
     const all = [search, browse('FEtopics'), browse('FElibrary'), browse('FEtopics_music'), browse('FEtopics_gaming')];
 
-    assert.deepEqual(await ids(guide(all, 'SIGN_IN')), ['FEtopics_music', 'search', 'FElibrary']);
+    assert.deepEqual(await ids(guide(all, 'SIGN_IN')), ['FEtopics_music', 'search']);
     await page.waitForTimeout(100);
     assert.equal(page.url(), 'https://www.youtube.com/tv', 'the sign-in screen is left alone');
     assert.deepEqual(await ids(guide(all, 'ACCOUNT_CIRCLE')),
-      ['FEtopics_music', 'search', 'FEplaylist_aggregation', 'FEmusic_library_landing', 'FElibrary']);
+      ['FEtopics_music', 'search', 'FEmusic_liked_playlists', 'FEmusic_liked_albums',
+        'FEmusic_liked_videos', 'FEmusic_last_played', 'FEmusic_library_landing']);
     await page.waitForURL(/FEtopics_music/);
     assert.deepEqual(await ids(guide([browse('New')], 'X')), ['New'], 'unknown menus are left alone');
   } finally {
