@@ -13,6 +13,16 @@
     if (id === 'error') document.getElementById('retry').focus();
   }
 
+  function startUrl() {
+    try {
+      if (window.localStorage.getItem('launched')) return cfg.url;
+      window.localStorage.setItem('launched', '1');
+      return cfg.signInUrl;
+    } catch (e) {
+      return cfg.url;
+    }
+  }
+
   // Navigating while offline would strand the user on a browser error page,
   // so check that the site is reachable first.
   function connect() {
@@ -25,7 +35,7 @@
       clearTimeout(timeout);
       if (online) {
         // replace() keeps this page out of history, so Back never returns here.
-        window.location.replace(cfg.url);
+        window.location.replace(startUrl());
       } else {
         show('error');
         retryTimer = setTimeout(connect, RETRY_DELAY);

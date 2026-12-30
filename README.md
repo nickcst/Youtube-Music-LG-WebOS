@@ -5,10 +5,22 @@ webOS TVs. The launcher checks the connection, then opens Google's own page.
 Browsing, sign-in, playback, ads and Premium features all come from that page.
 This project is not affiliated with or endorsed by Google or LG.
 
+## What it changes
+
+- The first launch opens YouTube's sign-in screen; later launches open Music.
+- The left menu shows only Music, Search and Library, plus your account and
+  Settings. Edit `MENU` in `app/webOSUserScripts/userScript.js` to change it.
+- Red opens Music and Yellow opens Library.
+
+The menu and colour keys rely on an undocumented webOS feature that runs the
+app's script inside the page. On a TV that ignores it, or if YouTube changes its
+menu format, you get the regular menu. The script doesn't block ads; YouTube
+Premium removes them once you sign in.
+
 ## Limits
 
 - This is YouTube's Music section, not the YouTube Music app from Android TV.
-  The regular YouTube menu is still there. Google's TV page has a music mode
+  Google's TV page has a music mode
   (`theme=m`), but after the first launch it only shows a "Ready to cast" screen.
 - The Cast button on a phone opens the TV's built-in YouTube app. webOS decides
   that, and a sideloaded app can't change it.
@@ -19,7 +31,7 @@ This project is not affiliated with or endorsed by Google or LG.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.1.1_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.2.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -29,7 +41,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.1.1_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.1.1_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.2.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 
@@ -41,7 +53,7 @@ the TV removes sideloaded apps. On a rooted TV, Homebrew Channel avoids this.
 ```sh
 npm install
 npm run build   # writes dist/*.ipk
-npm test        # needs Playwright and Chromium
+npm test        # tests this launcher, needs Playwright and Chromium
 npm run icons   # regenerates the icons, needs Playwright
 ```
 

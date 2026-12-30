@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 
 const page$ = 'file://' + path.join(__dirname, '../app/index.html');
 
-test('shows retry while offline, then opens the TV page', async () => {
+test('retries while offline, opens sign-in first and Music after that', async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -23,8 +23,38 @@ test('shows retry while offline, then opens the TV page', async () => {
     assert.equal(await page.evaluate(() => document.activeElement.id), 'retry');
     online = true;
     await page.keyboard.press('Enter');
-    await page.waitForURL('https://www.youtube.com/tv#/browse?c=FEtopics_music');
+    await page.waitForURL('https://www.youtube.com/tv');
     assert.equal(await page.textContent('body'), 'tv page');
+    await page.goto(page$);
+    await page.waitForURL('https://www.youtube.com/tv#/browse?c=FEtopics_music');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('menu script keeps only music entries and opens Music after sign-in', async () => {
+  const browse = (id) => ({ guideEntryRenderer: { navigationEndpoint: { browseEndpoint: { browseId: id } } } });
+  const search = { guideEntryRenderer: { navigationEndpoint: { searchEndpoint: { query: '' } } } };
+  const guide = (items, icon) => JSON.stringify({
+    items: [{ guideSectionRenderer: { items } }],
+    topbar: { guideSectionRenderer: { items: [{ guideEntryRenderer: { icon: { iconType: icon } } }] } },
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: 'tv page' }));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv');
+    const ids = (json) => page.evaluate((j) => JSON.parse(j).items[0].guideSectionRenderer.items
+      .map((i) => (i.guideEntryRenderer.navigationEndpoint.browseEndpoint || { browseId: 'search' }).browseId), json);
+    const all = [search, browse('FEtopics'), browse('FElibrary'), browse('FEtopics_music'), browse('FEtopics_gaming')];
+
+    assert.deepEqual(await ids(guide(all, 'SIGN_IN')), ['FEtopics_music', 'search', 'FElibrary']);
+    await page.waitForTimeout(100);
+    assert.equal(page.url(), 'https://www.youtube.com/tv', 'the sign-in screen is left alone');
+    await ids(guide(all, 'ACCOUNT_CIRCLE'));
+    await page.waitForURL(/FEtopics_music/);
+    assert.deepEqual(await ids(guide([browse('New')], 'X')), ['New'], 'unknown menus are left alone');
   } finally {
     await browser.close();
   }
