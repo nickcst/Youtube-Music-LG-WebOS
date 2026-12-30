@@ -272,7 +272,7 @@ test('names follow the TV language, with English as the fallback', async () => {
       lines.forEach((l) => assert.equal(l.split('|').length, parts, l));
       return lines.map((l) => l.trim().split(':')[0]);
     };
-    assert.deepEqual(count('webOSUserScripts/userScript.js', 18), count('text.js', 3));
+    assert.deepEqual(count('webOSUserScripts/userScript.js', 21), count('text.js', 3));
   } finally {
     await browser.close();
   }
@@ -285,8 +285,8 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
     await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body><div id="container" class="zylon-focus">
       <i style="display:block;width:300px;height:300px;background-image:url(https://i.ytimg.com/1.svg)"></i>
       <i style="display:block;width:300px;height:300px;background-image:url(https://i.ytimg.com/2.svg)"></i></div>
-      <ytlr-setting-boolean-renderer><p></p><ytlr-settings-toggle-button>On</ytlr-settings-toggle-button>
-      <ytlr-settings-toggle-button>Off</ytlr-settings-toggle-button></ytlr-setting-boolean-renderer>` }));
+      <ytlr-compact-link-renderer>Off</ytlr-compact-link-renderer><ytlr-compact-link-renderer>Player only</ytlr-compact-link-renderer>
+      <ytlr-compact-link-renderer>Everywhere</ytlr-compact-link-renderer>` }));
     await page.route(/ytimg/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>' }));
     await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
     await page.goto('https://www.youtube.com/tv');
@@ -297,22 +297,30 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
     const state = () => page.evaluate(() => {
       const reply = { responseContext: {}, items: [{ settingCategoryCollectionRenderer: { items: [{ other: 1 }] } }] };
       const items = JSON.parse(JSON.stringify(reply)).items[0].settingCategoryCollectionRenderer.items;
-      return [items.length, items[0].settingBooleanRenderer.title.simpleText, items[0].settingBooleanRenderer.enabled,
+      const button = items[0].settingSingleOptionMenuRenderer.button.buttonRenderer;
+      const list = button.command.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel
+        .overlayPanelRenderer.content.overlayPanelItemListRenderer;
+      return [items.length, button.text.simpleText, list.selectedIndex,
         !!document.getElementById('cover-background') && getComputedStyle(document.getElementById('cover-background')).display === 'block'];
     });
-    const press = (at, title) => page.evaluate(([i, t]) => {
-      document.querySelector('p').textContent = t;
-      document.querySelectorAll('ytlr-settings-toggle-button').forEach((b, n) => { b.className = n === i ? 'zylon-focus' : ''; });
+    const press = (at) => page.evaluate((i) => {
+      document.querySelectorAll('ytlr-compact-link-renderer').forEach((b, n) => { b.className = n === i ? 'zylon-focus' : ''; });
       const event = new Event('keydown', { bubbles: true });
       event.keyCode = 13;
       document.body.dispatchEvent(event);
-    }, [at, title]);
-    const off = [2, 'Liquid Glass', false, false];
-    const on = [2, 'Liquid Glass', true, true];
+    }, at);
+    const off = [2, 'Liquid Glass: Off', 0, false];
+    const on = [2, 'Liquid Glass: Everywhere', 2, true];
     assert.deepEqual(await state(), off);
-    await press(0, 'Autoplay');
-    assert.deepEqual(await state(), off, 'other switches do not change it');
-    await press(0, 'Liquid Glass');
+    await press(1);
+    const glass = () => page.evaluate(() => document.documentElement.classList.contains('liquid-glass'));
+    assert.deepEqual(await state(), [2, 'Liquid Glass: Player only', 1, false]);
+    assert.equal(await glass(), false, 'not outside the player');
+    await page.evaluate(() => { document.body.className = 'WEB_PAGE_TYPE_WATCH'; });
+    assert.equal(await glass(), true, 'in the player');
+    await page.evaluate(() => { document.body.className = ''; });
+    assert.equal(await glass(), false);
+    await press(2);
     await shows(1);
     assert.deepEqual(await state(), on);
     await page.evaluate(() => { document.querySelectorAll('i')[1].className = 'zylon-focus'; document.querySelectorAll('i')[1].innerHTML = '<b style="display:block;width:200px;height:200px;background-image:url(https://i.ytimg.com/2.svg)"></b>'; });
@@ -347,8 +355,8 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
       return seen;
     });
     assert.deepEqual(search, ['rgb(255, 255, 255)', true], 'the search box gets an outline and keeps white text');
-    await page.evaluate(() => { document.body.className = ''; document.querySelector('p').textContent = 'Liquid Glass'; });
-    await page.click('ytlr-settings-toggle-button:last-child');
+    await page.evaluate(() => { document.body.className = ''; });
+    await page.click('ytlr-compact-link-renderer >> nth=0');
     assert.deepEqual(await state(), off);
 
     const asked = (loggedIn) => page.evaluate((value) => {
@@ -436,12 +444,12 @@ test('the queue is a list when only the audio plays', async () => {
     // A stand-in for YouTube's player: Left and Right move the focus in its row.
     await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body>
       <ytlr-watch-default class="zylon-focus"><ytlr-audio-player-overlay style="display:block;height:9px"><div>cover</div></ytlr-audio-player-overlay>
-      <ytlr-pivot><ytlr-horizontal-list-renderer></ytlr-horizontal-list-renderer></ytlr-pivot></ytlr-watch-default><script>
-      let at = -1; const pivot = document.querySelector('ytlr-pivot');
+      <ytlr-progress-bar></ytlr-progress-bar><ytlr-pivot><ytlr-horizontal-list-renderer></ytlr-horizontal-list-renderer></ytlr-pivot></ytlr-watch-default><script>
+      let at = -1; const bar = document.querySelector('ytlr-progress-bar'); const pivot = document.querySelector('ytlr-pivot');
       const move = (to) => { at = to; pivot.className = at < 0 ? '' : 'zylon-focus';
         pivot.firstElementChild.innerHTML = at < 0 ? '' : '<ytlr-playlist-panel-video-wrapper-renderer class="zylon-focus x-item-' + at +
           ' y"><ytlr-tile-renderer class="zylon-focus"></ytlr-tile-renderer></ytlr-playlist-panel-video-wrapper-renderer>'; };
-      document.addEventListener('keydown', (e) => { if (e.keyCode === 40 && at < 0) move(1); else if (e.keyCode === 38) move(-1);
+      document.addEventListener('keydown', (e) => { if (e.keyCode === 40 && at < 0) move(1); else if (e.keyCode === 38) { bar.className = at < 0 ? 'zylon-focus' : ''; move(-1); }
         else if (e.keyCode === 39) move(at + 1); else if (e.keyCode === 37) move(at - 1); });</script>` }));
     await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
     await page.goto('https://www.youtube.com/tv#/watch?v=a&list=PL1');
@@ -463,10 +471,87 @@ test('the queue is a list when only the audio plays', async () => {
     assert.equal(await press('ArrowDown'), 'Song d');
     assert.equal(await press('ArrowDown'), 'Song d', 'stops at the last song');
     for (const name of ['Song c', 'Song b', 'Song a', undefined]) assert.equal(await press('ArrowUp'), name);
+    assert.equal(await press('ArrowUp'), undefined, 'the progress bar');
+    assert.equal(await press('ArrowUp'), 'Song b', 'the list is above the progress bar too');
+    assert.equal(await press('ArrowLeft'), undefined, 'back to the buttons');
     await page.click('#queue b >> text=Song c');
     assert.match(page.url(), /v=c&list=PL1$/);
     await page.evaluate(() => { document.querySelector('ytlr-audio-player-overlay').style.display = 'none'; });
     await page.waitForSelector('.has-queue', { state: 'detached' });
+  } finally {
+    await browser.close();
+  }
+});
+
+test('the player keeps the version you chose, gets the other ready, and has Shuffle and Repeat', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body>
+      <div id="ytlr-player__player-container-player"></div><script>
+      window.playing = ''; window.ready = [];
+      Object.assign(document.getElementById('ytlr-player__player-container-player'), { getPlayerState: () => 1, getCurrentTime: () => 9,
+        getVideoData: () => ({ video_id: playing }), preloadVideoByPlayerVars: (v) => ready.push(v.video_id) });</script>` }));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv#/watch');
+    // Opens a song the way YouTube does, and returns the commands it would run.
+    const open = (id) => page.evaluate((video) => {
+      const song = (videoId, type) => ({ tileRenderer: { metadata: { tileMetadataRenderer: { title: { simpleText: videoId } } },
+        onSelectCommand: { watchEndpoint: { videoId, playlistId: 'PL1',
+          watchEndpointMusicSupportedConfigs: { watchEndpointMusicConfig: { musicVideoType: 'MUSIC_VIDEO_TYPE_' + type } } } } } });
+      const wrapped = (name) => ({ playlistPanelVideoWrapperRenderer: { primaryRenderer: song(name + '-video', 'OMV'),
+        counterpart: [{ counterpartRenderer: song(name, 'ATV') }] } });
+      const states = ['NONE', 'ALL', 'ONE'].map((state) => ({ playlistLoopButtonStateRenderer: { state: 'PLAYLIST_LOOP_STATE_' + state,
+        button: { buttonRenderer: { text: { simpleText: 'Repeat' }, icon: { iconType: 'LOOP' }, command: { after: state } } } } }));
+      const reply = JSON.parse(JSON.stringify({ responseContext: {}, currentVideoEndpoint: { watchEndpoint: { videoId: video, playlistId: 'PL1' } },
+        transportControls: { transportControlsRenderer: { promotedActions: [{ type: 'OLD' }] } },
+        contents: { singleColumnWatchNextResults: { pivot: { sectionListRenderer: { contents: [{ shelfRenderer: {
+          headerRenderer: { shelfHeaderRenderer: { buttons: [
+            { buttonRenderer: { text: { simpleText: 'Shuffle' }, icon: { iconType: 'SHUFFLE' }, navigationEndpoint: { mix: 1 } } },
+            { playlistLoopButtonRenderer: { states, currentState: 'PLAYLIST_LOOP_STATE_NONE', playlistLoopStateEntityKey: 'k' } }] } },
+          content: { horizontalListRenderer: { items: [wrapped('a'), wrapped('b'), song('c', 'ATV')] } } } }] } } } } }));
+      window.reply = reply;
+      const run = (reply.onUiReady || { commandExecutorCommand: { commands: [] } }).commandExecutorCommand.commands;
+      const next = run.map((c) => c.watchEndpoint && c.watchEndpoint.videoId).filter(Boolean)[0];
+      window.playing = next || video;
+      window.location.hash = '#/watch?v=' + window.playing;
+      return [run.map((c) => c.signalAction && c.signalAction.signal).filter(Boolean).pop(), next];
+    }, id);
+    assert.deepEqual(await open('a'), [undefined, undefined], 'nothing chosen yet');
+    await page.waitForFunction(() => window.ready.join() === 'a-video', null, { timeout: 4000 });
+    assert.deepEqual(await open('a-video'), ['VIDEO_MODE', undefined], 'chose the video');
+    assert.deepEqual(await open('b'), ['VIDEO_MODE', 'b-video'], 'the next song gets its video');
+    assert.deepEqual(await open('b-video'), ['VIDEO_MODE', undefined]);
+    assert.deepEqual(await open('c'), [undefined, undefined], 'a song without a video plays as it is');
+    await page.reload();
+    assert.deepEqual(await open('a'), ['VIDEO_MODE', 'a-video'], 'remembered after a restart');
+    assert.deepEqual(await open('a-video'), ['VIDEO_MODE', undefined]);
+    assert.deepEqual(await open('a'), ['AUDIO_MODE', undefined], 'chose the song again');
+    assert.deepEqual(await open('b-video'), ['AUDIO_MODE', 'b']);
+
+    const controls = await page.evaluate(() => {
+      const all = window.reply.transportControls.transportControlsRenderer;
+      return [all.promotedActions.map((b) => b.type), all.engagementActions.map((b) => b.type),
+        window.reply.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents[0].shelfRenderer.headerRenderer.shelfHeaderRenderer.buttons.length];
+    });
+    assert.deepEqual(controls, [['OLD', 'SHUFFLE'], ['REPEAT'], 0]);
+    const repeat = () => page.evaluate(() => {
+      if (!document.querySelector('ytlr-player-actions-container')) {
+        const box = document.body.appendChild(document.createElement('ytlr-player-actions-container'));
+        box.style.display = 'block';
+        box.innerHTML = '<div><div><b idomkey="item-0" class="zylon-focus"><yt-button-container aria-label="Repeat">x</yt-button-container></b></div></div>';
+      }
+      return new Promise((done) => setTimeout(() => {
+        const event = new Event('keydown', { bubbles: true });
+        event.keyCode = 13;
+        document.body.dispatchEvent(event);
+        const ran = window.reply.transportControls.transportControlsRenderer.engagementActions[0].button.buttonRenderer.command.commandExecutorCommand.commands[0].after;
+        setTimeout(() => done([ran, document.querySelector('[data-moved=repeat]').getAttribute('data-on')]), 50);
+      }, 400));
+    });
+    assert.deepEqual(await repeat(), ['NONE', 'yes']);
+    assert.deepEqual(await repeat(), ['ALL', 'one']);
+    assert.deepEqual(await repeat(), ['ONE', '']);
   } finally {
     await browser.close();
   }

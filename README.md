@@ -22,10 +22,14 @@ This project is not affiliated with or endorsed by Google or LG.
   Put "podcast" in the search to get podcasts and their episodes instead of music.
 - Shorts are removed everywhere, and so are the suggestions under a playing
   video. Songs from the playlist you're playing stay.
-- When YouTube plays only the audio, the queue is a list beside the cover.
+- When YouTube plays only the audio, the queue is a list beside the cover. Up from the
+  progress bar or Down from the buttons goes to it, and Left goes back to the buttons.
+- Shuffle and Repeat are beside Previous and Next.
+- Whether you play songs with or without video is remembered for the next songs and
+  the next launch. The other version is loaded while you listen, so switching is quicker.
 - The left menu also opens when you point at it.
-- Settings has a Liquid Glass theme, which is off until you turn it on. Its
-  background comes from the cover you're on.
+- Settings has a Liquid Glass theme: off, only in the player, or everywhere. It's off
+  until you choose. Its background comes from the cover you're on.
 - The names it adds are in the TV's language, or English if there's no translation.
   To fix or add one, edit `app/webOSUserScripts/userScript.js` and `app/text.js`.
 - Red opens Music and Yellow opens Library.
