@@ -336,6 +336,16 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
     });
     assert.deepEqual(player, ['rgba(0, 0, 0, 0)', 'rgba(24, 24, 30, 0.68)', 'rgba(255, 255, 255, 0.94)'],
       'no boxes behind text, and buttons that show on a white video');
+    const search = await page.evaluate(() => {
+      const box = document.body.appendChild(document.createElement('ytlr-text-box'));
+      box.className = 'zylon-focus';
+      const text = box.appendChild(document.createElement('span'));
+      text.style.color = '#0f0f0f';
+      const seen = [getComputedStyle(text).color, /rgb\(241, 241, 241\) 0px 0px 0px/.test(getComputedStyle(box).boxShadow)];
+      box.remove();
+      return seen;
+    });
+    assert.deepEqual(search, ['rgb(255, 255, 255)', true], 'the search box gets an outline and keeps white text');
     await page.evaluate(() => { document.body.className = ''; document.querySelector('p').textContent = 'Liquid Glass'; });
     await page.click('ytlr-settings-toggle-button:last-child');
     assert.deepEqual(await state(), off);

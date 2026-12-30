@@ -715,6 +715,9 @@
     glass('yt-overlay-toast-renderer', PANEL) +
     glass('ytlr-animated-overlay > div:nth-child(2)', PANEL) +
     glass('ytlr-text-box', BUTTON + '; box-shadow: ' + RIM) +
+    // The same outline as YouTube's on covers, instead of black text on glass.
+    glass('ytlr-text-box.zylon-focus', 'box-shadow: 0 0 0 .4375vw #f1f1f1') +
+    glass('ytlr-text-box.zylon-focus *', 'color: #fff') + glass('ytlr-text-box.zylon-focus *::before', 'color: #fff') +
     glass('ytlr-grid-button-renderer::before', BUTTON) +
     glass('yt-button-container', BUTTON + '; box-shadow: ' + RIM) +
     glass('.WEB_PAGE_TYPE_WATCH yt-button-container', ON_VIDEO) +
