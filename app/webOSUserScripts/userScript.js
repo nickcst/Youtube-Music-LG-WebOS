@@ -5,20 +5,99 @@
   if (window.location.hostname !== 'www.youtube.com' || !/^\/tv\b/.test(window.location.pathname)) return;
 
   // Left menu, in order. Ids are YouTube's; anything not listed is removed.
-  // The ones in ADDED are YouTube Music's library pages. They aren't in YouTube's
-  // own menu and need you to be signed in. YouTube's general library, with its
+  // The ones in ADDED aren't in YouTube's own menu: chart playlists, and YouTube
+  // Music's library pages, which need you to be signed in. YouTube's general library, with its
   // watch history, is FElibrary; all YouTube playlists are FEplaylist_aggregation.
-  var MENU = ['FEtopics_music', 'SEARCH', 'FEmusic_liked_playlists', 'FEmusic_liked_albums',
-    'FEmusic_liked_videos', 'FEmusic_last_played', 'FEmusic_library_landing'];
+  var MENU = ['FEtopics_music', 'SEARCH', 'FEmusic_chart_top', 'FEmusic_chart_trending', 'FEmusic_chart_global',
+    'FEmusic_my_playlists', 'FEmusic_my_albums', 'FEmusic_my_songs',
+    'FEmusic_my_recent', 'FEmusic_my_library'];
   var ADDED = {
-    FEmusic_liked_playlists: { title: 'Playlists', icon: 'SUBSCRIPTIONS' },
-    FEmusic_liked_albums: { title: 'Albums', icon: 'BOOKMARK' },
-    FEmusic_liked_videos: { title: 'Liked songs', icon: 'BOOKMARK' },
-    FEmusic_last_played: { title: 'Recently played', icon: 'YOUTUBE_MUSIC' },
-    FEmusic_library_landing: { title: 'Music library', icon: 'YOUTUBE_MUSIC' }
+    FEmusic_chart_top: { title: 'Top 100', icon: 'TRENDING', chart: 0 },
+    FEmusic_chart_trending: { title: 'Trending', icon: 'TRENDING', chart: 1 },
+    FEmusic_chart_global: { title: 'Global Top 100', icon: 'TRENDING', chart: 0, global: true },
+    FEmusic_my_playlists: { title: 'Playlists', icon: 'SUBSCRIPTIONS', page: 'FEmusic_liked_playlists' },
+    FEmusic_my_albums: { title: 'Albums', icon: 'BOOKMARK', page: 'FEmusic_liked_albums' },
+    FEmusic_my_songs: { title: 'Liked songs', icon: 'BOOKMARK', page: 'FEmusic_liked_videos' },
+    FEmusic_my_recent: { title: 'Recently played', icon: 'YOUTUBE_MUSIC', page: 'FEmusic_last_played' },
+    FEmusic_my_library: { title: 'Music library', icon: 'YOUTUBE_MUSIC', page: 'FEmusic_library_landing' }
   };
+  // Playlists by YouTube Music Global Charts, which YouTube keeps up to date. For
+  // each country (ZZ: global): Top 100 Songs, then Daily Top Music Videos.
+  var CHART_PREFIX = 'PL4fGSI1pDJn';
+  var CHARTS = {
+    AE: '71VxNxT-PpECxHCVv8T-oX 4NCd11e_ojTI-hjP8BZ3P2',
+    AR: '4Kd7YEG9LbUqvt64PLs9Fo 7fvWchioTU4Hr694rakoFq',
+    AT: '6fFTVP30alDfSDAkEtHaNr 6nTXyI93uhQ1PQcd2TNr_9',
+    AU: '7xvYy-bP6UFeG5tITQgScd 49oJBiBD2zBmiVPhcBEZ8M',
+    BE: '64Up8Ds5BXizLBFZ922jHj 4wJiy11zqxdQZfrFdiKnC5',
+    BO: '5Vi4RJX33LnETbjMhmPc9V 6DmO5O4cz4RKP8LKEoqdBs',
+    BR: '7rGBE8kEC0CqTa1nMh9AKB 42DKxDs-EK72Yqz8rNEvPP',
+    CA: '57Q7WbODbmXjyjgXi0BTyD 67AtQMtNrtei-THhjTi2is',
+    CH: '6Nhmcqn4xr769wwoMmS3DI 6CDjLKiiQHm5RaQyG6Bfn4',
+    CL: '777t00zYu_BKjXHUdhkXH9 6azVrDd92CNW7SGzJWulAE',
+    CO: '6CW97F1vSZOkoU7k7VsYk9 6J8V3F1Nfgigbyrhd2fhgI',
+    CR: '6U9fUfBkfy3uyXE7Rtvo4b 7_O1pt-rU-poe6hCMWPHrG',
+    CZ: '5wV1AgglmIN_8okwTkz9WT 7AIBOQkpwbk1JXQmpjJ-EG',
+    DE: '6KpOXlp0MH8qA9tngXaUJ- 5rJbsNK7m0YEDZd7sK4cp_',
+    DK: '51jFsgXEIR7WdKBychJiMU 5__GyM3DUmhCJZtXN5-VX3',
+    DO: '4C36SQoHh9fII-EXde2i3k 4uBaDGaR83SYz2M3LtVBjH',
+    EC: '7K4bdLZJ5GppzLDAihF58q 7ZvM15DluGwq1KLe-yoAnr',
+    EE: '7uCBUO9GemJda1xfqmvV7_ 5X53VF9HSqcRDOIIbWBMuX',
+    EG: '510j-1L8bMgKTyeRwPrXWY 7_GnLswAnmeMCCeShoAy2w',
+    ES: '6sMPCoD7PdSlEgyUylgxuT 70HL5aWGmCq6gQf2qUrh53',
+    FI: '4T5TECl_90hfJsPUu1yi2y 5I2_irSsrF0MJpSBdDTjKB',
+    FR: '7bK3y1Hx-qpHBqfr6cesNs 4jkpIghTDva5AhM3tkkwc9',
+    GB: '6_f5P3MnzXg9l3GDfnSlXa 6vTu7hGDifnY39hfhuNTgt',
+    GT: '7NCQ_U0nwlhidgZ8E3uBQw 4DXmz866hkWJ1o2-RvZLl4',
+    HK: '4jXaIjA8PNyOkIBmMWjNF9 6mlLn-G3Wy5IkOy0c6vAWp',
+    HN: '5ZVtAKP9-OKnn09CJ-Znpt 6Ceo0zCGirsevggp-4h7wK',
+    HU: '6K3QY1nHyhOGQqNCBGbMKi 59QrSY-qXp-MCr1ZkgiIMO',
+    ID: '5ObxTlEPlkkornHXUiKX1z 4lW6MJA2q37CfnraqAizqE',
+    IE: '5S_UFt83P-RlBC4CR3JYuo 5N_ks_uVRlLZK4BQwokWxw',
+    IL: '4ECcNLNscMAPND-Degbd5N 40HnUeplGxSQCiEo6X49co',
+    IN: '4pTWyM3t61lOyZ6_4jcNOw 5oibdgJt8Hy0-dr2B7kSs2',
+    IS: '6pwJw_mb31TUqc9C_gpskG 6ALJAdeGsIt8B_lDlCbMUe',
+    IT: '5JiDypHxveEplQrd7XQMlX 4BS_9asdKGOdwGJr-5JJVu',
+    JP: '4-UIb6RKHdxam-oAUULIGB 5cKcVCiye7vSc7fpUkPVEi',
+    KE: '7z-3xqv1Ujjobcy2pjpZAA 4wHSFMuVhQW54RmaH96zqv',
+    KR: '6jXS_Tv_N9B8Z0HTRVJE0m 6Q7vxp4-2ETPMtSuAPuZ8Y',
+    LU: '4ie_xg2ndQYSEeZrFYvkQf 6noVUo_L39FFy-iXf3vt0M',
+    MX: '6fko1AmNa_pdGPZr5ROFvd 6J_wL2E_YUjJ8GLv_UBUl4',
+    MY: '75jVGfyUmvCNB21v_Z4-b- 7YNomnbWJafeiSD0Njd_E0',
+    NG: '6Au0oeuQPsd1iFyiU8Br9I 6m_9rWS8nos4bUc9wrYqIe',
+    NI: '7eCAxG3AuCuottnW_D5C5w 78VK6LRGnCi_gPtKEU2gLf',
+    NL: '7CXu1B1U0lYQ0qfPB9TVfa 4lR7fy0VR1x0aqIz91ikA2',
+    NO: '7ywehQhyuuPWo3ayrdSOHn 49zGLJljyGaRKxFOioh_G7',
+    NZ: '6SZ8psSiS6j-QgUACJK4gC 6yAau5xfZshj4K2Bq18X6p',
+    PA: '4G4B-V4UTrxD7l5mE9cPS- 5WST6qHnp-voASc7esEnhW',
+    PE: '4k5jOJjYpq8pluME-gNAnh 4pUfp4kzYqLnPcm5uaXjzt',
+    PH: '4TGgtEDLeFOonvba_jrsdc 6Om_YVOh3AFFutgCzWQkk2',
+    PL: '68fmsRw9f6g-NzU5UA45v1 4EB1b0AiAsDBbx3UNs8p9Z',
+    PT: '7H0X0bZN4C-I6YeldOvPku 7B6QcArc934RKz42uusH2P',
+    PY: '5G0B8V2PSgs7O9EA4gF5m_ 4OjY5BoqBJEbVr0Bj3DVhc',
+    RO: '5G2T6hrqwSS7ajUA7y4S5l 5g03bDx6iOtIvqzUJPSsqq',
+    RS: '79dpGvfySMY9w43BluD4lI 4bQtK4Z5n8vxBX77mrp6Hj',
+    RU: '5C8dBiYt0BTREyCHbZ47qc 6PdL-nb0NaA0lAwyzsJ9XX',
+    SA: '7xNK-XdqvCsqa7I8Nx3IyW 5sThd6pzoifFB4ilP2N9fv',
+    SE: '7S_JFSuBHol2RH9WphaqzS 7OJO4mu2uckgIkw825l8DS',
+    SG: '4o2QztY4I1iUtmlVWVp8Ta 48xDvYtQitKcVWbBXFXxoK',
+    SV: '6ALv-WRypOl0nGaLgtW6nC 6sgLr80JsLW__MmAiZbPa_',
+    TH: '5gHpWhR17s41BbppFJFf08 4Luc7rPUxkSrDNyAzvBfji',
+    TR: '5tdVDtIAZArERm_vv4uFCR 6K25Wo9fqy6bQLluWfvC61',
+    TW: '68Qgd3kW_hKrqMhxAHz62W 6MIkp4QMHxyQjHqf_jAwJ0',
+    TZ: '4CI0qH2JZYs2qGXo1itpCG 7vQOZ1go2Xnfy2ephcg-xW',
+    UA: '4E_HoW5HB-w5vFPkYfo3dB 6_CLaOYbA2_n9-zYL_oAPp',
+    UG: '56127QXqxGADbedOpL5z5R 6q7Gi5kw9HIPMoBr_86aLT',
+    US: '6O1LS0XSdF3RyO0Rq_LDeI 61unMfmrUSz68RT8IFFnks',
+    UY: '5caN5mlO8NWCPSyuHkQANg 4LSgyFO1kKYuEFm7VZpfPu',
+    VN: '4bRKr6tjRWaGlqRg_zY_is 57DkisEwlIpcs9FAt5yudJ',
+    ZA: '7xvqMZR_9OgljLcMQpuKXN 6eo1wmed5IGeEz8wNhbOjy',
+    ZW: '7PWidyUayXX6-josrejRMG 6W3ly3Ze0XFW1ro4K-l_Vf',
+    ZZ: '6puJdseH2Rt9sMvt9E2M4i 6t3TXLGiiJdD-sZbrG3tG0'
+  };
+  var country = 'ZZ';
   var MUSIC = '#/browse?c=FEtopics_music';
-  var COLOUR_KEYS = { 403: MUSIC, 405: '#/browse?c=FEmusic_liked_playlists' };
+  var COLOUR_KEYS = { 403: MUSIC, 405: '#/browse?c=FEmusic_my_playlists' };
   // Pages that fill up with your general YouTube videos; they show Music instead.
   var REPLACED = ['default', 'FEtopics', 'FEwhat_to_watch', 'FEsubscriptions'];
   // How YouTube labels search results that aren't music.
@@ -32,6 +111,14 @@
     return to.searchEndpoint ? 'SEARCH' : to.browseEndpoint && to.browseEndpoint.browseId;
   }
 
+  // The ids in ADDED are this script's own, and YouTube is asked for the real page
+  // instead. With the real ids, YouTube moves you out of the menu as soon as you
+  // reach the entry. showChart turns chart playlists into a normal page.
+  function realPage(entry) {
+    if (entry.page) return entry.page;
+    return 'VL' + CHART_PREFIX + CHARTS[entry.global ? 'ZZ' : country].split(' ')[entry.chart];
+  }
+
   function tidyMenu(guide) {
     var kept = [];
     guide.items.forEach(function (section) {
@@ -43,20 +130,53 @@
     });
     // If YouTube changes its format, leave the menu alone rather than break it.
     if (!kept[0]) return;
-    if (isSignedIn(guide)) {
-      Object.keys(ADDED).forEach(function (id) {
-        var at = MENU.indexOf(id);
-        if (at < 0 || kept[at]) return;
-        kept[at] = { guideEntryRenderer: {
-          navigationEndpoint: { browseEndpoint: { browseId: id } },
-          icon: { iconType: ADDED[id].icon },
-          formattedTitle: { simpleText: ADDED[id].title },
-          trackingParams: kept[0].guideEntryRenderer.trackingParams
-        } };
-      });
-    }
+    var signedIn = isSignedIn(guide);
+    MENU.forEach(function (id, at) {
+      var add = ADDED[id];
+      if (!add || kept[at]) return;
+      var isChart = add.chart !== undefined;
+      if (isChart ? add.global && country === 'ZZ' : !signedIn) return;
+      kept[at] = { guideEntryRenderer: {
+        navigationEndpoint: { browseEndpoint: { browseId: id } },
+        icon: { iconType: add.icon },
+        formattedTitle: { simpleText: add.title },
+        trackingParams: kept[0].guideEntryRenderer.trackingParams
+      } };
+    });
     guide.items[0].guideSectionRenderer.items = kept.filter(Boolean);
     guide.items.length = 1;
+  }
+
+  function chartTiles(list) {
+    return list.map(function (item) {
+      if (item.tileRenderer) item.tileRenderer.style = 'TILE_STYLE_YTLR_DEFAULT';
+      return item;
+    });
+  }
+
+  function showChart(reply) {
+    var page = reply.contents && reply.contents.tvBrowseRenderer;
+    var surface = page && page.content && page.content.tvSurfaceContentRenderer;
+    var columns = surface && surface.content && surface.content.twoColumnRenderer;
+    var list = columns && columns.rightColumn && columns.rightColumn.playlistVideoListRenderer;
+    if (list && list.contents && String(list.playlistId).indexOf(CHART_PREFIX) === 0) {
+      var title = columns.leftColumn.entityMetadataRenderer.title;
+      surface.content = { sectionListRenderer: { contents: [{ shelfRenderer: {
+        headerRenderer: { shelfHeaderRenderer: { title: title } },
+        content: { horizontalListRenderer: {
+          items: chartTiles(list.contents),
+          continuations: list.continuations
+        } },
+        tvhtml5ShelfRendererType: 'TVHTML5_SHELF_RENDERER_TYPE_GRID'
+      } }] } };
+    }
+    // The rest of the chart, loaded while scrolling.
+    var next = reply.continuationContents;
+    var more = next && next.playlistVideoListContinuation;
+    if (more && more.contents && stringify(more.contents).indexOf('"playlistId":"' + CHART_PREFIX) >= 0) {
+      next.horizontalListContinuation = { items: chartTiles(more.contents), continuations: more.continuations };
+      delete next.playlistVideoListContinuation;
+    }
   }
 
   function isSignedIn(guide) {
@@ -155,9 +275,13 @@
   JSON.stringify = function (body) {
     try {
       if (body && body.context && body.context.client) {
+        // The country YouTube is using for this TV.
+        if (CHARTS.hasOwnProperty(body.context.client.gl)) country = body.context.client.gl;
         var change = null;
         if (REPLACED.indexOf(body.browseId) >= 0) {
           change = { browseId: 'FEtopics_music' };
+        } else if (ADDED.hasOwnProperty(body.browseId)) {
+          change = { browseId: realPage(ADDED[body.browseId]) };
         } else if (typeof body.query === 'string' && body.query && !MUSIC_WORDS.test(body.query)) {
           change = { query: body.query + ' song' };
         }
@@ -184,6 +308,7 @@
         value.startupBehaviours = (value.startupBehaviours || []).filter(function (b) { return !b.launchToShorts; });
         setTimeout(function () { openMusicAfterSignIn(value); }, 0);
       } else if (value && value.responseContext) {
+        showChart(value);
         if (/_SHORT|reelWatchEndpoint/.test(text)) removeShorts(value);
         if (/^#\/search/.test(window.location.hash)) tidySearch(value);
         var watch = value.contents && value.contents.singleColumnWatchNextResults;

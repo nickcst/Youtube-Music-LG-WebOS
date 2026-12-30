@@ -8,7 +8,9 @@ This project is not affiliated with or endorsed by Google or LG.
 ## What it changes
 
 - The first launch opens YouTube's sign-in screen; later launches open Music.
-- The left menu shows only Music and Search, plus your account and Settings.
+- The left menu shows only Music, Search and charts, plus your account and
+  Settings. The charts are YouTube Music's own playlists: Top 100 (songs, weekly)
+  and Trending (music videos, daily) for your country, and Global Top 100.
   Signed in, it adds YouTube Music's library pages: Playlists, Albums, Liked
   songs, Recently played and Music library. Edit `MENU` in `app/webOSUserScripts/userScript.js` to change it.
 - YouTube's Home and Subscriptions pages show Music instead.
@@ -39,7 +41,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.5.0_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.6.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -49,7 +51,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.5.0_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.5.0_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.6.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 
