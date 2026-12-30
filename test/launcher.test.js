@@ -14,7 +14,7 @@ test('retries while offline, opens sign-in first and Music after that', async ()
     await page.route(/^https:/, (r) => {
       if (!online) return r.abort();
       if (r.request().url().includes('favicon')) {
-        return r.fulfill({ path: path.join(__dirname, '../app/icon.png') });
+        return r.fulfill({ path: path.join(__dirname, '../app/logo80.png') });
       }
       return r.fulfill({ contentType: 'text/html', body: 'tv page' });
     });

@@ -9,7 +9,7 @@ const src = 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets/l
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
-  for (const [name, size] of [['icon.png', 80], ['largeIcon.png', 130]]) {
+  for (const [name, size] of [['logo80.png', 80], ['logo130.png', 130]]) {
     const { url, box } = await page.evaluate(async ({ src, size }) => {
       const img = new Image();
       img.src = src;
