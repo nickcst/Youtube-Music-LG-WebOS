@@ -23,7 +23,7 @@ test('shows retry while offline, then opens the TV page', async () => {
     assert.equal(await page.evaluate(() => document.activeElement.id), 'retry');
     online = true;
     await page.keyboard.press('Enter');
-    await page.waitForURL('https://www.youtube.com/tv?theme=m');
+    await page.waitForURL('https://www.youtube.com/tv#/browse?c=FEtopics_music');
     assert.equal(await page.textContent('body'), 'tv page');
   } finally {
     await browser.close();
