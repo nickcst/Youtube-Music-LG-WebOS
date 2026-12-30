@@ -2,6 +2,7 @@
   "name": "music-tv-webos",
   "version": "1.14.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "icons": "node tools/make-icons.js",
     "build": "ares-package --no-minify app -o dist",

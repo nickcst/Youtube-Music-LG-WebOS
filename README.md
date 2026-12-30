@@ -75,4 +75,9 @@ npm run icons   # regenerates the icons, needs Playwright
 ```
 
 The address is in `app/config.js`. The icons are cropped
-from `assets/logo.png`. The YouTube Music name and logo are Google's trademarks.
+from `assets/logo.png`.
+
+## License
+
+The code is under the [MIT License](LICENSE). That doesn't cover the YouTube Music
+name and logo, including the icons made from it: those are Google's trademarks.
