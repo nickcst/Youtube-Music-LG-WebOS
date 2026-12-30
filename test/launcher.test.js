@@ -350,3 +350,37 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
     await browser.close();
   }
 });
+
+test('YouTube is not told that the page is hidden while something plays', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route('**/*', (r) => r.fulfill({ contentType: 'text/html', body: '<body><video></video></body>' }));
+    await page.addInitScript(() => {
+      window.off = false;
+      Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => window.off });
+    });
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv');
+    const leaveAndReturn = (type, playing) => page.evaluate(async ([name, on]) => {
+      document.body.className = name;
+      Object.defineProperty(document.querySelector('video'), 'paused', { configurable: true, value: !on });
+      const seen = [];
+      const listen = () => seen.push(document.visibilityState);
+      document.addEventListener('visibilitychange', listen);
+      for (const off of [true, false]) {
+        window.off = off;
+        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+        if (off) seen.push(document.hidden);
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      document.removeEventListener('visibilitychange', listen);
+      return seen;
+    }, [type, playing]);
+    assert.deepEqual(await leaveAndReturn('WEB_PAGE_TYPE_WATCH', true), [false]);
+    assert.deepEqual(await leaveAndReturn('WEB_PAGE_TYPE_WATCH', false), ['hidden', true, 'visible']);
+    assert.deepEqual(await leaveAndReturn('WEB_PAGE_TYPE_BROWSE', true), ['hidden', true, 'visible']);
+  } finally {
+    await browser.close();
+  }
+});
