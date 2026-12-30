@@ -362,7 +362,7 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
   }
 });
 
-test('search adds rows of artists, albums and playlists', async () => {
+test('search adds rows of artists, albums, playlists and podcasts', async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ locale: 'nb-NO' });
@@ -373,8 +373,9 @@ test('search adds rows of artists, albums and playlists', async () => {
       EgIQAg: [view('CHANNEL', 'ABBA', '@abba'), view('CHANNEL', 'ABBA – emne', '9 abonnenter'),
         view('CHANNEL', 'ABBA cooking', '@cook'), view('CHANNEL', 'Agnetha – emne', '')],
       album: [view('PLAYLIST', 'Arrival (Full Album)', 'x'), view('PLAYLIST', 'Voulez-Vous', 'ABBA'), view('PLAYLIST', 'Party', 'y')],
+      podcast: [view('PLAYLIST', 'Talks', 'q'), view('PODCAST', 'Abba Calling', 'q')],
       music: [view('PLAYLIST', 'Party', 'y'), view('PLAYLIST', 'Arrival (Full Album)', 'x')],
-      song: [view('MUSIC', 'Waterloo', 'ABBA'), view('PLAYLIST', 'Mixed in', 'z')],
+      song: [view('MUSIC', 'Waterloo', 'ABBA'), view('PODCAST', 'Abba Calling', 'q'), view('PLAYLIST', 'Mixed in', 'z')],
     };
     const asked = [];
     let broken = false;
@@ -403,12 +404,13 @@ test('search adds rows of artists, albums and playlists', async () => {
       request.send(JSON.stringify({ context: { client: {} }, query: q }));
     }), query);
     assert.deepEqual(await search('abba'), ['Sanger: Waterloo', 'Artister: ABBA, Agnetha',
-      'Album: Arrival (Full Album), Voulez-Vous', 'Spillelister: Party']);
-    assert.deepEqual(asked.map((a) => a.join('|')).sort(), ['abba album|test', 'abba music|test', 'abba song|test', 'abba|test']);
+      'Album: Arrival (Full Album), Voulez-Vous', 'Spillelister: Party', 'Podcaster: Abba Calling']);
+    assert.deepEqual(asked.map((a) => a.join('|')).sort(), ['abba album|test', 'abba music|test', 'abba podcast|test', 'abba song|test', 'abba|test']);
     answers.spilleliste = answers.song;
     assert.equal((await search('abba spilleliste'))[0], 'Spillelister: Party');
+    assert.deepEqual(await search('abba podcast'), ['Podcaster: Abba Calling', '?: Talks']);
     broken = true;
-    assert.deepEqual(await search('abba'), ['?: Waterloo, Mixed in'], 'the results come without the rows');
+    assert.deepEqual(await search('abba'), ['?: Waterloo, Abba Calling, Mixed in'], 'the results come without the rows');
   } finally {
     await browser.close();
   }

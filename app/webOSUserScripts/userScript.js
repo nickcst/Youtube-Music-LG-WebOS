@@ -389,8 +389,6 @@
   function askForMore(results, url, headers, text) {
     var body = parse(text);
     if (!body || typeof body.query !== 'string' || !body.query || body.continuation || body.params) return;
-    extras = null;
-    if (searchedPodcasts) return;
     var query = body.query;
     if (query === searchedFor) query = query.slice(0, -ADDED_WORD.length);
     var found = extras = { query: query };
@@ -427,6 +425,8 @@
       waiting.push(event.type);
     };
     setTimeout(finish, LONGEST_WAIT);
+    ask('podcasts', searchedPodcasts ? query : query + ' podcast', ONLY_PLAYLISTS);
+    if (searchedPodcasts) return;
     ask('artists', query, ONLY_CHANNELS);
     ask('albums', /\balbum/i.test(query) ? query : query + ' album', ONLY_PLAYLISTS);
     ask('playlists', MUSIC_WORDS.test(query) ? query : query + ' music', ONLY_PLAYLISTS);
@@ -518,9 +518,26 @@
     } } } };
   }
 
-  // Songs, Artists, Albums and Playlists, or Playlists first when you ask for them.
+  // Songs, Artists, Albums, Playlists and Podcasts, or Playlists or Podcasts first when
+  // you ask for them.
   function addRows(list) {
     if (!extras) return;
+    var podcasts = extraRow('podcasts', function (items) {
+      return items.filter(function (item) { return lockup(item).type === 'PODCAST'; });
+    });
+    if (podcasts) {
+      list.contents = list.contents.filter(function (section) {
+        var row = rowOf(section);
+        if (!row) return true;
+        row.items = row.items.filter(function (item) { return lockup(item).type !== 'PODCAST'; });
+        return row.items.length > 0;
+      });
+    }
+    if (searchedPodcasts) {
+      if (podcasts) list.contents.unshift(podcasts);
+      extras = null;
+      return;
+    }
     var albums = {};
     var rows = [
       extraRow('artists', function (items) { return onlyArtists(items, extras.query); }),
@@ -557,7 +574,7 @@
       });
     }
     if (asksForPlaylists(extras.query)) list.contents.unshift(rows.pop());
-    list.contents.splice.apply(list.contents, [list.contents.indexOf(songs) + 1, 0].concat(rows));
+    list.contents.splice.apply(list.contents, [list.contents.indexOf(songs) + 1, 0].concat(rows, podcasts));
     list.contents = list.contents.filter(Boolean);
     extras = null;
   }

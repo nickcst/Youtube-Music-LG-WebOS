@@ -16,10 +16,10 @@ This project is not affiliated with or endorsed by Google or LG.
   playlists) and Liked songs, and need you to be signed in.
   Edit `MENU` in `app/webOSUserScripts/userScript.js` to change it.
 - YouTube's Home and Subscriptions pages show Music instead.
-- Search shows rows of songs, artists, albums and playlists. It adds "song" to what
+- Search shows rows of songs, artists, albums, playlists and podcasts. It adds "song" to what
   you type for the songs, unless it already has a word like "album" or "mix". Albums
   are playlists on YouTube, picked by their names. Your own playlists are in Library.
-  Put "podcast" in the search to find podcasts and their episodes instead.
+  Put "podcast" in the search to get podcasts and their episodes instead of music.
 - Shorts are removed everywhere, and so are the suggestions under a playing
   video. Songs from the playlist you're playing stay.
 - When YouTube plays only the audio, the queue is a list beside the cover.
@@ -51,7 +51,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.15.1_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.16.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -61,7 +61,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.15.1_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.15.1_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.16.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 
