@@ -1,0 +1,16 @@
+{
+  "id": "com.nickcst.musictv",
+  "version": "1.0.0",
+  "vendor": "nickcst",
+  "type": "web",
+  "main": "index.html",
+  "title": "Music TV",
+  "appDescription": "Unofficial launcher for the YouTube Music TV web app",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#000000",
+  "iconColor": "#14323c",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "requiredACG": []
+}

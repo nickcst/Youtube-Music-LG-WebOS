@@ -1,0 +1,13 @@
+{
+  "name": "music-tv-webos",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "icons": "node tools/make-icons.js",
+    "build": "ares-package --no-minify app -o dist",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@webos-tools/cli": "^3.2.6"
+  }
+}
