@@ -51,8 +51,8 @@ test('menu script keeps only music entries and opens Music after sign-in', async
       .map((i) => (i.guideEntryRenderer.navigationEndpoint.browseEndpoint || { browseId: 'search' }).browseId), json);
     const all = [search, browse('FEtopics'), browse('FElibrary'), browse('FEtopics_music'), browse('FEtopics_gaming')];
 
-    const full = ['FEtopics_music', 'search', 'FEmusic_my_charts', 'FEmusic_my_playlists', 'FEmusic_my_albums',
-      'FEmusic_my_songs', 'FEmusic_my_recent', 'FEmusic_my_library'];
+    const full = ['FEtopics_music', 'search', 'FEmusic_my_charts', 'FEmusic_my_playlists', 'FEmusic_my_songs',
+      'FEmusic_my_albums', 'FEmusic_my_recent'];
     assert.deepEqual(await ids(guide(all, 'SIGN_IN')), full);
     await ids(guide(all, null, '0'));
     await page.waitForTimeout(100);
@@ -92,6 +92,14 @@ test('search keeps music, and Home and Subscriptions load Music', async () => {
     ] } } });
     const read = () => page.evaluate((r) => JSON.parse(r).contents.sectionListRenderer.contents, reply);
     assert.deepEqual(await read(), [shelf(lockup('MUSIC'), other, lockup('PLAYLIST')), other]);
+    const heading = (query) => page.evaluate((q) => {
+      JSON.stringify({ context: { client: {} }, query: q });
+      return JSON.parse(JSON.stringify({ responseContext: {}, contents: { sectionListRenderer: { contents: [{ shelfRenderer: {
+        headerRenderer: { title: { simpleText: 'Search results for adele song' } } } }] } } }))
+        .contents.sectionListRenderer.contents[0].shelfRenderer.headerRenderer.title.simpleText;
+    }, query);
+    assert.equal(await heading('adele'), 'Search results for adele');
+    assert.equal(await heading('other'), 'Search results for adele song');
     await page.evaluate(() => { location.hash = '#/browse?c=FElibrary'; });
     assert.equal((await read())[0].shelfRenderer.content.horizontalListRenderer.items.length, 5, 'other pages only lose Shorts');
   } finally {
@@ -145,7 +153,7 @@ test('Charts opens a page with the lists for the country and the world', async (
       JSON.stringify({ responseContext: {}, contents: { tvBrowseRenderer: { content: { tvSurfaceContentRenderer: { content: { twoColumnRenderer: {
         rightColumn: { playlistVideoListRenderer: { playlistId: id } } } } } } } } }));
     const lists = async () => (await open(charts)).sectionListRenderer.contents.map((s) => s.shelfRenderer.content
-      .horizontalListRenderer.items.map((i) => i.gridButtonRenderer.navigationEndpoint.browseEndpoint.browseId.slice(14)));
+      .horizontalListRenderer.items.map((i) => i.tileRenderer.onSelectCommand.browseEndpoint.browseId.slice(14)));
     const world = ['6puJdseH2Rt9sMvt9E2M4i', '6t3TXLGiiJdD-sZbrG3tG0'];
 
     assert.equal(await asked('FEmusic_my_playlists', 'XX'), 'FEmusic_liked_playlists');
@@ -154,6 +162,14 @@ test('Charts opens a page with the lists for the country and the world', async (
     await asked('FEmusic_my_charts', 'SE');
     assert.deepEqual(await lists(), [['7S_JFSuBHol2RH9WphaqzS', '7OJO4mu2uckgIkw825l8DS'], world]);
     assert.ok((await open('PLmine')).twoColumnRenderer, 'playlists keep their own page');
+
+    const cover = async () => (await open(charts)).sectionListRenderer.contents[1].shelfRenderer.content
+      .horizontalListRenderer.items[0].tileRenderer.header.tileHeaderRenderer.thumbnail.thumbnails[0].url;
+    assert.match(await cover(), /^https:\/\/yt3\.googleusercontent\.com\/[\w-]{60,}=s288$/);
+    await page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, contents: { tvBrowseRenderer: { content: { tvSurfaceContentRenderer: { content: { twoColumnRenderer: {
+      leftColumn: { entityMetadataRenderer: { title: {}, thumbnail: { thumbnails: [{ url: 'https://yt3.googleusercontent.com/new=s384' }] } } },
+      rightColumn: { playlistVideoListRenderer: { playlistId: 'PL4fGSI1pDJn' + world[0] } } } } } } } } }));
+    assert.equal(await cover(), 'https://yt3.googleusercontent.com/new=s288', 'opening a chart updates its cover');
 
     const songs = (list, ...ids) => ids.map((videoId) => ({ tileRenderer: {
       metadata: { tileMetadataRenderer: { title: { runs: [{ text: videoId }] } } },
@@ -169,6 +185,9 @@ test('Charts opens a page with the lists for the country and the world', async (
     assert.deepEqual(await titles(more(top, 'c')), ['3. c']);
     assert.deepEqual(await titles(more(top, 'c')), ['3. c'], 'the same part again keeps its numbers');
     assert.deepEqual(await titles(first(top, 'b')), ['1. b'], 'another chart starts over');
+    assert.deepEqual(await titles(first(top, 'Wham! - Last Christmas (Official Video)', 'Sia - Snowman [Official Video]',
+      'Song | Singer | Official Music Video', 'Name Official MV', 'Hello (Live)', '(Official Video)')),
+    ['1. Wham! - Last Christmas', '2. Sia - Snowman', '3. Song', '4. Name', '5. Hello (Live)', '6. (Official Video)']);
     assert.deepEqual(await titles(first('PLmine', 'a')), ['a'], 'your own playlists are not numbered');
   } finally {
     await browser.close();

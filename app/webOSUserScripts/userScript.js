@@ -8,8 +8,8 @@
   // The ones in ADDED aren't in YouTube's own menu: charts, and YouTube
   // Music's library pages, which are empty until you sign in. YouTube's general library, with its
   // watch history, is FElibrary; all YouTube playlists are FEplaylist_aggregation.
-  var MENU = ['FEtopics_music', 'SEARCH', 'FEmusic_my_charts', 'FEmusic_my_playlists', 'FEmusic_my_albums',
-    'FEmusic_my_songs', 'FEmusic_my_recent', 'FEmusic_my_library'];
+  var MENU = ['FEtopics_music', 'SEARCH', 'FEmusic_my_charts', 'FEmusic_my_playlists', 'FEmusic_my_songs',
+    'FEmusic_my_albums', 'FEmusic_my_recent'];
   // The ids here are this script's own, and YouTube is asked for the real page
   // instead. With the real ids, YouTube moves you out of the menu as soon as you
   // reach the entry.
@@ -19,82 +19,83 @@
     FEmusic_my_playlists: { title: 'Playlists', icon: 'SUBSCRIPTIONS', page: 'FEmusic_liked_playlists' },
     FEmusic_my_albums: { title: 'Albums', icon: 'BOOKMARK', page: 'FEmusic_liked_albums' },
     FEmusic_my_songs: { title: 'Liked songs', icon: 'LIKE', page: 'FEmusic_liked_videos' },
-    FEmusic_my_recent: { title: 'Recently played', icon: 'WATCH_HISTORY', page: 'FEmusic_last_played' },
-    FEmusic_my_library: { title: 'Music library', icon: 'YOUTUBE_MUSIC', page: 'FEmusic_library_landing' }
+    FEmusic_my_recent: { title: 'Recently played', icon: 'WATCH_HISTORY', page: 'FEmusic_last_played' }
   };
   // Playlists by YouTube Music Global Charts, which YouTube keeps up to date. For
-  // each country (ZZ: global): Top 100 Songs, then Daily Top Music Videos.
+  // each country (ZZ: global): Top 100 Songs, then Daily Top Music Videos,
+  // then the cover of each.
   var CHART_PREFIX = 'VLPL4fGSI1pDJn';
+  var COVERS = 'https://yt3.googleusercontent.com/';
   var CHARTS = {
-    AE: '71VxNxT-PpECxHCVv8T-oX 4NCd11e_ojTI-hjP8BZ3P2',
-    AR: '4Kd7YEG9LbUqvt64PLs9Fo 7fvWchioTU4Hr694rakoFq',
-    AT: '6fFTVP30alDfSDAkEtHaNr 6nTXyI93uhQ1PQcd2TNr_9',
-    AU: '7xvYy-bP6UFeG5tITQgScd 49oJBiBD2zBmiVPhcBEZ8M',
-    BE: '64Up8Ds5BXizLBFZ922jHj 4wJiy11zqxdQZfrFdiKnC5',
-    BO: '5Vi4RJX33LnETbjMhmPc9V 6DmO5O4cz4RKP8LKEoqdBs',
-    BR: '7rGBE8kEC0CqTa1nMh9AKB 42DKxDs-EK72Yqz8rNEvPP',
-    CA: '57Q7WbODbmXjyjgXi0BTyD 67AtQMtNrtei-THhjTi2is',
-    CH: '6Nhmcqn4xr769wwoMmS3DI 6CDjLKiiQHm5RaQyG6Bfn4',
-    CL: '777t00zYu_BKjXHUdhkXH9 6azVrDd92CNW7SGzJWulAE',
-    CO: '6CW97F1vSZOkoU7k7VsYk9 6J8V3F1Nfgigbyrhd2fhgI',
-    CR: '6U9fUfBkfy3uyXE7Rtvo4b 7_O1pt-rU-poe6hCMWPHrG',
-    CZ: '5wV1AgglmIN_8okwTkz9WT 7AIBOQkpwbk1JXQmpjJ-EG',
-    DE: '6KpOXlp0MH8qA9tngXaUJ- 5rJbsNK7m0YEDZd7sK4cp_',
-    DK: '51jFsgXEIR7WdKBychJiMU 5__GyM3DUmhCJZtXN5-VX3',
-    DO: '4C36SQoHh9fII-EXde2i3k 4uBaDGaR83SYz2M3LtVBjH',
-    EC: '7K4bdLZJ5GppzLDAihF58q 7ZvM15DluGwq1KLe-yoAnr',
-    EE: '7uCBUO9GemJda1xfqmvV7_ 5X53VF9HSqcRDOIIbWBMuX',
-    EG: '510j-1L8bMgKTyeRwPrXWY 7_GnLswAnmeMCCeShoAy2w',
-    ES: '6sMPCoD7PdSlEgyUylgxuT 70HL5aWGmCq6gQf2qUrh53',
-    FI: '4T5TECl_90hfJsPUu1yi2y 5I2_irSsrF0MJpSBdDTjKB',
-    FR: '7bK3y1Hx-qpHBqfr6cesNs 4jkpIghTDva5AhM3tkkwc9',
-    GB: '6_f5P3MnzXg9l3GDfnSlXa 6vTu7hGDifnY39hfhuNTgt',
-    GT: '7NCQ_U0nwlhidgZ8E3uBQw 4DXmz866hkWJ1o2-RvZLl4',
-    HK: '4jXaIjA8PNyOkIBmMWjNF9 6mlLn-G3Wy5IkOy0c6vAWp',
-    HN: '5ZVtAKP9-OKnn09CJ-Znpt 6Ceo0zCGirsevggp-4h7wK',
-    HU: '6K3QY1nHyhOGQqNCBGbMKi 59QrSY-qXp-MCr1ZkgiIMO',
-    ID: '5ObxTlEPlkkornHXUiKX1z 4lW6MJA2q37CfnraqAizqE',
-    IE: '5S_UFt83P-RlBC4CR3JYuo 5N_ks_uVRlLZK4BQwokWxw',
-    IL: '4ECcNLNscMAPND-Degbd5N 40HnUeplGxSQCiEo6X49co',
-    IN: '4pTWyM3t61lOyZ6_4jcNOw 5oibdgJt8Hy0-dr2B7kSs2',
-    IS: '6pwJw_mb31TUqc9C_gpskG 6ALJAdeGsIt8B_lDlCbMUe',
-    IT: '5JiDypHxveEplQrd7XQMlX 4BS_9asdKGOdwGJr-5JJVu',
-    JP: '4-UIb6RKHdxam-oAUULIGB 5cKcVCiye7vSc7fpUkPVEi',
-    KE: '7z-3xqv1Ujjobcy2pjpZAA 4wHSFMuVhQW54RmaH96zqv',
-    KR: '6jXS_Tv_N9B8Z0HTRVJE0m 6Q7vxp4-2ETPMtSuAPuZ8Y',
-    LU: '4ie_xg2ndQYSEeZrFYvkQf 6noVUo_L39FFy-iXf3vt0M',
-    MX: '6fko1AmNa_pdGPZr5ROFvd 6J_wL2E_YUjJ8GLv_UBUl4',
-    MY: '75jVGfyUmvCNB21v_Z4-b- 7YNomnbWJafeiSD0Njd_E0',
-    NG: '6Au0oeuQPsd1iFyiU8Br9I 6m_9rWS8nos4bUc9wrYqIe',
-    NI: '7eCAxG3AuCuottnW_D5C5w 78VK6LRGnCi_gPtKEU2gLf',
-    NL: '7CXu1B1U0lYQ0qfPB9TVfa 4lR7fy0VR1x0aqIz91ikA2',
-    NO: '7ywehQhyuuPWo3ayrdSOHn 49zGLJljyGaRKxFOioh_G7',
-    NZ: '6SZ8psSiS6j-QgUACJK4gC 6yAau5xfZshj4K2Bq18X6p',
-    PA: '4G4B-V4UTrxD7l5mE9cPS- 5WST6qHnp-voASc7esEnhW',
-    PE: '4k5jOJjYpq8pluME-gNAnh 4pUfp4kzYqLnPcm5uaXjzt',
-    PH: '4TGgtEDLeFOonvba_jrsdc 6Om_YVOh3AFFutgCzWQkk2',
-    PL: '68fmsRw9f6g-NzU5UA45v1 4EB1b0AiAsDBbx3UNs8p9Z',
-    PT: '7H0X0bZN4C-I6YeldOvPku 7B6QcArc934RKz42uusH2P',
-    PY: '5G0B8V2PSgs7O9EA4gF5m_ 4OjY5BoqBJEbVr0Bj3DVhc',
-    RO: '5G2T6hrqwSS7ajUA7y4S5l 5g03bDx6iOtIvqzUJPSsqq',
-    RS: '79dpGvfySMY9w43BluD4lI 4bQtK4Z5n8vxBX77mrp6Hj',
-    RU: '5C8dBiYt0BTREyCHbZ47qc 6PdL-nb0NaA0lAwyzsJ9XX',
-    SA: '7xNK-XdqvCsqa7I8Nx3IyW 5sThd6pzoifFB4ilP2N9fv',
-    SE: '7S_JFSuBHol2RH9WphaqzS 7OJO4mu2uckgIkw825l8DS',
-    SG: '4o2QztY4I1iUtmlVWVp8Ta 48xDvYtQitKcVWbBXFXxoK',
-    SV: '6ALv-WRypOl0nGaLgtW6nC 6sgLr80JsLW__MmAiZbPa_',
-    TH: '5gHpWhR17s41BbppFJFf08 4Luc7rPUxkSrDNyAzvBfji',
-    TR: '5tdVDtIAZArERm_vv4uFCR 6K25Wo9fqy6bQLluWfvC61',
-    TW: '68Qgd3kW_hKrqMhxAHz62W 6MIkp4QMHxyQjHqf_jAwJ0',
-    TZ: '4CI0qH2JZYs2qGXo1itpCG 7vQOZ1go2Xnfy2ephcg-xW',
-    UA: '4E_HoW5HB-w5vFPkYfo3dB 6_CLaOYbA2_n9-zYL_oAPp',
-    UG: '56127QXqxGADbedOpL5z5R 6q7Gi5kw9HIPMoBr_86aLT',
-    US: '6O1LS0XSdF3RyO0Rq_LDeI 61unMfmrUSz68RT8IFFnks',
-    UY: '5caN5mlO8NWCPSyuHkQANg 4LSgyFO1kKYuEFm7VZpfPu',
-    VN: '4bRKr6tjRWaGlqRg_zY_is 57DkisEwlIpcs9FAt5yudJ',
-    ZA: '7xvqMZR_9OgljLcMQpuKXN 6eo1wmed5IGeEz8wNhbOjy',
-    ZW: '7PWidyUayXX6-josrejRMG 6W3ly3Ze0XFW1ro4K-l_Vf',
-    ZZ: '6puJdseH2Rt9sMvt9E2M4i 6t3TXLGiiJdD-sZbrG3tG0'
+    AE: '71VxNxT-PpECxHCVv8T-oX 4NCd11e_ojTI-hjP8BZ3P2 V9f6cCiv3-MNIolghd9J4MjlD18xC5f9HiiKZUprfWRDi9KzGCm1J9H3FfOsaeAEH6vhD0Tk6jo eJRhgiCFAiECI7JylgfWstUu-f3_GZPMftlK9C7E5w6W9oCFrY3cSGu24Q_ouw6Xwy1EkEHZFxSA',
+    AR: '4Kd7YEG9LbUqvt64PLs9Fo 7fvWchioTU4Hr694rakoFq MXwXz2ZPFGbGkZWI3U-9z-DysiOiak8ZKH0DAqv_EAvkDObAV17DgdzDFIfUh-kJ1llu741qTw RfhadVy-jSmEO_fB30PdQFt65kyXNRNkaKZqZJMMfQ8bVgd_HpBxswM0_QRHFPPJ_EUG5j2nyRgm',
+    AT: '6fFTVP30alDfSDAkEtHaNr 6nTXyI93uhQ1PQcd2TNr_9 4BEy7VHJe8vpKjph9uaNvDXCVR-6chAq3yb1n2Nt2My5r-v22Abyi3jAs-Il9bYVdSOytMkVMUsL QRN2CkbJYvqVJ5D269m8nSaRgnNlwaA6TFYCig0QRqcM8F5t_4iTQKO03IjvAFuaWST4s7lWkQ',
+    AU: '7xvYy-bP6UFeG5tITQgScd 49oJBiBD2zBmiVPhcBEZ8M Y5NowTwavxi-9VRLW_rtOIcXffAJj5AcsL1IUcpMrCuLCz4gM_YQjM8TMbrmtY32j8Ul3HqG7Q H5g_5WbaqpPmGTettaCesBvEecdry1pMsAD1V-TdO7H2fMP5GzKNOK6Zxv0UVXGnCIbrAHBwWhY',
+    BE: '64Up8Ds5BXizLBFZ922jHj 4wJiy11zqxdQZfrFdiKnC5 hBLTOGn6nAxvdPRgopiDyvB3IpjCzpTjVAp3RMkcAhD6WFUYmCwPHWcFqO79OlrrXt1fdts5UFk LlE4KnyGuqxRXV9E84SMCyJvJLNKo0hxV-bxflHXLELH8bKL5M7PeZunPNTe_Alpsz2DwMd4uw',
+    BO: '5Vi4RJX33LnETbjMhmPc9V 6DmO5O4cz4RKP8LKEoqdBs CksHdUqo2WtulAFPGoq19GK7E2SyZYGNJ7pGnOKjY4zw42M0ieJrIPt2VYf8f8SFeo9yKZvTuRs QEWC3oLLVyq_DpSyxyfRUo_JmKZmJkRa4qFPfznEJvyKb5Ks73muKrN5-IhWCFXPhC0sIXBzcQ',
+    BR: '7rGBE8kEC0CqTa1nMh9AKB 42DKxDs-EK72Yqz8rNEvPP JYvnHbpgVH1o8LqFFl0yQX-crwg6eSnBX8LvcGKdotNZiauGcQ1dUNRYLzUs9asn99j8CeiOrL6O DBP_ysdaz3gJ0EXQJzig7XiTi3YcvIZ7e13Sxl_xmRCHU7848vyvInEgF9m9E4nmCKmRUmUKug',
+    CA: '57Q7WbODbmXjyjgXi0BTyD 67AtQMtNrtei-THhjTi2is Lua8dn-YrWeIh5n0-wpPHuZi7wtjJrrHonF8s76jXDlxAN1ehu04whYJC6YI1JkEMaj-qlUb4UA YiFICOBOud974Qx3IuvFtrJJz5rchso6bHI9ugKcWcnumvZ7I399UWD5StAJYBz7gEAxMSXwDw',
+    CH: '6Nhmcqn4xr769wwoMmS3DI 6CDjLKiiQHm5RaQyG6Bfn4 wjZNsWo8gCB2hz1u4MO80GNXtM-GooEzNWvpxURoidkLgB_pnFOIEWx09UJvgWor9L6Pwu7mGA MsJcSZwXgxrvME_SCxp64QFK2dIO-SjH43hCqV5dLk7YS4PqXwDom5PURh4oZd8BxRZmm_lo54U',
+    CL: '777t00zYu_BKjXHUdhkXH9 6azVrDd92CNW7SGzJWulAE fY8ESI2RU04IxbH2Xpui3Y16-N79UUiiNb4ERo_FnijTZgRqOjCqXkaJm2gSveV54-4jr-E6hPI KO9iNgsvI0pqwDboNepzzR939-awQblyeJH-tduUfZhzWCndJdhymohVqgLu-Dhlg91YSqL0G5k',
+    CO: '6CW97F1vSZOkoU7k7VsYk9 6J8V3F1Nfgigbyrhd2fhgI RyhCt8lonit4Kyn5gVsW8YoXWofxlM4ijEXbiX5fJIjg4bPF928MiVwjM7BeYplGlvVVTaKvVw ennZh2mXWCEu4fOjzT2ZtUr24AnsdQ5IcRVgnvS5wxwIwVMJxsFoQ1B0LkOMbeR6avIOkYmETQ',
+    CR: '6U9fUfBkfy3uyXE7Rtvo4b 7_O1pt-rU-poe6hCMWPHrG vLymSO4SoTaLhN35f9-Dwut82bAEj3C6Q-UnL28GJKoIwWGoAvrBZTKnx0GPwGlp5etzfcxoeTI 0n_MvyWR_lTqjC4y0gfOi8tIzOaYqPFs0_H3vlc6n5svLkz0pkz3jQCXrXHyubBKbfkTJe1Csik',
+    CZ: '5wV1AgglmIN_8okwTkz9WT 7AIBOQkpwbk1JXQmpjJ-EG HHq_ISLBBDVkqn8bonvNAfMmrrPhyO1rYPcIzE6tFAx0tDL91lfi2UMC-lYKedRpuTObXYMMD24 u6wJpui2aiTiBp-r5LtGru-yjDm69SUVOxV42WQRI0kZccUx0j63YMMv3r9vFiVGPBLZshiLYQ',
+    DE: '6KpOXlp0MH8qA9tngXaUJ- 5rJbsNK7m0YEDZd7sK4cp_ D6BTPQkiufEu-rNosZzoPqmGPMhRd0efLvDq-oG1KGoo6g096QFL-nMuGu6NTdbErIugdrhBhg _wYI5osV6PAGwJrExAQXJyDlQao3oFO5tUFCZNM7Ofuwj8Pk_IpchFFJcWxzoG3drHEdTkQU2A',
+    DK: '51jFsgXEIR7WdKBychJiMU 5__GyM3DUmhCJZtXN5-VX3 aQeJgyGHgC5J3janki7oc_aUrAAmL0eut1MyJLUOa001Fo92zNzwy2Jb7t-43jW_mzMaprVRLJHG LYrwKL1CJ3UM7NYMbkkQ26GgfD_0mKDUXH87Q3ar_CNkC5QJqtF5i-wNZMuxu-smxc05PqaaMQZn',
+    DO: '4C36SQoHh9fII-EXde2i3k 4uBaDGaR83SYz2M3LtVBjH z9Y9GWHqkoSDVEwsPgTVhsqP2yk0imJhmDy4GXHB2hhUjlmIKGIJGlpgTB6nZEl2snzSTNLQgw Ez0Tcs5RqAwIArtwyWTCiA1ZI5zuDQa_-oz9OFR15v-0LxXMp8iXd4rM9ZY9GIVDI474hcWitA',
+    EC: '7K4bdLZJ5GppzLDAihF58q 7ZvM15DluGwq1KLe-yoAnr umg2viW4dGm0OEufsUKxjUf9xmANF6GVN3fPOIiqtvFAtUNe4UPT8_32vQQcmfVOl5oZgT5RX_ad PENb5zb3PbS43RrpN36mAAEYLznSZP4Gw9rMiaS1CivwqQUAqYyyfqDO2okiJ7-fuG4LOAc2jQ',
+    EE: '7uCBUO9GemJda1xfqmvV7_ 5X53VF9HSqcRDOIIbWBMuX bmgM-VzbFothvCM9vd-JCCsOXw5qQKi8FO_ihJNtd0jfrySqERDGB5MKOaxZybJjV9aREP8u vDqIm5nvWbuk2KiuEWHwUtGVH0h_zCjCN2Vp-GfCpsA1ehR4btMrl5aI6DRkxV9UX02nej4I-W4',
+    EG: '510j-1L8bMgKTyeRwPrXWY 7_GnLswAnmeMCCeShoAy2w y3C13PPUmVFQMNRf2nlQdlMpvxxo1D4cS-e8bkcY4jhakCJTJEmpVyKn-CxcpdNySB2-OPiv4Dw ZysR1RKzd8nu7iaYX6JntC1n0BblJ7AV-TEyUVZxjCINtNWHl8sFCboBWS_DXdrqqAyRxvWx9MjQ',
+    ES: '6sMPCoD7PdSlEgyUylgxuT 70HL5aWGmCq6gQf2qUrh53 HBt8IlhFm2Su2l6gWTKqIUneVp3Bzs5JDJelPKG5IFd7bYvMPc4tVH6I60fb1adBHCH-03ZXLw vDmaqgH_Eus58xv1GJNhFUxCSDnxdv_PnPfjhrKwvvK0CY9aAJmOFaoMxMPaUVS762argkF0y7Y',
+    FI: '4T5TECl_90hfJsPUu1yi2y 5I2_irSsrF0MJpSBdDTjKB 0I6Rn3NYI6mfk9oUndM945ZSuRLmHM-s8kvKxASiMNGLpkzacWqhwMHHwP6btoWUrb2sRWajGqc Acd9aXlhPp8zESwAkidrf-K-CueQjZySabYLrOhS6k_qolm5KpAsC_k0jt0woQqMzB8qQhIhLl4',
+    FR: '7bK3y1Hx-qpHBqfr6cesNs 4jkpIghTDva5AhM3tkkwc9 qJ6iuPeakmshGraN8X4XHoPR7LjFxgiJUrpy6DERTYCXtzBldrpLuIOaV3WKFs0GFMzZeJXv3gjg 1pUeI2KnNBcSL6QrDTGnndLcvhGPr1GHsbzl0Vd_c3kqLecSMWjtYO2HMcUmC0_wEvCBmFxn3g',
+    GB: '6_f5P3MnzXg9l3GDfnSlXa 6vTu7hGDifnY39hfhuNTgt thvWW1RF5Yd09r28-BNM5TN9XguVCK3jejehMYjF_Z7QEdaPSRB9YR9dUSrMym9jpsN6eAyb-PLP 2WoZIE0GfSUBi1zR2oNys9OnLfLQM3U2wzOVkVi6hTjd2amPrjWb2VAD5L8jfyzdmCv7mPgqc-I',
+    GT: '7NCQ_U0nwlhidgZ8E3uBQw 4DXmz866hkWJ1o2-RvZLl4 1-e74K4ZyyA0oCF9jwh8_T3VTe_qgzDRL9GNIHhVASUkjn7-fOcMXrF2qrIClSAvrdejfzgQNtI lxCKwGPmipLaSH_qIbdLPM9oKYsJxiu3mUwts2ySPQj3OkxsvTD7FMiNICMTjLZrxzIJMltCiaFL',
+    HK: '4jXaIjA8PNyOkIBmMWjNF9 6mlLn-G3Wy5IkOy0c6vAWp l6vwFR0_dPY9RL3lzbXgmQVxE78PDNufxWwyMd4J-hNCivV47E-z4fZB7--pC6KOeW7O3DbQ5g jQ8Sew8dVsJSORI5DWP3eHOp6sNgT09m8NJ-n5jOw9Ijd51SSnyP04X9YZPDcJNLg3WCxd1XRVw',
+    HN: '5ZVtAKP9-OKnn09CJ-Znpt 6Ceo0zCGirsevggp-4h7wK yDFkBRiZEilDvmbaVTvzJ08feLjbVPtXcD3vifG2YlqbfVoZlAh5agkM7AyBun56wXoD7yqhQuI OCkFJmB2_nPzLRR4qH1XhsIJ1hXjxuxHQ0B36sJqrzB28U-9UithzvWvrbpJu2Vnf-nebZo_dA',
+    HU: '6K3QY1nHyhOGQqNCBGbMKi 59QrSY-qXp-MCr1ZkgiIMO ppk-dfDqAYlCPLAcE4FAYNoI89L5le8kq-wmHEgMKIaOIwMWZ9GrM1bNACul0fvV6nyuJqtDkK4 WYUdiZoo0PTYzoKBlMX8u1f89uRFH8bjGD6BDB-EkqB01gbiK4poYvtSGwygvrQZQpihREcUkXg',
+    ID: '5ObxTlEPlkkornHXUiKX1z 4lW6MJA2q37CfnraqAizqE jPPFv2VO3wsSWTtEMD1qGljk5HUpUg2oedj1lqYEUpy8GSrShaessfd8a6gJ0mHdvakHWGlpVgw CMDUpz4Rg1fkMQdpdhkz9_IQG7f_jSOGC-95AeGwredmGsTB1z-90r-_yTd_5pAdvJgz0Hvq-g',
+    IE: '5S_UFt83P-RlBC4CR3JYuo 5N_ks_uVRlLZK4BQwokWxw FDXwE7UEcf3i0wrkAWPxn0GGoNBUiWa9KZt3TR8IkvzojiE13A7orh4ljfmyOdeJhomC7HJjdcA yZqrOVK_6t3lRLARKNTq1-4Ebq6Vbmlc1XjKcETXMFOuDEBqZVf_I1wLFChmdMK7wOs7-Dth5w',
+    IL: '4ECcNLNscMAPND-Degbd5N 40HnUeplGxSQCiEo6X49co pYQyCCT79q2x_EiSLpXZjqzKQHtyFe0g-iW1_JxhamWxg4tGm1PtLlfpsa2EeYtKy-bw04yMiQ wiyXUYT9xRUvJ93puiNEIF7m_h3hs-n6V-c6vaeMwlukR9i2DLKUdY3D8xC0BBWyjljP1Lrv5A',
+    IN: '4pTWyM3t61lOyZ6_4jcNOw 5oibdgJt8Hy0-dr2B7kSs2 FrljODKjj8jiu13ZD3cA53jJZvoYkQ4t9xvfMkGtat4NFfyNE_LDMR9YvcqNEvQIZTLM8hJp-g snN0QMenxORGL16Mc0CRjiV5aAWflmG0pfjPJ81uWT4Z9l6JqpxA7lE_d1g58pEJbL5WcK4RD7k',
+    IS: '6pwJw_mb31TUqc9C_gpskG 6ALJAdeGsIt8B_lDlCbMUe 9rDfx8z3oDGjX7vx8QqgwLdIylvFO8J1wrGzLqPCvygvMARjH6yWRK5kB89vihNgthv4eJpIpw BUWy7ti-ZUhLIwYQF4R3svOy88m4DSlj_8WgeqUwOV0S7hxHQI8e5RwtMGr5Rc6ATZs-mKo1tys',
+    IT: '5JiDypHxveEplQrd7XQMlX 4BS_9asdKGOdwGJr-5JJVu BI8dJE68ezuFiZi6K6bGiNKNLgDVZi71CBRK59_5so40qf8jtTlVTvmMUuVnhHIORV8xtjoDXA alxUqJBXhno8q6TRNxFKPl7jSL5-ccsQmFUYxEob8DTnx1qBKAUngBPZ_4ipbEQEKDizUJDp6ref',
+    JP: '4-UIb6RKHdxam-oAUULIGB 5cKcVCiye7vSc7fpUkPVEi l1SLWee6Sf_zyJahAsX7u2Srno3PHrFkb-4vI5QRL9L6IzSebhPgU06walvi9LlyrWIiGR_zbQ AUFEFhLP8ogyOVMjzGdXhWA49LD9kK6AGp0jfxUCtS3dxJzHrMJ311dlI9FPEO_WgGYrX7yMmpa_',
+    KE: '7z-3xqv1Ujjobcy2pjpZAA 4wHSFMuVhQW54RmaH96zqv LHy76xr3vCtZvaSFIJV4CcebnLrE-FLXSmXzQ03-d1pRRH0dLmwHyuctKw5hM5uL8H8bGKR3n3s tC_wHOjnKp4X1xV2Ot_fnwcv22lWASRatCdCdKjVAiaAaij4m_q_YE0itWTwk78kyXD7nLVPig',
+    KR: '6jXS_Tv_N9B8Z0HTRVJE0m 6Q7vxp4-2ETPMtSuAPuZ8Y gk-kbwPNUwblkNMzeMVVS-87W22BkPkWa8vsIHxylm9hSjyy-vLFdp--HrWtDSKWADVAISictHM OSfNauTV6HE2P2D6lOzvXxl2sUOYZh5TSRDrute4NZ5_-Cxu4QAsQggDkiYDvSaYc8Z8AAYd2Bc',
+    LU: '4ie_xg2ndQYSEeZrFYvkQf 6noVUo_L39FFy-iXf3vt0M -K8E7skdBKb7C9byvpobD_04OLTS9jX6dUCnrCCXsrKkpjZd_O8VJqB0eAFiBSxOCEffcyUwXUE kB_x9AmMruoe8CfosRb-oXnveTVNYkh4KBHMF8pQyBQowRIcz6_Zwk9oDsk_iGeLtE1UxQZ9xw',
+    MX: '6fko1AmNa_pdGPZr5ROFvd 6J_wL2E_YUjJ8GLv_UBUl4 vWwMzhdT_zeBJrNVoDCu9zK1LNrxtX2rL9gVelfYGmvSvWf6MaI8ARXSqcACveyC-4MBsdp2lHw iyhCMKUJh7VC4ln7wXnIRY0pJ8RFNFgK_OhGJHnZDQg3LJWjMvmDvGYhTwrNwUiJEBcK1XIS_1Tk',
+    MY: '75jVGfyUmvCNB21v_Z4-b- 7YNomnbWJafeiSD0Njd_E0 tvf36AsSfmIpzKAAEnJ1OrYGoq7kO30gk3tUUjccYew4r41dEqFnGPp-ZkCvZsOOL0Pd93EMq9s Nu-YTNlmSug5K4rjMGwTrg1iw-9qHwceX8cy_hl1QK5vxKSUgR0EvHA51Ik_tCutWkU5StIlkgzv',
+    NG: '6Au0oeuQPsd1iFyiU8Br9I 6m_9rWS8nos4bUc9wrYqIe hwPJ-RR17y_6cmGkyD8iBJaDNojYqrjoq5XicetwHHTNtYCw1-kL6wsbhratrl76PnXfBkmUTJLq xqObVw8ZDPglATeYbgxGx9sjR3JatT9lyeVbUvA1DYtXcuQHZTfESnYYK1YI3H4HaEmHGv9g-lB5',
+    NI: '7eCAxG3AuCuottnW_D5C5w 78VK6LRGnCi_gPtKEU2gLf 8p3l78ElH6WoWTt9DlMAz8ug8tev21wPBtqshswR9nagI6q0UFwd4-8j7_smiA9idWJUGYrJFvs R1dAQZlD_5VFbFT19j9VvWJwMQs7NHkACW2B_LsBU0kl7YTGp_DN74akLCJkyQfICQOPPB4CYg',
+    NL: '7CXu1B1U0lYQ0qfPB9TVfa 4lR7fy0VR1x0aqIz91ikA2 5ZXtOyw6c32t_3F3HBxM5OfW9GTfiD1D_VbjMSZfQSeRRnY4MQnF1ZQdbwKLpCYr9vDIgAwqLXN3 iDgw2ORZll31MPBFRaZolo8DhZZ9kCWl6GGiz55NAXOiRiA3RdllhlyH8LLTNFqQ-W66Vo65s0EV',
+    NO: '7ywehQhyuuPWo3ayrdSOHn 49zGLJljyGaRKxFOioh_G7 RJqoV0Z8L1bXc6Kzwl6SSUA7nJq12AJYgfPtww5tMb32IQYQ_47yYySqKlSI4dY0JatX3GlhAhE eiJbQbfOhrQOwT4vfX1--ldDm6kawS3wvavAqpDfkZlHwd2EYojVQnYeex-mXp0JRj59fgnV1zg',
+    NZ: '6SZ8psSiS6j-QgUACJK4gC 6yAau5xfZshj4K2Bq18X6p 86m6XZ0STczjhcE7ZfD6QImn_Kq_IHdSFyzRrA--5GH9PmD991gOKJyUpu4GUurkyhyVmcP-tFk dtHQl5QgVndgbcW_rQ6kaK4OakisG5YBwXnuYdqIAWl6D3C78QZQE_KCU8Ck1hzJ6yLolmCDavQx',
+    PA: '4G4B-V4UTrxD7l5mE9cPS- 5WST6qHnp-voASc7esEnhW gt3KPoNM-vf4JkYRc7I_kH_DMZgO40AQKE5ormQ3rgrW8ljQs6Xg7xeuPIIWlQPCvMZ2LA0k55s w5Q7GWgyFV3GgCcmcswywoH-2gmIHfL4D8UGs7azu6bk1_hUYP9FPg2M3n_slJw0k33aPn4c7x0',
+    PE: '4k5jOJjYpq8pluME-gNAnh 4pUfp4kzYqLnPcm5uaXjzt bjvxZEWo9k3pD_p_kfOYxI33nTiD2qYAKwMWPS8woCU0SL10eN2TIf8UNO6vYsQnSZnNZKJMQw 0_Nxz7iL4m3jujS_w2EnsN8PpAUBOKSF6TcuLr2MUonyLyWNNukwbT4MoZY4A1PPIIcXgsCHCWo',
+    PH: '4TGgtEDLeFOonvba_jrsdc 6Om_YVOh3AFFutgCzWQkk2 mNVVpHm15fe2jbw7-K_dqToAzl-ZwekqdQqjbYiMsYSTPhGlHEOwIlnBxdpcd2yhSxNoBVYl-Bv4 3day2K3GzANbicig5N3J6hVPtvAfiUb0cHAccIMHE-Lw6mTGRQ92t1qn2L_P_pjF3iO_Ps6xqWY',
+    PL: '68fmsRw9f6g-NzU5UA45v1 4EB1b0AiAsDBbx3UNs8p9Z V0t8nsKQ4y62jY_NRHe2e9RjSPQBi69wbWZ0UP-lHXM4Kb3SKcq2qVvfgsK258l47p5MeEJe0KQ nokqXtj9C_HV7nSPwuaewpkKfg5SYHpNUnA3WnoNwJqUwlcHFe_qZCDspJY3oDjymTGSWlrFVRmm',
+    PT: '7H0X0bZN4C-I6YeldOvPku 7B6QcArc934RKz42uusH2P 5Z5A3FMB9Z2CVTnbhLloqnv8qCSZkijTa4xHzlfpux3tYynQBrDU79T9214xz07fL_SeDTI-b4o D6YuqG95y-G_nsO8IcbFBX1pm6pgSG9xCIMTqj0AcC735Gq4z8ow1SGEU7dVmHrreghvlWIIEsVj',
+    PY: '5G0B8V2PSgs7O9EA4gF5m_ 4OjY5BoqBJEbVr0Bj3DVhc _Adarf2IIZVwmM8NSMq2Q7qg9m8RMhvrRjvKjg4LXXdP2TxzdJRr1Gwq0vjZk4IkS5EtpZzIrg kfdxsoKeoe30rEshl0k743KiGWhMUpBjCZYnsc8BfhsncEQQTXAJbOsZbPKGXbW2gDX250gjtjM',
+    RO: '5G2T6hrqwSS7ajUA7y4S5l 5g03bDx6iOtIvqzUJPSsqq d8FhG1UP25L_AyyHZziisnWCK1MXWojU1fLQnxg-g8JZeCEG_XADhrbWF3ikK28W4hMr6eIa5QI lUtt6X0YruTSR3hHdmfdnIFLkmKHU3GL-RcbQY4CCG6bcjdEpbt-2mIUks4aXB5zmJ220rGAq50',
+    RS: '79dpGvfySMY9w43BluD4lI 4bQtK4Z5n8vxBX77mrp6Hj 2GKRIV9bm_0g7-jM8dA5rvgQIqi5pJWxH9awaNMAR_dXXb3A52y5Tb3PvbNyUWQ_eNCOvv6L7kLF IHYSMKDAEIuDbCT71gimMlmLXXQl2d94RvVwkgfiM0T5LJUBHqTujjGdVkrZSGdvKllKlcCJqMA',
+    RU: '5C8dBiYt0BTREyCHbZ47qc 6PdL-nb0NaA0lAwyzsJ9XX r0JwfiHwx_P1-TmM8JqBGTzAtwKoJsb4cqnYoB0En02glG6TMwiKQ-qd-mV2yHVrD80HbkyRbg fToezuO7SMCELjickQlAnXc_5q_YXwhWFdWe5yTd0fUD7b93tW_-01L1_W8TB7Gtv-mkgjclWQ',
+    SA: '7xNK-XdqvCsqa7I8Nx3IyW 5sThd6pzoifFB4ilP2N9fv xgwU_3kHgysBbQ2bnpfVpoxUqLaf65wOrXnwwCAm68yyYfoFST8tiqOs2ZTM4BcsAek51Tb31oU HMjhxVy5x8chIIbSTCWDQfOesLt-vwJXvWPC8ttuhzqlYv__lHm2tlP9so0Ul5FBmoMBBMSDCg',
+    SE: '7S_JFSuBHol2RH9WphaqzS 7OJO4mu2uckgIkw825l8DS -ZmIkjqOwgqh6NnJkIZdaP6SM3NvrxM3b8Kn9D-CsIk3d3UD5x1vQbv-9trF6iorYZ-EJf8dNpc JjrG0bUSNeSMA-GcOxKKIzfgNW87arhdoxjaqoSTgiZlLSBaiuVTaLgpam279IQFIAKQlqurOGw',
+    SG: '4o2QztY4I1iUtmlVWVp8Ta 48xDvYtQitKcVWbBXFXxoK vSI2VRq94J3g2ssxihYqoWvprxfvKI0TW5_1BSjDwqTcX-Nsffrln2CjGn8kT0paqAJlYPbnLes IpLVO_d79cDO9NJiyvNKJfu5H0KKwiYpoHVekV1SiMMGIBA6Ctv9CrLHI3zY3Jykq5GTZB9sLXE',
+    SV: '6ALv-WRypOl0nGaLgtW6nC 6sgLr80JsLW__MmAiZbPa_ IiV57eqeCXq8TJqcWh80w4ldxgUfNcGlYsqsOWp_4ft_vkKgbf9WWrdBac6AOFqd6ylQ7CuMJaw ZWLtENOGwr2A9POmXF9rDOX0xjr2DBMD326liQzmPJ3rHXLOLVFhO0qdCmavHYLjbAMGGaUsN6g',
+    TH: '5gHpWhR17s41BbppFJFf08 4Luc7rPUxkSrDNyAzvBfji FlogES2VLlgKAFo5BCRCuGJmT2q3ez_66STT_WAF4oad40PE0tMJpd1vCW67WfqXFN8Nn6efDXI Q667UK3jih-s8P9R4W5bqSvukB87zSpGR3bP09qv2tHIkB4j0Kxgk_MSeZt3gIE91tR4W9QjcZEI',
+    TR: '5tdVDtIAZArERm_vv4uFCR 6K25Wo9fqy6bQLluWfvC61 GthjspKCzTpJCE3xyxKNpB3hroxmEIbVKtJIscXStoGqf1bAxajnLfydym8PEiTkiWljqYtntRIW ddTt14HiMZJsTP7i7WbHNdDSr6gsIxTOtvYV9NGgvzQeAOYhKy9SZBOieB2mh7tuEOAZWa0OrQE',
+    TW: '68Qgd3kW_hKrqMhxAHz62W 6MIkp4QMHxyQjHqf_jAwJ0 cCgJ85uh_T-Iii-2rw1L08_LSbzV0zy-5ZVqSi0Ueqb1tnoZR_DR_wd4GtdG5uZuZdfqvCiSAA 6EZHu8qAmNTQ6CunnWRs7RDXsjDi86SyT0givGUWqkgThgMvarAgg4qxkGCCOXyDditjiB8BH6M',
+    TZ: '4CI0qH2JZYs2qGXo1itpCG 7vQOZ1go2Xnfy2ephcg-xW v7N7saDV4caeFrp0QMwGsjQIyc4s52kZyx-mZVdEXwKwUl0geHqhdoiOVly9PNslMfswv267Szo 5MqsuAfcrKYz4N9hDtAZ6DV4TsKFR0hMpWTtQvf3g1z56xTEGAz-6SWKjPHIFrP64TehbgoLcjfc',
+    UA: '4E_HoW5HB-w5vFPkYfo3dB 6_CLaOYbA2_n9-zYL_oAPp Mr-aprGQyxAaqSUdMVtHrH4-1ILeI8BFwd2KZvZcQ0xxKsrfHi12y3_lufHJ4rHTibB5fPkB4w I3Jihzu4sTYQEA5FZrzonkp9FLrmH4eKONWEgj1UcIrwKmd3AfSW4g06WerCmuIg4Jn4zPoqyDo',
+    UG: '56127QXqxGADbedOpL5z5R 6q7Gi5kw9HIPMoBr_86aLT tGPpvZLhpHLb2BWaf96W3ByFvcR4b2PiDi8X4DOJpA_p5gaqn3c08uqNd_cKH3v856dknDV2KA mxkVF3MDpY44ApbUDutX_QAN_TCvsZ3UqhUIsiXQd1kJ_ZiikmPAHY3_Cpmw1lU46MGo1ZT-sQ',
+    US: '6O1LS0XSdF3RyO0Rq_LDeI 61unMfmrUSz68RT8IFFnks pWgGR_scLDpOjYuDNSVF7y0Lqie8oYWkA-4p3TLXrSHU2jHY_7Lvl25GhRVjKTE47pjT7jj5EBQ Y8xbImf4dmbvlRO0KP5xY9vgHI-PSiIYPKVsiVbjGNKHFERCutjwkP1Rn5aRGHeoL1qKTKqn078',
+    UY: '5caN5mlO8NWCPSyuHkQANg 4LSgyFO1kKYuEFm7VZpfPu PQpf4JZpevaOmwnTl2l2z7VRAEuXCcCNPllpSmKIG-MJH6r12PL44WDpSf_eD-8RWnEXbsAOpkk 1y9tM_zvN73wSupiUKRyLTYgFqENsuQkvKOSF6SpIGcTeKPuzKkqzjSIj_3C1A3F074HBig5Pw',
+    VN: '4bRKr6tjRWaGlqRg_zY_is 57DkisEwlIpcs9FAt5yudJ t84zUsjUfrbn5f-UENgAucwJJqxMJwh8k83Vf-VLR4pXkLzdJ4CAYirvS3dQO4PkFfrMXbVtuD4 -ry0z0hueWiE-BCIB-soPGC3bHxo0K7sj3GAYlrIo8zKyF42RlQJ3nb7Y3jhuAej6Y0kL6t6i5U',
+    ZA: '7xvqMZR_9OgljLcMQpuKXN 6eo1wmed5IGeEz8wNhbOjy D5cESLT38rEci7mfbAmvjgebT0I3YKViXMP4I9PXC0y8J2gvuOHZTVdvPiQ-SIScPPTzdSeGWHM lry1PQ8lv-dxPBaJ-1jgIHbW0lFK-rra5iR7iMeZfJ_Hp7gO_aAufgwBhd44X0J_zuvFRo1WYb0',
+    ZW: '7PWidyUayXX6-josrejRMG 6W3ly3Ze0XFW1ro4K-l_Vf waD-ACxmayq2XEXKnvxzIcclvxr4VMPiFZYXUYKJsKLy9FPi053-a1zcjNpiFclgI_UQKXxp1Mo r_m72Hn1aLkfP4Yk1IlPrvgy3CT6iBEy2f9CorsOHRb88hs939BM08EUQS5iCN_kmx96s-3NWQ',
+    ZZ: '6puJdseH2Rt9sMvt9E2M4i 6t3TXLGiiJdD-sZbrG3tG0 z85wAIWGxpmQzSX5Urj-j5DlVwlohqRlYsMGgQQiHIkRxcKIn5NBZBkC5ft0z6NfvGNzgkLq4ls tzYKC2y4uJvdbG0zC0iYdCl7i3YZUzmBaq16hohpE6eNrTH8UHIrPzQRLZvJw25YkWYQn5ltdl3N'
   };
   var country = 'ZZ';
   var MUSIC = '#/browse?c=FEtopics_music';
@@ -104,6 +105,7 @@
   // How YouTube labels search results that aren't music.
   var NOT_MUSIC = ['LOCKUP_CONTENT_TYPE_VIDEO', 'LOCKUP_CONTENT_TYPE_SHORT', 'LOCKUP_CONTENT_TYPE_CHANNEL'];
   var MUSIC_WORDS = /\b(music|songs?|album|playlist|lyrics|mix|remix|live|concert)\b/i;
+  var ADDED_WORD = ' song';
   var checkedStart = false;
 
   function entryId(item) {
@@ -151,13 +153,44 @@
     guide.items.length = 1;
   }
 
+  // A cover seen when a chart was opened is newer than the one in CHARTS.
+  function savedCovers() {
+    try {
+      return parse(localStorage.getItem('musicChartCovers')) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveCover(id, about) {
+    var images = about.thumbnail && about.thumbnail.thumbnails;
+    var url = images && images[0] && images[0].url;
+    if (!url || url.indexOf(COVERS) !== 0) return;
+    var covers = savedCovers();
+    covers[id] = url.slice(COVERS.length).split('=')[0];
+    try {
+      localStorage.setItem('musicChartCovers', stringify(covers));
+    } catch (e) { /* storage is full or off */ }
+  }
+
   function chartRow(title, code) {
-    var ids = CHARTS[code].split(' ');
-    var button = function (text, id) {
-      return { gridButtonRenderer: {
-        title: { runs: [{ text: text }] },
-        icon: { iconType: 'TRENDING' },
-        navigationEndpoint: { browseEndpoint: { browseId: CHART_PREFIX + id } }
+    var chart = CHARTS[code].split(' ');
+    var saved = savedCovers();
+    var button = function (text, when, at) {
+      var cover = COVERS + (saved[chart[at]] || chart[at + 2]);
+      return { tileRenderer: {
+        style: 'TILE_STYLE_YTLR_SQUARE',
+        header: { tileHeaderRenderer: { thumbnail: { thumbnails: [
+          { url: cover + '=s288', width: 288, height: 288 },
+          { url: cover + '=s576', width: 576, height: 576 }
+        ] } } },
+        metadata: { tileMetadataRenderer: {
+          title: { simpleText: text },
+          lines: [{ lineRenderer: { items: [{ lineItemRenderer: { text: { simpleText: when } } }] } }]
+        } },
+        onSelectCommand: { browseEndpoint: { browseId: CHART_PREFIX + chart[at] } },
+        contentId: (CHART_PREFIX + chart[at]).slice(2),
+        contentType: 'TILE_CONTENT_TYPE_PLAYLIST'
       } };
     };
     return { shelfRenderer: {
@@ -165,7 +198,7 @@
         title: { runs: [{ text: title }] }, size: 'AVATAR_LOCKUP_SIZE_SMALL'
       } } } },
       content: { horizontalListRenderer: {
-        items: [button('Top 100 songs', ids[0]), button('Trending music videos', ids[1])],
+        items: [button('Top 100 songs', 'Updated weekly', 0), button('Trending videos', 'Updated daily', 1)],
         collapsedItemCount: 0,
         visibleItemCount: 0
       } }
@@ -176,6 +209,16 @@
   // without positions, so remember which song had which.
   var positions = {};
   var lastPosition = 0;
+  // "Sia - Snowman [Official Video] | Label" becomes "Sia - Snowman".
+  function songTitle(text) {
+    var short = text
+      .replace(/\s*[(\[][^)\]]*\b(official|video|audio|lyrics?|visuali[sz]er)\b[^)\]]*[)\]]/gi, '')
+      .split(/\s+\|/)[0]
+      .replace(/[\s-]*\bofficial( music| lyric)? (video|audio|mv|visuali[sz]er)\s*$/i, '')
+      .trim();
+    return short || text;
+  }
+
   function numberSongs(tiles, isStart) {
     if (isStart) {
       positions = {};
@@ -187,12 +230,20 @@
       if (!to || ('VL' + to.playlistId).indexOf(CHART_PREFIX) !== 0) return;
       var at = positions[to.videoId] || (positions[to.videoId] = ++lastPosition);
       var title = tile.metadata.tileMetadataRenderer.title;
-      if (title.runs) title.runs[0].text = at + '. ' + title.runs[0].text;
-      else title.simpleText = at + '. ' + title.simpleText;
+      if (title.runs) title.runs[0].text = at + '. ' + songTitle(title.runs[0].text);
+      else title.simpleText = at + '. ' + songTitle(title.simpleText);
     });
   }
 
-  // The Charts page: buttons that open the lists.
+  // YouTube's own names, with the country in them, don't fit on the screen.
+  function chartName(playlistId) {
+    var id = ('VL' + playlistId).slice(CHART_PREFIX.length);
+    var world = CHARTS.ZZ.split(' ').indexOf(id);
+    if (world >= 0) return ['Global Top 100', 'Global trending'][world];
+    return ['Top 100 songs', 'Trending videos'][CHARTS[country].split(' ').indexOf(id)];
+  }
+
+  // The Charts page: covers that open the lists.
   function showCharts(reply) {
     var more = reply.continuationContents && reply.continuationContents.playlistVideoListContinuation;
     if (more && more.contents) numberSongs(more.contents, false);
@@ -203,6 +254,12 @@
     if (!list) return;
     if ('VL' + list.playlistId !== ADDED.FEmusic_my_charts.page) {
       if (list.contents) numberSongs(list.contents, true);
+      var name = chartName(list.playlistId);
+      var about = columns.leftColumn && columns.leftColumn.entityMetadataRenderer;
+      if (name && about) {
+        about.title = { simpleText: name };
+        saveCover(list.playlistId.slice(CHART_PREFIX.length - 2), about);
+      }
       return;
     }
     var rows = [chartRow('Worldwide', 'ZZ')];
@@ -235,12 +292,25 @@
     });
   }
 
+  // Shows the heading with what you typed, without the word the search added.
+  var searchedFor = null;
+  function hideAddedWord(node) {
+    for (var key in node) {
+      var value = node[key];
+      if (value && typeof value === 'object') hideAddedWord(value);
+      else if (searchedFor && typeof value === 'string' && value.slice(-searchedFor.length) === searchedFor) {
+        node[key] = value.slice(0, -ADDED_WORD.length);
+      }
+    }
+  }
+
   function tidySearch(reply) {
     var list = reply.contents && reply.contents.sectionListRenderer;
     if (list && list.contents) {
       list.contents = list.contents.filter(function (section) {
         var shelf = section.shelfRenderer;
         var row = shelf && shelf.content && shelf.content.horizontalListRenderer;
+        if (shelf && shelf.headerRenderer) hideAddedWord(shelf.headerRenderer);
         if (!row || !row.items || !row.items.length) return true;
         row.items = keepMusicResults(row.items);
         return row.items.length > 0;
@@ -318,7 +388,8 @@
         } else if (ADDED.hasOwnProperty(body.browseId)) {
           change = { browseId: ADDED[body.browseId].page };
         } else if (typeof body.query === 'string' && body.query && !MUSIC_WORDS.test(body.query)) {
-          change = { query: body.query + ' song' };
+          change = { query: body.query + ADDED_WORD };
+          searchedFor = change.query;
         }
         if (change) {
           var copy = {};
