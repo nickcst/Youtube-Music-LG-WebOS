@@ -19,7 +19,7 @@ This project is not affiliated with or endorsed by Google or LG.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.1.0_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.1.1_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -29,7 +29,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.1.0_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.1.0_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.1.1_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 
@@ -45,5 +45,5 @@ npm test        # needs Playwright and Chromium
 npm run icons   # regenerates the icons, needs Playwright
 ```
 
-The address is in `app/config.js`. To use your own icon,
-replace `app/icon.png` (80x80) and `app/largeIcon.png` (130x130), then rebuild.
+The address is in `app/config.js`. The icons are cropped
+from `assets/logo.png`. The YouTube Music name and logo are Google's trademarks.
