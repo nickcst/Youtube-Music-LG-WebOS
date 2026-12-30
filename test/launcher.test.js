@@ -421,21 +421,32 @@ test('the queue is a list when only the audio plays', async () => {
     const song = (id) => ({ tileRenderer: { metadata: { tileMetadataRenderer: { title: { simpleText: 'Song ' + id },
       lines: [{ lineRenderer: { items: [{ lineItemRenderer: { text: { simpleText: 'Artist' } } }] } }] } },
     onSelectCommand: { watchEndpoint: { videoId: id, playlistId: 'PL1' } } } });
+    // YouTube Music's queues have songs together with their video.
+    const typed = (id, type) => {
+      const it = song(id);
+      it.tileRenderer.onSelectCommand.watchEndpoint.watchEndpointMusicSupportedConfigs = { watchEndpointMusicConfig: { musicVideoType: type } };
+      return it;
+    };
+    const wrapped = (id) => ({ playlistPanelVideoWrapperRenderer: { primaryRenderer: typed(id + '-video', 'MUSIC_VIDEO_TYPE_OMV'),
+      counterpart: [{ counterpartRenderer: typed(id, 'MUSIC_VIDEO_TYPE_ATV') }] } });
+    const lockup = (id) => ({ lockupViewModel: { contentId: id, metadata: { lockupMetadataViewModel: { title: { content: 'Song ' + id } } },
+      rendererContext: { commandContext: { onTap: { innertubeCommand: { watchEndpoint: { videoId: id, playlistId: 'PL1' } } } } } } });
     // A stand-in for YouTube's player: Left and Right move the focus in its row.
     await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body>
       <ytlr-watch-default class="zylon-focus"><ytlr-audio-player-overlay style="display:block;height:9px"><div>cover</div></ytlr-audio-player-overlay>
-      <ytlr-pivot></ytlr-pivot></ytlr-watch-default><script>
+      <ytlr-pivot><ytlr-horizontal-list-renderer></ytlr-horizontal-list-renderer></ytlr-pivot></ytlr-watch-default><script>
       let at = -1; const pivot = document.querySelector('ytlr-pivot');
       const move = (to) => { at = to; pivot.className = at < 0 ? '' : 'zylon-focus';
-        pivot.innerHTML = at < 0 ? '' : '<ytlr-tile-renderer class="zylon-focus x-item-' + at + ' y"></ytlr-tile-renderer>'; };
+        pivot.firstElementChild.innerHTML = at < 0 ? '' : '<ytlr-playlist-panel-video-wrapper-renderer class="zylon-focus x-item-' + at +
+          ' y"><ytlr-tile-renderer class="zylon-focus"></ytlr-tile-renderer></ytlr-playlist-panel-video-wrapper-renderer>'; };
       document.addEventListener('keydown', (e) => { if (e.keyCode === 40 && at < 0) move(1); else if (e.keyCode === 38) move(-1);
         else if (e.keyCode === 39) move(at + 1); else if (e.keyCode === 37) move(at - 1); });</script>` }));
     await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
     await page.goto('https://www.youtube.com/tv#/watch?v=a&list=PL1');
     await page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, currentVideoEndpoint: { watchEndpoint: { playlistId: 'PL1' } },
       contents: { singleColumnWatchNextResults: { pivot: { sectionListRenderer: { contents: [
-        { shelfRenderer: { content: { horizontalListRenderer: { items: ['a', 'b', 'c'].map(song) } } } }] } } } } }));
-    await page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, continuationContents: { horizontalListContinuation: { items: [song('d')] } } }));
+        { shelfRenderer: { content: { horizontalListRenderer: { items: [wrapped('a'), song('b'), lockup('c')] } } } }] } } } } }));
+    await page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, continuationContents: { horizontalListContinuation: { items: [wrapped('d')] } } }));
     const press = async (key) => {
       await page.keyboard.press(key);
       await page.waitForTimeout(80);

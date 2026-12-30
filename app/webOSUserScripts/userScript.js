@@ -621,13 +621,40 @@
   var queue = [];
   var queueId = null;
   var queueChanged = false;
+  var AUDIO_ONLY = /_ATV$|_PRIVATELY_OWNED_TRACK$/;
 
   function textOf(value) {
     if (!value) return '';
     return value.simpleText || value.content || (value.runs || []).map(function (run) { return run.text; }).join('');
   }
 
+  function musicType(watch) {
+    var configs = watch.watchEndpointMusicSupportedConfigs;
+    return (configs && configs.watchEndpointMusicConfig && configs.watchEndpointMusicConfig.musicVideoType) || '';
+  }
+
   function song(item) {
+    // Songs in YouTube Music's queues come with their music video, or the other way
+    // around. This picks the one YouTube shows when only the audio plays.
+    var both = item.playlistPanelVideoWrapperRenderer;
+    if (both) {
+      var main = song(both.primaryRenderer || {});
+      var other = both.counterpart && both.counterpart[0] && both.counterpart[0].counterpartRenderer;
+      other = other ? song(other) : null;
+      var use = other && other.title && main.type && !AUDIO_ONLY.test(main.type) ? other : main;
+      use.otherId = other && (use === main ? other : main).id;
+      return use;
+    }
+    if (item.lockupViewModel) {
+      var view = item.lockupViewModel;
+      var parts = lockup(item);
+      var context = view.rendererContext && view.rendererContext.commandContext;
+      var tap = context && context.onTap && context.onTap.innertubeCommand;
+      var target = (tap && tap.watchEndpoint) || {};
+      var badge = /"thumbnailBadgeViewModel":\{[^{}]*"text":"([\d:]+)"/.exec(stringify(view.contentImage || {}));
+      return { id: target.videoId || view.contentId, list: target.playlistId, type: musicType(target),
+        title: parts.name, artist: parts.by, time: badge ? badge[1] : '' };
+    }
     var tile = item.tileRenderer;
     if (!tile) return { title: '', artist: '', time: '' };
     var to = (tile.onSelectCommand && tile.onSelectCommand.watchEndpoint) || {};
@@ -638,6 +665,7 @@
     return {
       id: to.videoId,
       list: to.playlistId,
+      type: musicType(to),
       title: textOf(about.title),
       artist: ((line && line.items) || []).map(function (i) { return textOf(i.lineItemRenderer && i.lineItemRenderer.text); }).join(' ').trim(),
       time: time ? textOf(time.text) : ''
@@ -655,7 +683,7 @@
 
   function growQueue(items) {
     var more = items.map(song);
-    if (!queueId || !more.length || more[0].list !== queueId) return;
+    if (!queueId || !more.length || (more[0].list !== queueId && !items[0].playlistPanelVideoWrapperRenderer)) return;
     queue = queue.concat(more);
     queueChanged = true;
   }
@@ -956,19 +984,20 @@
     '.has-queue:not(.queue-focus) ytlr-pivot, .has-queue ytlr-pivot ytlr-horizontal-list-renderer { opacity: 0 !important }' +
     '.has-queue ytlr-video-title-tray { max-width: 44vw }' +
     '#queue { display: none; position: fixed; z-index: 99; left: 54vw; top: 5vw; width: 41vw; height: 27.6vw; overflow: hidden;' +
-    ' color: #fff; font: 1.25vw/1.3 Roboto, "Noto Sans", Arial, sans-serif; transition: opacity .4s; padding: .5vw }' +
+    ' color: #fff; font: 1.25vw/1.3 Roboto, "Noto Sans", Arial, sans-serif; transition: opacity .4s; padding: .5vw;' +
+    ' text-shadow: 0 0 .1vw #000, 0 0 .3vw rgba(0, 0, 0, .7), 0 0 .6vw rgba(0, 0, 0, .5) }' +
     '[dir=rtl] #queue { left: 5vw }' +
     '.has-queue #queue { display: block }' +
     '.queue-focus #queue { height: 46vw }' +
     '.queue-idle #queue { opacity: .45 }' +
     '#queue > div { transition: transform .2s }' +
     '#queue > div > div { position: relative; box-sizing: border-box; height: 4.2vw; margin-bottom: .4vw; padding: .5vw 5.5vw .5vw 4.6vw; border-radius: .7vw }' +
-    '#queue i { position: absolute; left: .5vw; top: .5vw; width: 3.2vw; height: 3.2vw; border-radius: .4vw; background: rgba(255, 255, 255, .1) center / cover }' +
+    '#queue i { position: absolute; left: .5vw; top: .5vw; width: 3.2vw; height: 3.2vw; border-radius: .4vw; background: rgba(24, 24, 30, .4) center / cover }' +
     '#queue b, #queue span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500 }' +
-    '#queue span { color: rgba(255, 255, 255, .7); font-size: 1.1vw; font-weight: 400 }' +
-    '#queue u { position: absolute; right: 1vw; top: 1.35vw; color: rgba(255, 255, 255, .7); font-size: 1.1vw; text-decoration: none }' +
+    '#queue span { color: rgba(255, 255, 255, .85); font-size: 1.1vw; font-weight: 400 }' +
+    '#queue u { position: absolute; right: 1vw; top: 1.35vw; color: rgba(255, 255, 255, .85); font-size: 1.1vw; text-decoration: none }' +
     '#queue .playing { background: rgba(255, 255, 255, .16) }' +
-    '#queue .chosen { box-shadow: 0 0 0 .3vw #f1f1f1 }' +
+    '#queue .chosen { background: rgba(24, 24, 30, .5); box-shadow: 0 0 0 .3vw #f1f1f1 }' +
     'ytlr-guide-entry-renderer:hover ytlr-button:not(.zylon-focus) { background: rgba(255, 255, 255, .1) !important }'
     // Liquid Glass. YouTube's class names change, so this goes by element names.
     // The player page has no background, as the TV shows the video behind it.
@@ -987,6 +1016,14 @@
     // The same outline as YouTube's on covers, instead of black text on glass.
     glass('ytlr-text-box.zylon-focus', 'box-shadow: 0 0 0 .4375vw #f1f1f1') +
     glass('ytlr-text-box.zylon-focus *', 'color: #fff') + glass('ytlr-text-box.zylon-focus *::before', 'color: #fff') +
+    // The search keyboard: Space, Clear and Search, and the letters like \u00c6 above a letter.
+    glass('yt-keyboard-key', 'border-radius: .5vw') +
+    glass('yt-keyboard-key-list yt-keyboard-key:not(.zylon-focus)', BUTTON + '; color: #fff') +
+    glass('yt-keyboard-key-variations', PANEL + '; border-radius: .5vw') +
+    glass('yt-keyboard-key-variations yt-keyboard-key:not(.zylon-focus)', 'background: none; color: #fff') +
+    // The small labels under covers and on them.
+    glass('yt-metadata-row yt-badge', BUTTON + '; color: #fff') +
+    glass('yt-thumbnail-badge-view-model yt-badge', 'background: rgba(0, 0, 0, .55)') +
     glass('ytlr-grid-button-renderer::before', BUTTON) +
     glass('yt-button-container', BUTTON + '; box-shadow: ' + RIM) +
     glass('.WEB_PAGE_TYPE_WATCH yt-button-container', ON_VIDEO) +
@@ -1014,6 +1051,7 @@
     // Blur needs webOS 6 or newer; older TVs keep the darker colours above.
     '@supports (backdrop-filter: blur(1px)) {' +
     glass('body:not(.WEB_PAGE_TYPE_WATCH) yt-overlay-toast-renderer', 'background: rgba(30, 30, 38, .6); ' + BLUR) +
+    glass('yt-keyboard-key-variations', 'background: rgba(60, 60, 72, .45); ' + BLUR) +
     glass('body:not(.WEB_PAGE_TYPE_WATCH) ytlr-animated-overlay > div:nth-child(2)', 'background: rgba(30, 30, 38, .6); ' + BLUR) + '}';
   function addStyle() {
     document.documentElement.appendChild(style);
@@ -1055,7 +1093,8 @@
   var lastRow = -1;
 
   function chosenSong() {
-    var tile = document.querySelector('ytlr-pivot ytlr-tile-renderer.zylon-focus');
+    // The number is on the song, or on what's around a song and its video.
+    var tile = document.querySelector('ytlr-pivot ytlr-horizontal-list-renderer [class*="-item-"].zylon-focus');
     var at = tile && /-item-(\d+)(\s|$)/.exec(tile.className);
     return at ? Number(at[1]) : -1;
   }
@@ -1081,7 +1120,7 @@
         while (row && row.parentNode !== queueBox.firstChild) row = row.parentNode;
         var to = row && queue[Array.prototype.indexOf.call(queueBox.firstChild.children, row)];
         event.stopPropagation();
-        if (to && to.id) window.location.hash = '#/watch?v=' + to.id + '&list=' + to.list;
+        if (to && to.id) window.location.hash = '#/watch?v=' + to.id + '&list=' + (to.list || queueId);
       });
       document.body.appendChild(queueBox);
     }
@@ -1100,7 +1139,9 @@
 
   function showQueue() {
     var root = document.documentElement.classList;
-    var watching = /^#\/watch/.test(window.location.hash) && queue.length > 0;
+    var watching = /^#\/watch/.test(window.location.hash) && queue.length > 0 &&
+      // YouTube's own row is better than a list without names.
+      queue.filter(function (item) { return item.title; }).length * 2 > queue.length;
     // Not over lyrics, messages, or anything YouTube opens on top of the player.
     var show = watching && isShown(document.querySelector('ytlr-audio-player-overlay')) &&
       !isShown(document.querySelector('ytlr-lyrics-container')) &&
@@ -1115,7 +1156,8 @@
     root[!inQueue && !isShown(document.querySelector('ytlr-player-actions-container')) ? 'add' : 'remove']('queue-idle');
 
     var id = (/[?&]v=([^&]*)/.exec(window.location.hash) || [])[1];
-    var playing = queue.map(function (item) { return item.id; }).indexOf(id);
+    var playing = -1;
+    queue.forEach(function (item, i) { if (playing < 0 && id && (item.id === id || item.otherId === id)) playing = i; });
     var rows = queueBox.firstChild;
     var fit = inQueue ? 10 : 6;
     var at = chosen >= 0 ? chosen : Math.max(playing, 0);
