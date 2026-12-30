@@ -51,13 +51,13 @@ test('menu script keeps only music entries and opens Music after sign-in', async
       .map((i) => (i.guideEntryRenderer.navigationEndpoint.browseEndpoint || { browseId: 'search' }).browseId), json);
     const all = [search, browse('FEtopics'), browse('FElibrary'), browse('FEtopics_music'), browse('FEtopics_gaming')];
 
-    const full = ['FEtopics_music', 'search', 'FEmusic_my_charts', 'FEmusic_my_podcasts', 'FEmusic_my_library', 'FEmusic_my_songs'];
+    const full = ['Home', 'search', 'FEmusic_my_library', 'FEmusic_my_charts', 'FEmusic_my_podcasts', 'FEmusic_my_songs'];
     assert.deepEqual(await ids(guide(all, 'SIGN_IN')), full);
     await ids(guide(all, null, '0'));
     await page.waitForTimeout(100);
     assert.equal(page.url(), 'https://www.youtube.com/tv', 'the sign-in screen is left alone');
     const charts = await page.evaluate((j) => JSON.parse(j).items[0].guideSectionRenderer.items[2].guideEntryRenderer, guide(all, 'SIGN_IN'));
-    assert.deepEqual([charts.title, charts.label], [{ runs: [{ text: 'Charts' }] }, 'Charts'], "names use YouTube's own format");
+    assert.deepEqual([charts.title, charts.label], [{ runs: [{ text: 'Library' }] }, 'Library'], "names use YouTube's own format");
     assert.deepEqual(await ids(guide(all, null)), full);
     await page.waitForURL(/FEtopics_music/);
     assert.deepEqual(await ids(guide([browse('New')], 'X')), ['New'], 'unknown menus are left alone');
@@ -247,15 +247,16 @@ test('names follow the TV language, with English as the fallback', async () => {
     await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: 'tv page' }));
     await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
     await page.goto('https://www.youtube.com/tv');
-    const name = await page.evaluate((j) => JSON.parse(j).items[0].guideSectionRenderer.items[1].guideEntryRenderer.formattedTitle.simpleText,
+    const name = await page.evaluate((j) => JSON.parse(j).items[0].guideSectionRenderer.items.slice(0, 2)
+      .map((i) => i.guideEntryRenderer.formattedTitle.simpleText).join(' '),
       JSON.stringify({ topbar: {}, items: [{ guideSectionRenderer: { items: [{ guideEntryRenderer: {
         navigationEndpoint: { browseEndpoint: { browseId: 'FEtopics_music' } }, formattedTitle: { simpleText: 'Musikk' } } }] } }] }));
     await page.close();
     return name;
   };
   try {
-    const expected = { 'nb-NO': 'Topplister', nn: 'Topplister', 'de-AT': 'Charts', 'fr-CA': 'Classements',
-      'zh-TW': '排行榜', 'ja-JP': 'チャート', 'is-IS': 'Charts' };
+    const expected = { 'nb-NO': 'Startside Bibliotek', nn: 'Startside Bibliotek', 'de-AT': 'Startseite Mediathek',
+      'fr-CA': 'Accueil Bibliothèque', 'zh-TW': '首頁 媒體庫', 'ja-JP': 'ホーム ライブラリ', 'is-IS': 'Home Library' };
     for (const locale of Object.keys(expected)) assert.equal(await menuName(locale), expected[locale], locale);
 
     const page = await browser.newPage({ locale: 'nb-NO' });
@@ -271,7 +272,7 @@ test('names follow the TV language, with English as the fallback', async () => {
       lines.forEach((l) => assert.equal(l.split('|').length, parts, l));
       return lines.map((l) => l.trim().split(':')[0]);
     };
-    assert.deepEqual(count('webOSUserScripts/userScript.js', 13), count('text.js', 3));
+    assert.deepEqual(count('webOSUserScripts/userScript.js', 18), count('text.js', 3));
   } finally {
     await browser.close();
   }
@@ -334,7 +335,7 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
       box.remove();
       return colours;
     });
-    assert.deepEqual(player, ['rgba(0, 0, 0, 0)', 'rgba(24, 24, 30, 0.68)', 'rgba(255, 255, 255, 0.94)'],
+    assert.deepEqual(player, ['rgba(0, 0, 0, 0)', 'rgba(24, 24, 30, 0.5)', 'rgba(255, 255, 255, 0.94)'],
       'no boxes behind text, and buttons that show on a white video');
     const search = await page.evaluate(() => {
       const box = document.body.appendChild(document.createElement('ytlr-text-box'));
@@ -356,6 +357,103 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
     }, loggedIn);
     assert.equal(await asked('0'), 'FEtopics');
     assert.equal(await asked('1'), 'FEmusic_liked_playlists');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('search adds rows of artists, albums and playlists', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ locale: 'nb-NO' });
+    const view = (type, name, by) => ({ lockupViewModel: { contentType: 'LOCKUP_CONTENT_TYPE_' + type, contentId: name,
+      metadata: { lockupMetadataViewModel: { title: { content: name },
+        metadata: { contentMetadataViewModel: { metadataRows: [{ metadataParts: [{ text: { content: by } }] }] } } } } } });
+    const answers = {
+      EgIQAg: [view('CHANNEL', 'ABBA', '@abba'), view('CHANNEL', 'ABBA – emne', '9 abonnenter'),
+        view('CHANNEL', 'ABBA cooking', '@cook'), view('CHANNEL', 'Agnetha – emne', '')],
+      album: [view('PLAYLIST', 'Arrival (Full Album)', 'x'), view('PLAYLIST', 'Voulez-Vous', 'ABBA'), view('PLAYLIST', 'Party', 'y')],
+      music: [view('PLAYLIST', 'Party', 'y'), view('PLAYLIST', 'Arrival (Full Album)', 'x')],
+      song: [view('MUSIC', 'Waterloo', 'ABBA'), view('PLAYLIST', 'Mixed in', 'z')],
+    };
+    const asked = [];
+    let broken = false;
+    await page.route(/^https:/, async (r) => {
+      const body = r.request().postDataJSON();
+      if (!body) return r.fulfill({ contentType: 'text/html', body: 'tv page' });
+      asked.push([body.query, r.request().headers().authorization]);
+      if (broken && body.params) return r.fulfill({ status: 500, body: 'no' });
+      // The extra rows arrive after the results.
+      if (body.params) await new Promise((f) => setTimeout(f, 300));
+      const items = body.params === 'EgIQAg==' ? answers.EgIQAg : answers[body.query.split(' ').pop()];
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ responseContext: {}, contents: { sectionListRenderer: {
+        contents: [{ shelfRenderer: { headerRenderer: {}, content: { horizontalListRenderer: { items } } } }] } } }) });
+    });
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv#/search?q=abba');
+    const search = (query) => page.evaluate((q) => new Promise((resolve) => {
+      const request = new XMLHttpRequest();
+      request.open('POST', '/youtubei/v1/search?t=1');
+      request.setRequestHeader('Authorization', 'test');
+      request.onload = () => resolve(JSON.parse(request.responseText).contents.sectionListRenderer.contents.map((s) => {
+        const heading = s.shelfRenderer.headerRenderer.shelfHeaderRenderer;
+        return (heading ? heading.avatarLockup.avatarLockupRenderer.title.simpleText : '?') + ': ' +
+          s.shelfRenderer.content.horizontalListRenderer.items.map((i) => i.lockupViewModel.metadata.lockupMetadataViewModel.title.content).join(', ');
+      }));
+      request.send(JSON.stringify({ context: { client: {} }, query: q }));
+    }), query);
+    assert.deepEqual(await search('abba'), ['Sanger: Waterloo', 'Artister: ABBA, Agnetha',
+      'Album: Arrival (Full Album), Voulez-Vous', 'Spillelister: Party']);
+    assert.deepEqual(asked.map((a) => a.join('|')).sort(), ['abba album|test', 'abba music|test', 'abba song|test', 'abba|test']);
+    answers.spilleliste = answers.song;
+    assert.equal((await search('abba spilleliste'))[0], 'Spillelister: Party');
+    broken = true;
+    assert.deepEqual(await search('abba'), ['?: Waterloo, Mixed in'], 'the results come without the rows');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('the queue is a list when only the audio plays', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const song = (id) => ({ tileRenderer: { metadata: { tileMetadataRenderer: { title: { simpleText: 'Song ' + id },
+      lines: [{ lineRenderer: { items: [{ lineItemRenderer: { text: { simpleText: 'Artist' } } }] } }] } },
+    onSelectCommand: { watchEndpoint: { videoId: id, playlistId: 'PL1' } } } });
+    // A stand-in for YouTube's player: Left and Right move the focus in its row.
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body>
+      <ytlr-watch-default class="zylon-focus"><ytlr-audio-player-overlay style="display:block;height:9px"><div>cover</div></ytlr-audio-player-overlay>
+      <ytlr-pivot></ytlr-pivot></ytlr-watch-default><script>
+      let at = -1; const pivot = document.querySelector('ytlr-pivot');
+      const move = (to) => { at = to; pivot.className = at < 0 ? '' : 'zylon-focus';
+        pivot.innerHTML = at < 0 ? '' : '<ytlr-tile-renderer class="zylon-focus x-item-' + at + ' y"></ytlr-tile-renderer>'; };
+      document.addEventListener('keydown', (e) => { if (e.keyCode === 40 && at < 0) move(1); else if (e.keyCode === 38) move(-1);
+        else if (e.keyCode === 39) move(at + 1); else if (e.keyCode === 37) move(at - 1); });</script>` }));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv#/watch?v=a&list=PL1');
+    await page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, currentVideoEndpoint: { watchEndpoint: { playlistId: 'PL1' } },
+      contents: { singleColumnWatchNextResults: { pivot: { sectionListRenderer: { contents: [
+        { shelfRenderer: { content: { horizontalListRenderer: { items: ['a', 'b', 'c'].map(song) } } } }] } } } } }));
+    await page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, continuationContents: { horizontalListContinuation: { items: [song('d')] } } }));
+    const press = async (key) => {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(80);
+      return page.evaluate(() => (document.querySelector('#queue .chosen b') || {}).textContent);
+    };
+    await page.waitForSelector('.has-queue #queue');
+    assert.deepEqual(await page.$$eval('#queue b', (all) => all.map((b) => b.textContent)), ['Song a', 'Song b', 'Song c', 'Song d']);
+    assert.equal(await page.textContent('#queue .playing b'), 'Song a');
+    assert.equal(await press('ArrowDown'), 'Song b');
+    assert.equal(await press('ArrowDown'), 'Song c');
+    assert.equal(await press('ArrowRight'), 'Song c');
+    assert.equal(await press('ArrowDown'), 'Song d');
+    assert.equal(await press('ArrowDown'), 'Song d', 'stops at the last song');
+    for (const name of ['Song c', 'Song b', 'Song a', undefined]) assert.equal(await press('ArrowUp'), name);
+    await page.click('#queue b >> text=Song c');
+    assert.match(page.url(), /v=c&list=PL1$/);
+    await page.evaluate(() => { document.querySelector('ytlr-audio-player-overlay').style.display = 'none'; });
+    await page.waitForSelector('.has-queue', { state: 'detached' });
   } finally {
     await browser.close();
   }
