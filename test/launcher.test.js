@@ -33,11 +33,13 @@ test('retries while offline, opens sign-in first and Music after that', async ()
 });
 
 test('menu script keeps only music entries and opens Music after sign-in', async () => {
-  const browse = (id) => ({ guideEntryRenderer: { navigationEndpoint: { browseEndpoint: { browseId: id } } } });
+  const browse = (id) => ({ guideEntryRenderer: { navigationEndpoint: { browseEndpoint: { browseId: id } }, title: { runs: [{ text: id }] }, label: id } });
   const search = { guideEntryRenderer: { navigationEndpoint: { searchEndpoint: { query: '' } } } };
-  const guide = (items, icon) => JSON.stringify({
+  // Signed in, the account entry is of another kind.
+  const guide = (items, icon, loggedIn) => JSON.stringify({
+    responseContext: loggedIn && { serviceTrackingParams: [{ params: [{ key: 'logged_in', value: loggedIn }] }] },
     items: [{ guideSectionRenderer: { items } }],
-    topbar: { guideSectionRenderer: { items: [{ guideEntryRenderer: { icon: { iconType: icon } } }] } },
+    topbar: { guideSectionRenderer: { items: [icon ? { guideEntryRenderer: { icon: { iconType: icon } } } : { guideAccountEntryRenderer: {} }] } },
   });
   const browser = await chromium.launch();
   try {
@@ -49,15 +51,15 @@ test('menu script keeps only music entries and opens Music after sign-in', async
       .map((i) => (i.guideEntryRenderer.navigationEndpoint.browseEndpoint || { browseId: 'search' }).browseId), json);
     const all = [search, browse('FEtopics'), browse('FElibrary'), browse('FEtopics_music'), browse('FEtopics_gaming')];
 
-    assert.deepEqual(await ids(guide(all, 'SIGN_IN')),
-      ['FEtopics_music', 'search', 'FEmusic_chart_top', 'FEmusic_chart_trending'], 'one Top 100 if the country is unknown');
-    await page.evaluate(() => JSON.stringify({ context: { client: { gl: 'SE' } } }));
-    const charts = ['FEmusic_chart_top', 'FEmusic_chart_trending', 'FEmusic_chart_global'];
+    const full = ['FEtopics_music', 'search', 'FEmusic_my_charts', 'FEmusic_my_playlists', 'FEmusic_my_albums',
+      'FEmusic_my_songs', 'FEmusic_my_recent', 'FEmusic_my_library'];
+    assert.deepEqual(await ids(guide(all, 'SIGN_IN')), full);
+    await ids(guide(all, null, '0'));
     await page.waitForTimeout(100);
     assert.equal(page.url(), 'https://www.youtube.com/tv', 'the sign-in screen is left alone');
-    assert.deepEqual(await ids(guide(all, 'ACCOUNT_CIRCLE')),
-      ['FEtopics_music', 'search', ...charts, 'FEmusic_my_playlists', 'FEmusic_my_albums',
-        'FEmusic_my_songs', 'FEmusic_my_recent', 'FEmusic_my_library']);
+    const charts = await page.evaluate((j) => JSON.parse(j).items[0].guideSectionRenderer.items[2].guideEntryRenderer, guide(all, 'SIGN_IN'));
+    assert.deepEqual([charts.title, charts.label], [{ runs: [{ text: 'Charts' }] }, 'Charts'], "names use YouTube's own format");
+    assert.deepEqual(await ids(guide(all, null)), full);
     await page.waitForURL(/FEtopics_music/);
     assert.deepEqual(await ids(guide([browse('New')], 'X')), ['New'], 'unknown menus are left alone');
   } finally {
@@ -130,7 +132,7 @@ test('removes Shorts everywhere and suggestions under a playing video', async ()
   }
 });
 
-test('charts are requested for the country and shown as a normal page', async () => {
+test('Charts opens a page with the lists for the country and the world', async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
@@ -139,27 +141,35 @@ test('charts are requested for the country and shown as a normal page', async ()
     await page.goto('https://www.youtube.com/tv');
     const asked = (browseId, gl) => page.evaluate((b) => /"browseId":"([^"]*)"/.exec(JSON.stringify(b))[1],
       { context: { client: { gl } }, browseId });
-    assert.equal(await asked('FEmusic_chart_top', 'SE'), 'VLPL4fGSI1pDJn7S_JFSuBHol2RH9WphaqzS');
-    assert.equal(await asked('FEmusic_chart_trending', 'SE'), 'VLPL4fGSI1pDJn7OJO4mu2uckgIkw825l8DS');
-    assert.equal(await asked('FEmusic_my_playlists', 'SE'), 'FEmusic_liked_playlists');
-    assert.equal(await asked('FEmusic_chart_global', 'SE'), 'VLPL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i');
+    const open = (id) => page.evaluate((r) => JSON.parse(r).contents.tvBrowseRenderer.content.tvSurfaceContentRenderer.content,
+      JSON.stringify({ responseContext: {}, contents: { tvBrowseRenderer: { content: { tvSurfaceContentRenderer: { content: { twoColumnRenderer: {
+        rightColumn: { playlistVideoListRenderer: { playlistId: id } } } } } } } } }));
+    const lists = async () => (await open(charts)).sectionListRenderer.contents.map((s) => s.shelfRenderer.content
+      .horizontalListRenderer.items.map((i) => i.gridButtonRenderer.navigationEndpoint.browseEndpoint.browseId.slice(14)));
+    const world = ['6puJdseH2Rt9sMvt9E2M4i', '6t3TXLGiiJdD-sZbrG3tG0'];
 
-    const read = (reply) => page.evaluate((r) => JSON.stringify(JSON.parse(r)), JSON.stringify({ responseContext: {}, ...reply })).then(JSON.parse);
-    const tiles = (playlistId, style) => [{ tileRenderer: { style, onSelectCommand: { watchEndpoint: { playlistId } } } }];
-    const playlist = (id) => ({ contents: { tvBrowseRenderer: { content: { tvSurfaceContentRenderer: { content: { twoColumnRenderer: {
-      leftColumn: { entityMetadataRenderer: { title: { simpleText: 'Top' } } },
-      rightColumn: { playlistVideoListRenderer: { playlistId: id, contents: tiles(id, 'LIST'), continuations: [1] } },
-    } } } } } } });
-    const content = (r) => r.contents.tvBrowseRenderer.content.tvSurfaceContentRenderer.content;
-    const id = 'PL4fGSI1pDJn7S_JFSuBHol2RH9WphaqzS';
-    const row = content(await read(playlist(id))).sectionListRenderer.contents[0].shelfRenderer.content.horizontalListRenderer;
-    assert.deepEqual(row, { items: tiles(id, 'TILE_STYLE_YTLR_DEFAULT'), continuations: [1] });
-    assert.ok(content(await read(playlist('PLmine'))).twoColumnRenderer, 'other playlists keep their page');
+    assert.equal(await asked('FEmusic_my_playlists', 'XX'), 'FEmusic_liked_playlists');
+    const charts = (await asked('FEmusic_my_charts', 'XX')).slice(2);
+    assert.deepEqual(await lists(), [world], 'only worldwide if the country has no charts');
+    await asked('FEmusic_my_charts', 'SE');
+    assert.deepEqual(await lists(), [['7S_JFSuBHol2RH9WphaqzS', '7OJO4mu2uckgIkw825l8DS'], world]);
+    assert.ok((await open('PLmine')).twoColumnRenderer, 'playlists keep their own page');
 
-    const more = (pl) => read({ continuationContents: { playlistVideoListContinuation: { contents: tiles(pl, 'LIST') } } });
-    assert.deepEqual((await more(id)).continuationContents,
-      { horizontalListContinuation: { items: tiles(id, 'TILE_STYLE_YTLR_DEFAULT') } });
-    assert.ok((await more('PLmine')).continuationContents.playlistVideoListContinuation);
+    const songs = (list, ...ids) => ids.map((videoId) => ({ tileRenderer: {
+      metadata: { tileMetadataRenderer: { title: { runs: [{ text: videoId }] } } },
+      onSelectCommand: { watchEndpoint: { videoId, playlistId: list } },
+    } }));
+    const titles = (reply) => page.evaluate((r) => JSON.stringify(JSON.parse(r)).match(/"text":"[^"]*"/g).map((t) => t.slice(8, -1)),
+      JSON.stringify({ responseContext: {}, ...reply }));
+    const first = (list, ...ids) => ({ contents: { tvBrowseRenderer: { content: { tvSurfaceContentRenderer: { content: { twoColumnRenderer: {
+      rightColumn: { playlistVideoListRenderer: { playlistId: list, contents: songs(list, ...ids) } } } } } } } } });
+    const more = (list, ...ids) => ({ continuationContents: { playlistVideoListContinuation: { contents: songs(list, ...ids) } } });
+    const top = 'PL4fGSI1pDJn' + world[0];
+    assert.deepEqual(await titles(first(top, 'a', 'b')), ['1. a', '2. b']);
+    assert.deepEqual(await titles(more(top, 'c')), ['3. c']);
+    assert.deepEqual(await titles(more(top, 'c')), ['3. c'], 'the same part again keeps its numbers');
+    assert.deepEqual(await titles(first(top, 'b')), ['1. b'], 'another chart starts over');
+    assert.deepEqual(await titles(first('PLmine', 'a')), ['a'], 'your own playlists are not numbered');
   } finally {
     await browser.close();
   }

@@ -5,25 +5,26 @@
   if (window.location.hostname !== 'www.youtube.com' || !/^\/tv\b/.test(window.location.pathname)) return;
 
   // Left menu, in order. Ids are YouTube's; anything not listed is removed.
-  // The ones in ADDED aren't in YouTube's own menu: chart playlists, and YouTube
-  // Music's library pages, which need you to be signed in. YouTube's general library, with its
+  // The ones in ADDED aren't in YouTube's own menu: charts, and YouTube
+  // Music's library pages, which are empty until you sign in. YouTube's general library, with its
   // watch history, is FElibrary; all YouTube playlists are FEplaylist_aggregation.
-  var MENU = ['FEtopics_music', 'SEARCH', 'FEmusic_chart_top', 'FEmusic_chart_trending', 'FEmusic_chart_global',
-    'FEmusic_my_playlists', 'FEmusic_my_albums', 'FEmusic_my_songs',
-    'FEmusic_my_recent', 'FEmusic_my_library'];
+  var MENU = ['FEtopics_music', 'SEARCH', 'FEmusic_my_charts', 'FEmusic_my_playlists', 'FEmusic_my_albums',
+    'FEmusic_my_songs', 'FEmusic_my_recent', 'FEmusic_my_library'];
+  // The ids here are this script's own, and YouTube is asked for the real page
+  // instead. With the real ids, YouTube moves you out of the menu as soon as you
+  // reach the entry.
   var ADDED = {
-    FEmusic_chart_top: { title: 'Top 100', icon: 'TRENDING', chart: 0 },
-    FEmusic_chart_trending: { title: 'Trending', icon: 'TRENDING', chart: 1 },
-    FEmusic_chart_global: { title: 'Global Top 100', icon: 'TRENDING', chart: 0, global: true },
+    // Any chart playlist the page doesn't offer will do: showCharts replaces it.
+    FEmusic_my_charts: { title: 'Charts', icon: 'TRENDING', page: 'VLPL4fGSI1pDJn6H1adzIM6ez64e8bHXKNTj' },
     FEmusic_my_playlists: { title: 'Playlists', icon: 'SUBSCRIPTIONS', page: 'FEmusic_liked_playlists' },
     FEmusic_my_albums: { title: 'Albums', icon: 'BOOKMARK', page: 'FEmusic_liked_albums' },
-    FEmusic_my_songs: { title: 'Liked songs', icon: 'BOOKMARK', page: 'FEmusic_liked_videos' },
-    FEmusic_my_recent: { title: 'Recently played', icon: 'YOUTUBE_MUSIC', page: 'FEmusic_last_played' },
+    FEmusic_my_songs: { title: 'Liked songs', icon: 'LIKE', page: 'FEmusic_liked_videos' },
+    FEmusic_my_recent: { title: 'Recently played', icon: 'WATCH_HISTORY', page: 'FEmusic_last_played' },
     FEmusic_my_library: { title: 'Music library', icon: 'YOUTUBE_MUSIC', page: 'FEmusic_library_landing' }
   };
   // Playlists by YouTube Music Global Charts, which YouTube keeps up to date. For
   // each country (ZZ: global): Top 100 Songs, then Daily Top Music Videos.
-  var CHART_PREFIX = 'PL4fGSI1pDJn';
+  var CHART_PREFIX = 'VLPL4fGSI1pDJn';
   var CHARTS = {
     AE: '71VxNxT-PpECxHCVv8T-oX 4NCd11e_ojTI-hjP8BZ3P2',
     AR: '4Kd7YEG9LbUqvt64PLs9Fo 7fvWchioTU4Hr694rakoFq',
@@ -111,12 +112,25 @@
     return to.searchEndpoint ? 'SEARCH' : to.browseEndpoint && to.browseEndpoint.browseId;
   }
 
-  // The ids in ADDED are this script's own, and YouTube is asked for the real page
-  // instead. With the real ids, YouTube moves you out of the menu as soon as you
-  // reach the entry. showChart turns chart playlists into a normal page.
-  function realPage(entry) {
-    if (entry.page) return entry.page;
-    return 'VL' + CHART_PREFIX + CHARTS[entry.global ? 'ZZ' : country].split(' ')[entry.chart];
+  function replaceText(node, from, to) {
+    for (var key in node) {
+      if (node[key] === from) node[key] = to;
+      else if (node[key] && typeof node[key] === 'object') replaceText(node[key], from, to);
+    }
+  }
+
+  // Copies YouTube's Music entry, so the new one has whatever it needs to show.
+  function menuEntry(music, id) {
+    var item = parse(stringify(music));
+    var entry = item.guideEntryRenderer;
+    var title = entry.formattedTitle || entry.title || {};
+    var name = title.simpleText || (title.runs && title.runs[0] && title.runs[0].text) || title.content;
+    if (name) replaceText(entry, name, ADDED[id].title);
+    else entry.formattedTitle = { simpleText: ADDED[id].title };
+    entry.icon = { iconType: ADDED[id].icon };
+    entry.navigationEndpoint = { browseEndpoint: { browseId: id } };
+    delete entry.isPrimary;
+    return item;
   }
 
   function tidyMenu(guide) {
@@ -130,59 +144,80 @@
     });
     // If YouTube changes its format, leave the menu alone rather than break it.
     if (!kept[0]) return;
-    var signedIn = isSignedIn(guide);
     MENU.forEach(function (id, at) {
-      var add = ADDED[id];
-      if (!add || kept[at]) return;
-      var isChart = add.chart !== undefined;
-      if (isChart ? add.global && country === 'ZZ' : !signedIn) return;
-      kept[at] = { guideEntryRenderer: {
-        navigationEndpoint: { browseEndpoint: { browseId: id } },
-        icon: { iconType: add.icon },
-        formattedTitle: { simpleText: add.title },
-        trackingParams: kept[0].guideEntryRenderer.trackingParams
-      } };
+      if (ADDED[id] && !kept[at]) kept[at] = menuEntry(kept[0], id);
     });
     guide.items[0].guideSectionRenderer.items = kept.filter(Boolean);
     guide.items.length = 1;
   }
 
-  function chartTiles(list) {
-    return list.map(function (item) {
-      if (item.tileRenderer) item.tileRenderer.style = 'TILE_STYLE_YTLR_DEFAULT';
-      return item;
+  function chartRow(title, code) {
+    var ids = CHARTS[code].split(' ');
+    var button = function (text, id) {
+      return { gridButtonRenderer: {
+        title: { runs: [{ text: text }] },
+        icon: { iconType: 'TRENDING' },
+        navigationEndpoint: { browseEndpoint: { browseId: CHART_PREFIX + id } }
+      } };
+    };
+    return { shelfRenderer: {
+      headerRenderer: { shelfHeaderRenderer: { avatarLockup: { avatarLockupRenderer: {
+        title: { runs: [{ text: title }] }, size: 'AVATAR_LOCKUP_SIZE_SMALL'
+      } } } },
+      content: { horizontalListRenderer: {
+        items: [button('Top 100 songs', ids[0]), button('Trending music videos', ids[1])],
+        collapsedItemCount: 0,
+        visibleItemCount: 0
+      } }
+    } };
+  }
+
+  // Puts the position before each song in a chart. YouTube sends a chart in parts
+  // without positions, so remember which song had which.
+  var positions = {};
+  var lastPosition = 0;
+  function numberSongs(tiles, isStart) {
+    if (isStart) {
+      positions = {};
+      lastPosition = 0;
+    }
+    tiles.forEach(function (item) {
+      var tile = item.tileRenderer;
+      var to = tile && tile.onSelectCommand && tile.onSelectCommand.watchEndpoint;
+      if (!to || ('VL' + to.playlistId).indexOf(CHART_PREFIX) !== 0) return;
+      var at = positions[to.videoId] || (positions[to.videoId] = ++lastPosition);
+      var title = tile.metadata.tileMetadataRenderer.title;
+      if (title.runs) title.runs[0].text = at + '. ' + title.runs[0].text;
+      else title.simpleText = at + '. ' + title.simpleText;
     });
   }
 
-  function showChart(reply) {
+  // The Charts page: buttons that open the lists.
+  function showCharts(reply) {
+    var more = reply.continuationContents && reply.continuationContents.playlistVideoListContinuation;
+    if (more && more.contents) numberSongs(more.contents, false);
     var page = reply.contents && reply.contents.tvBrowseRenderer;
     var surface = page && page.content && page.content.tvSurfaceContentRenderer;
     var columns = surface && surface.content && surface.content.twoColumnRenderer;
     var list = columns && columns.rightColumn && columns.rightColumn.playlistVideoListRenderer;
-    if (list && list.contents && String(list.playlistId).indexOf(CHART_PREFIX) === 0) {
-      var title = columns.leftColumn.entityMetadataRenderer.title;
-      surface.content = { sectionListRenderer: { contents: [{ shelfRenderer: {
-        headerRenderer: { shelfHeaderRenderer: { title: title } },
-        content: { horizontalListRenderer: {
-          items: chartTiles(list.contents),
-          continuations: list.continuations
-        } },
-        tvhtml5ShelfRendererType: 'TVHTML5_SHELF_RENDERER_TYPE_GRID'
-      } }] } };
+    if (!list) return;
+    if ('VL' + list.playlistId !== ADDED.FEmusic_my_charts.page) {
+      if (list.contents) numberSongs(list.contents, true);
+      return;
     }
-    // The rest of the chart, loaded while scrolling.
-    var next = reply.continuationContents;
-    var more = next && next.playlistVideoListContinuation;
-    if (more && more.contents && stringify(more.contents).indexOf('"playlistId":"' + CHART_PREFIX) >= 0) {
-      next.horizontalListContinuation = { items: chartTiles(more.contents), continuations: more.continuations };
-      delete next.playlistVideoListContinuation;
-    }
+    var rows = [chartRow('Worldwide', 'ZZ')];
+    if (country !== 'ZZ') rows.unshift(chartRow('Your country', country));
+    surface.content = { sectionListRenderer: { contents: rows } };
   }
 
   function isSignedIn(guide) {
+    var told = /"key":"logged_in","value":"([01])"/.exec(stringify(guide.responseContext || {}));
+    if (told) return told[1] === '1';
+    // Signed in, the entry is a guideAccountEntryRenderer instead.
     var top = guide.topbar && guide.topbar.guideSectionRenderer;
-    var entry = top && top.items && top.items[0] && top.items[0].guideEntryRenderer;
-    return !!entry && !!entry.icon && entry.icon.iconType !== 'SIGN_IN';
+    var first = top && top.items && top.items[0];
+    var entry = first && first.guideEntryRenderer;
+    return !!first && !(entry && entry.icon && entry.icon.iconType === 'SIGN_IN');
   }
 
   // Signing in lands on YouTube's Home; go to Music instead, once.
@@ -281,7 +316,7 @@
         if (REPLACED.indexOf(body.browseId) >= 0) {
           change = { browseId: 'FEtopics_music' };
         } else if (ADDED.hasOwnProperty(body.browseId)) {
-          change = { browseId: realPage(ADDED[body.browseId]) };
+          change = { browseId: ADDED[body.browseId].page };
         } else if (typeof body.query === 'string' && body.query && !MUSIC_WORDS.test(body.query)) {
           change = { query: body.query + ' song' };
         }
@@ -308,7 +343,7 @@
         value.startupBehaviours = (value.startupBehaviours || []).filter(function (b) { return !b.launchToShorts; });
         setTimeout(function () { openMusicAfterSignIn(value); }, 0);
       } else if (value && value.responseContext) {
-        showChart(value);
+        showCharts(value);
         if (/_SHORT|reelWatchEndpoint/.test(text)) removeShorts(value);
         if (/^#\/search/.test(window.location.hash)) tidySearch(value);
         var watch = value.contents && value.contents.singleColumnWatchNextResults;
