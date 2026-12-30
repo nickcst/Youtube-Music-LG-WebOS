@@ -290,8 +290,8 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
     await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
     await page.goto('https://www.youtube.com/tv');
     const shows = (n) => page.waitForFunction((i) => {
-      const shown = document.querySelector('#cover-background .shown');
-      return shown && shown.style.backgroundImage.indexOf(`/${i}.svg`) > 0;
+      return !!document.querySelector('#cover-background') &&
+        [...document.querySelectorAll('style')].some((s) => s.textContent.includes(`/${i}.svg`));
     }, n, { timeout: 5000 });
     const state = () => page.evaluate(() => {
       const reply = { responseContext: {}, items: [{ settingCategoryCollectionRenderer: { items: [{ other: 1 }] } }] };

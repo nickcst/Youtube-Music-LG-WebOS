@@ -470,26 +470,80 @@
     cover = url;
     var picture = new Image();
     picture.onload = function () {
-      if (url === cover) showCover('url("' + url + '")');
+      if (url === cover) showCover(picture);
     };
     picture.src = url;
   }
 
-  function showCover(image) {
-    var background = document.getElementById('cover-background');
-    if (!background) {
-      background = document.createElement('div');
-      background.id = 'cover-background';
-      background.appendChild(document.createElement('div'));
-      background.appendChild(document.createElement('div'));
-      document.body.appendChild(background);
+  // Blurs the cover once, into a tiny picture that the TV then stretches. Leaving
+  // it to CSS would blur it again for every frame while something moves.
+  var WIDTH = 96;
+  var HEIGHT = 54;
+
+  function drawCover(canvas, picture) {
+    var context = canvas.getContext('2d');
+    context.filter = 'none';
+    context.fillStyle = '#0f0f0f';
+    context.fillRect(0, 0, WIDTH, HEIGHT);
+    // Larger than the screen, so its soft edges are outside it.
+    var scale = 1.3 * Math.max(WIDTH / picture.naturalWidth, HEIGHT / picture.naturalHeight);
+    var width = picture.naturalWidth * scale;
+    var height = picture.naturalHeight * scale;
+    context.save();
+    context.beginPath();
+    context.rect(-WIDTH, -HEIGHT, WIDTH * 3, HEIGHT * 3);
+    context.clip();
+    context.filter = 'blur(' + WIDTH * 0.13 + 'px) saturate(150%)';
+    context.drawImage(picture, (WIDTH - width) / 2, (HEIGHT - height) / 2, width, height);
+    context.restore();
+    var dim = context.createLinearGradient(0, 0, 0, HEIGHT);
+    dim.addColorStop(0, 'rgba(10, 10, 14, .55)');
+    dim.addColorStop(1, 'rgba(10, 10, 14, .7)');
+    context.fillStyle = dim;
+    context.fillRect(0, 0, WIDTH, HEIGHT);
+  }
+
+  function newCanvas() {
+    var canvas = document.createElement('canvas');
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+    return canvas;
+  }
+
+  var FADE_TIME = 1200;
+  var coverStyle = document.createElement('style');
+  var coverCanvas = null;
+  var fadeTimer;
+
+  // Fades inside the tiny picture too, so the TV never blends two large ones.
+  function showCover(picture) {
+    if (!coverCanvas) {
+      coverCanvas = newCanvas();
+      coverCanvas.id = 'cover-background';
+      var first = coverCanvas.getContext('2d', { alpha: false });
+      first.fillStyle = '#0f0f0f';
+      first.fillRect(0, 0, WIDTH, HEIGHT);
+      document.body.appendChild(coverCanvas);
+      document.documentElement.appendChild(coverStyle);
     }
-    var old = background.querySelector('.shown');
-    var next = old === background.firstChild ? background.lastChild : background.firstChild;
-    next.style.backgroundImage = image;
-    next.className = 'shown';
-    if (old) old.className = '';
-    if (document.documentElement.style.setProperty) document.documentElement.style.setProperty('--cover', image);
+    var context = coverCanvas.getContext('2d');
+    var before = newCanvas();
+    var after = newCanvas();
+    before.getContext('2d').drawImage(coverCanvas, 0, 0);
+    drawCover(after, picture);
+    var start = Date.now();
+    clearInterval(fadeTimer);
+    fadeTimer = setInterval(function () {
+      var at = Math.min(1, (Date.now() - start) / FADE_TIME);
+      context.globalAlpha = 1;
+      context.drawImage(before, 0, 0);
+      context.globalAlpha = at * at * (3 - 2 * at);
+      context.drawImage(after, 0, 0);
+      if (at === 1) clearInterval(fadeTimer);
+    }, 33);
+    // Not a CSS variable: changing one makes the browser restyle the whole page.
+    coverStyle.textContent = glass('ytlr-surface-page::before',
+      'background: ' + DIM + ', url("' + picture.src + '") center / cover #0f0f0f');
   }
 
   function addGlassSetting(reply) {
@@ -627,6 +681,13 @@
     return '.liquid-glass ' + selector + ' { ' + rules.replace(/;|$/g, ' !important;') + ' }';
   }
 
+  // Playlists and podcasts (VL) have no menu.
+  var HAS_MENU = /^#\/(search|browse\?c=(?!VL))/;
+  function markMenu() {
+    document.documentElement.classList[HAS_MENU.test(window.location.hash) ? 'add' : 'remove']('has-menu');
+  }
+  window.addEventListener('hashchange', markMenu);
+
   var style = document.createElement('style');
   style.textContent =
     PAGE + ', ytlr-classic-search-page { margin-left: 2.5vw }' +
@@ -642,18 +703,12 @@
     'ytlr-guide-entry-renderer:hover ytlr-button:not(.zylon-focus) { background: rgba(255, 255, 255, .1) !important }'
     // Liquid Glass. YouTube's class names change, so this goes by element names.
     // The player page has no background, as the TV shows the video behind it.
-    + '#cover-background { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: -1;' +
-    'overflow: hidden; background: #0f0f0f }' +
+    + '#cover-background { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1 }' +
     '.liquid-glass body:not(.WEB_PAGE_TYPE_WATCH) #cover-background { display: block }' +
-    '#cover-background::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: ' + DIM + ' }' +
-    // Small and scaled up, which is much less work to blur.
-    '#cover-background div { position: absolute; top: 45%; left: 45%; width: 10%; height: 10%; transform: scale(13);' +
-    'background: center / cover; filter: blur(1vw) saturate(150%); opacity: 0; transition: opacity 1.2s }' +
-    '#cover-background .shown { opacity: 1 }' +
     glass('body:not(.WEB_PAGE_TYPE_WATCH) #container', 'background: none') +
     // These pages have the player behind them, so they need their own.
-    glass('ytlr-surface-page::before', 'background: ' + DIM + ', var(--cover, none) center / cover #0f0f0f;' +
-      'filter: blur(5vw) saturate(150%); transform: scale(1.3)') +
+    // YouTube decides where on the page it goes, usually along the bottom.
+    glass('ytlr-surface-page::before', 'background: #0f0f0f; filter: blur(5vw) saturate(150%); transform: scale(1.3)') +
     glass('ytlr-welcome-immersive-value-prop', 'background: none') +
     glass('ytlr-tv-secondary-nav-renderer > div > div', 'background: none') +
     glass('ytlr-guide-response > div', 'background: rgba(26, 26, 32, .88); box-shadow: inset -1px 0 rgba(255, 255, 255, .22)') +
@@ -678,13 +733,19 @@
     glass('yt-button-container.zylon-focus', FOCUSED) + glass('yt-button-container.zylon-focus *', 'color: #fff') +
     glass('.WEB_PAGE_TYPE_WATCH yt-button-container.zylon-focus', 'background: rgba(255, 255, 255, .94)') +
     glass('.WEB_PAGE_TYPE_WATCH yt-button-container.zylon-focus *', 'color: #0f0f0f') +
+    // No blur of its own: the background behind it is blurred already, and blurring
+    // it here slows down everything that moves.
+    glass('body:not(.WEB_PAGE_TYPE_WATCH) ytlr-guide-response > div', 'background: rgba(40, 40, 50, .4)') +
+    // So covers scrolled out of the way don't show through it. It's 8.125vw wide.
+    '.liquid-glass.has-menu ytlr-tv-browse-renderer { clip-path: inset(-100vh -100vw -100vh 8.125vw) }' +
+    '.liquid-glass.has-menu [dir=rtl] ytlr-tv-browse-renderer { clip-path: inset(-100vh 8.125vw -100vh -100vw) }' +
     // Blur needs webOS 6 or newer; older TVs keep the darker colours above.
     '@supports (backdrop-filter: blur(1px)) {' +
-    glass('body:not(.WEB_PAGE_TYPE_WATCH) ytlr-guide-response > div', 'background: rgba(40, 40, 50, .4); ' + BLUR) +
     glass('body:not(.WEB_PAGE_TYPE_WATCH) yt-overlay-toast-renderer', 'background: rgba(30, 30, 38, .6); ' + BLUR) +
     glass('body:not(.WEB_PAGE_TYPE_WATCH) ytlr-animated-overlay > div:nth-child(2)', 'background: rgba(30, 30, 38, .6); ' + BLUR) + '}';
   function addStyle() {
     document.documentElement.appendChild(style);
+    markMenu();
     if (glassIsOn()) setGlass(true);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addStyle);
@@ -721,7 +782,7 @@
     if (!before || before === pointerAt) return;
 
     var menu = document.querySelector('ytlr-guide-response');
-    var hasMenu = menu && /^#\/(search|browse\?c=(?!VL))/.test(window.location.hash);
+    var hasMenu = menu && HAS_MENU.test(window.location.hash);
     var isRtl = document.body.dir === 'rtl';
     var edge = menu && menu.getBoundingClientRect();
     var inside = hasMenu && (isRtl ? event.clientX > edge.left : event.clientX < edge.right);
