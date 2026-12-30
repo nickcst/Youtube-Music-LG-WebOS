@@ -51,7 +51,7 @@ test('menu script keeps only music entries and opens Music after sign-in', async
       .map((i) => (i.guideEntryRenderer.navigationEndpoint.browseEndpoint || { browseId: 'search' }).browseId), json);
     const all = [search, browse('FEtopics'), browse('FElibrary'), browse('FEtopics_music'), browse('FEtopics_gaming')];
 
-    const full = ['FEtopics_music', 'search', 'FEmusic_my_charts', 'FEmusic_my_library', 'FEmusic_my_songs'];
+    const full = ['FEtopics_music', 'search', 'FEmusic_my_charts', 'FEmusic_my_podcasts', 'FEmusic_my_library', 'FEmusic_my_songs'];
     assert.deepEqual(await ids(guide(all, 'SIGN_IN')), full);
     await ids(guide(all, null, '0'));
     await page.waitForTimeout(100);
@@ -99,6 +99,19 @@ test('search keeps music, and Home and Subscriptions load Music', async () => {
     }, query);
     assert.equal(await heading('adele'), 'Search results for adele');
     assert.equal(await heading('other'), 'Search results for adele song');
+
+    const podcastTypes = (query) => page.evaluate((q) => {
+      const sentQuery = JSON.parse(JSON.stringify({ context: { client: {} }, query: q })).query;
+      const items = ['PODCAST', 'VIDEO', 'CHANNEL', 'SHORT'].map((t) => ({ lockupViewModel: { contentType: 'LOCKUP_CONTENT_TYPE_' + t } }));
+      const reply = JSON.parse(JSON.stringify({ responseContext: {}, contents: { sectionListRenderer: { contents: [
+        { shelfRenderer: { content: { horizontalListRenderer: { items } } } }] } } }));
+      return [sentQuery].concat(reply.contents.sectionListRenderer.contents[0].shelfRenderer.content.horizontalListRenderer.items
+        .map((i) => i.lockupViewModel.contentType.slice(20))).join(' ');
+    }, query);
+    assert.equal(await podcastTypes('science podcast'), 'science podcast PODCAST VIDEO');
+    assert.equal(await podcastTypes('подкасты'), 'подкасты PODCAST VIDEO');
+    assert.equal(await podcastTypes('science'), 'science song PODCAST');
+
     await page.evaluate(() => { location.hash = '#/browse?c=FElibrary'; });
     assert.equal((await read())[0].shelfRenderer.content.horizontalListRenderer.items.length, 5, 'other pages only lose Shorts');
   } finally {
@@ -258,7 +271,7 @@ test('names follow the TV language, with English as the fallback', async () => {
       lines.forEach((l) => assert.equal(l.split('|').length, parts, l));
       return lines.map((l) => l.trim().split(':')[0]);
     };
-    assert.deepEqual(count('webOSUserScripts/userScript.js', 11), count('text.js', 3));
+    assert.deepEqual(count('webOSUserScripts/userScript.js', 12), count('text.js', 3));
   } finally {
     await browser.close();
   }
