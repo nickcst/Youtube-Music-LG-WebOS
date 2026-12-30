@@ -271,7 +271,55 @@ test('names follow the TV language, with English as the fallback', async () => {
       lines.forEach((l) => assert.equal(l.split('|').length, parts, l));
       return lines.map((l) => l.trim().split(':')[0]);
     };
-    assert.deepEqual(count('webOSUserScripts/userScript.js', 12), count('text.js', 3));
+    assert.deepEqual(count('webOSUserScripts/userScript.js', 13), count('text.js', 3));
+  } finally {
+    await browser.close();
+  }
+});
+
+test('Liquid Glass is off until it is turned on in Settings', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body><div id="container"></div>
+      <ytlr-setting-boolean-renderer><p></p><ytlr-settings-toggle-button>On</ytlr-settings-toggle-button>
+      <ytlr-settings-toggle-button>Off</ytlr-settings-toggle-button></ytlr-setting-boolean-renderer>` }));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv');
+    const state = () => page.evaluate(() => {
+      const reply = { responseContext: {}, items: [{ settingCategoryCollectionRenderer: { items: [{ other: 1 }] } }] };
+      const items = JSON.parse(JSON.stringify(reply)).items[0].settingCategoryCollectionRenderer.items;
+      return [items.length, items[0].settingBooleanRenderer.title.simpleText, items[0].settingBooleanRenderer.enabled,
+        /gradient/.test(getComputedStyle(document.getElementById('container')).backgroundImage)];
+    });
+    const press = (at, title) => page.evaluate(([i, t]) => {
+      document.querySelector('p').textContent = t;
+      document.querySelectorAll('ytlr-settings-toggle-button').forEach((b, n) => { b.className = n === i ? 'zylon-focus' : ''; });
+      const event = new Event('keydown', { bubbles: true });
+      event.keyCode = 13;
+      document.body.dispatchEvent(event);
+    }, [at, title]);
+    const off = [2, 'Liquid Glass', false, false];
+    const on = [2, 'Liquid Glass', true, true];
+    assert.deepEqual(await state(), off);
+    await press(0, 'Autoplay');
+    assert.deepEqual(await state(), off, 'other switches do not change it');
+    await press(0, 'Liquid Glass');
+    assert.deepEqual(await state(), on);
+    await page.reload();
+    assert.deepEqual(await state(), on, 'remembered');
+    await page.evaluate(() => { document.body.className = 'WEB_PAGE_TYPE_WATCH'; });
+    assert.equal((await state())[3], false, 'nothing covers the video');
+    await page.evaluate(() => { document.body.className = ''; document.querySelector('p').textContent = 'Liquid Glass'; });
+    await page.click('ytlr-settings-toggle-button:last-child');
+    assert.deepEqual(await state(), off);
+
+    const asked = (loggedIn) => page.evaluate((value) => {
+      JSON.parse(JSON.stringify({ responseContext: { params: [{ key: 'logged_in', value }] } }));
+      return JSON.parse(JSON.stringify({ context: { client: {} }, browseId: 'FEmusic_my_library' })).browseId;
+    }, loggedIn);
+    assert.equal(await asked('0'), 'FEtopics');
+    assert.equal(await asked('1'), 'FEmusic_liked_playlists');
   } finally {
     await browser.close();
   }

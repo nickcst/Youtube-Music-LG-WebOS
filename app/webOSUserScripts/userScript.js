@@ -6,33 +6,33 @@
 
   // The names this script adds, in the TV's language. YouTube translates the rest.
   var NAMES = ['charts', 'library', 'liked', 'top', 'trending', 'weekly', 'daily',
-    'country', 'world', 'globalTop', 'globalTrending', 'podcasts'];
+    'country', 'world', 'globalTop', 'globalTrending', 'podcasts', 'glass'];
   var TRANSLATIONS = {
-    en: 'Charts|Library|Liked songs|Top 100 songs|Trending videos|Updated weekly|Updated daily|Your country|Worldwide|Global Top 100|Global trending|Podcasts',
-    ar: 'القوائم الموسيقية|المكتبة|أغانٍ أعجبتني|أفضل 100 أغنية|الفيديوهات الرائجة|يتم التحديث أسبوعيًا|يتم التحديث يوميًا|بلدك|حول العالم|أفضل 100 عالميًا|الرائج عالميًا|البودكاست',
-    cs: 'Hitparády|Knihovna|Oblíbené skladby|Top 100 skladeb|Populární videa|Aktualizace každý týden|Aktualizace každý den|Vaše země|Celý svět|Světová Top 100|Populární ve světě|Podcasty',
-    da: 'Hitlister|Bibliotek|Likede sange|Top 100-sange|Populære videoer|Opdateres ugentligt|Opdateres dagligt|Dit land|Hele verden|Global top 100|Populært globalt|Podcasts',
-    de: 'Charts|Mediathek|Lieblingssongs|Top 100 Songs|Angesagte Videos|Wöchentlich aktualisiert|Täglich aktualisiert|Dein Land|Weltweit|Globale Top 100|Weltweit angesagt|Podcasts',
-    es: 'Listas de éxitos|Biblioteca|Canciones que te gustan|Top 100 canciones|Vídeos en tendencia|Actualización semanal|Actualización diaria|Tu país|Todo el mundo|Top 100 mundial|Tendencias mundiales|Pódcasts',
-    fi: 'Listat|Kirjasto|Tykätyt kappaleet|Top 100 -kappaleet|Suositut videot|Päivittyy viikoittain|Päivittyy päivittäin|Oma maasi|Koko maailma|Maailman Top 100|Suosittua maailmalla|Podcastit',
-    fr: 'Classements|Bibliothèque|Titres aimés|Top 100 des titres|Vidéos tendance|Mis à jour chaque semaine|Mis à jour chaque jour|Votre pays|Monde entier|Top 100 mondial|Tendances mondiales|Podcasts',
-    he: 'מצעדים|הספרייה|שירים שאהבת|100 השירים המובילים|סרטונים פופולריים|מתעדכן מדי שבוע|מתעדכן מדי יום|המדינה שלך|כל העולם|100 המובילים בעולם|פופולרי בעולם|פודקאסטים',
-    hi: 'चार्ट|लाइब्रेरी|पसंद किए गए गाने|टॉप 100 गाने|ट्रेंडिंग वीडियो|हर हफ़्ते अपडेट|हर दिन अपडेट|आपका देश|दुनिया भर|ग्लोबल टॉप 100|ग्लोबल ट्रेंडिंग|पॉडकास्ट',
-    id: 'Tangga lagu|Koleksi|Lagu yang disukai|100 lagu teratas|Video trending|Diperbarui tiap minggu|Diperbarui tiap hari|Negara Anda|Seluruh dunia|Top 100 global|Trending global|Podcast',
-    it: 'Classifiche|Raccolta|Brani che ti piacciono|Top 100 brani|Video di tendenza|Aggiornamento settimanale|Aggiornamento quotidiano|Il tuo paese|Tutto il mondo|Top 100 mondiale|Tendenze mondiali|Podcast',
-    ja: 'チャート|ライブラリ|高く評価した曲|トップ 100 曲|急上昇動画|毎週更新|毎日更新|お住まいの国|全世界|世界トップ 100|世界の急上昇|ポッドキャスト',
-    ko: '차트|보관함|좋아요 표시한 노래|인기곡 100|인기 급상승 동영상|매주 업데이트|매일 업데이트|내 국가|전 세계|글로벌 인기곡 100|글로벌 인기 급상승|팟캐스트',
-    nl: "Hitlijsten|Bibliotheek|Gelikete nummers|Top 100 nummers|Trending video's|Wekelijks bijgewerkt|Dagelijks bijgewerkt|Jouw land|Wereldwijd|Wereldwijde top 100|Wereldwijd trending|Podcasts",
-    no: 'Topplister|Bibliotek|Likte sanger|Topp 100 sanger|Populære videoer|Oppdateres ukentlig|Oppdateres daglig|Ditt land|Hele verden|Global topp 100|Populært globalt|Podkaster',
-    pl: 'Listy przebojów|Biblioteka|Polubione utwory|Top 100 utworów|Popularne teledyski|Aktualizacja co tydzień|Aktualizacja codziennie|Twój kraj|Cały świat|Światowe Top 100|Popularne na świecie|Podcasty',
-    pt: 'Paradas|Biblioteca|Músicas curtidas|Top 100 músicas|Vídeos em alta|Atualização semanal|Atualização diária|Seu país|Mundo todo|Top 100 global|Em alta no mundo|Podcasts',
-    ru: 'Чарты|Библиотека|Понравившиеся треки|Топ-100 треков|Популярные клипы|Обновляется еженедельно|Обновляется ежедневно|Ваша страна|Весь мир|Мировой топ-100|Популярное в мире|Подкасты',
-    sv: 'Topplistor|Bibliotek|Gillade låtar|Topp 100 låtar|Populära videor|Uppdateras varje vecka|Uppdateras varje dag|Ditt land|Hela världen|Global topp 100|Populärt globalt|Podcaster',
-    tr: 'Listeler|Kitaplık|Beğenilen şarkılar|En iyi 100 şarkı|Trend videolar|Haftalık güncellenir|Günlük güncellenir|Ülken|Dünya geneli|Dünya Top 100|Dünyada trend|Podcast’ler',
-    uk: 'Чарти|Бібліотека|Вподобані треки|Топ-100 треків|Популярні кліпи|Оновлюється щотижня|Оновлюється щодня|Ваша країна|Увесь світ|Світовий топ-100|Популярне у світі|Подкасти',
-    vi: 'Bảng xếp hạng|Thư viện|Bài hát đã thích|100 bài hát hàng đầu|Video thịnh hành|Cập nhật hằng tuần|Cập nhật hằng ngày|Quốc gia của bạn|Toàn cầu|Top 100 toàn cầu|Thịnh hành toàn cầu|Podcast',
-    'zh-Hans': '排行榜|媒体库|赞过的歌曲|热门歌曲 100 首|热门视频|每周更新|每日更新|您所在的国家/地区|全球|全球热门 100 首|全球热门视频|播客',
-    'zh-Hant': '排行榜|媒體庫|喜歡的歌曲|熱門歌曲 100 首|發燒影片|每週更新|每日更新|你所在的國家/地區|全球|全球熱門 100 首|全球發燒影片|Podcast'
+    en: 'Charts|Library|Liked songs|Top 100 songs|Trending videos|Updated weekly|Updated daily|Your country|Worldwide|Global Top 100|Global trending|Podcasts|See-through menus and buttons on a colourful background. Turn it off if the app feels slow.',
+    ar: 'القوائم الموسيقية|المكتبة|أغانٍ أعجبتني|أفضل 100 أغنية|الفيديوهات الرائجة|يتم التحديث أسبوعيًا|يتم التحديث يوميًا|بلدك|حول العالم|أفضل 100 عالميًا|الرائج عالميًا|البودكاست|قوائم وأزرار شفافة على خلفية ملوّنة. أوقف الميزة إذا أصبح التطبيق بطيئًا.',
+    cs: 'Hitparády|Knihovna|Oblíbené skladby|Top 100 skladeb|Populární videa|Aktualizace každý týden|Aktualizace každý den|Vaše země|Celý svět|Světová Top 100|Populární ve světě|Podcasty|Průhledné nabídky a tlačítka na barevném pozadí. Pokud je aplikace pomalá, vypněte to.',
+    da: 'Hitlister|Bibliotek|Likede sange|Top 100-sange|Populære videoer|Opdateres ugentligt|Opdateres dagligt|Dit land|Hele verden|Global top 100|Populært globalt|Podcasts|Gennemsigtige menuer og knapper på en farverig baggrund. Slå det fra, hvis appen føles langsom.',
+    de: 'Charts|Mediathek|Lieblingssongs|Top 100 Songs|Angesagte Videos|Wöchentlich aktualisiert|Täglich aktualisiert|Dein Land|Weltweit|Globale Top 100|Weltweit angesagt|Podcasts|Durchsichtige Menüs und Tasten auf farbigem Hintergrund. Schalte es aus, wenn die App langsam wirkt.',
+    es: 'Listas de éxitos|Biblioteca|Canciones que te gustan|Top 100 canciones|Vídeos en tendencia|Actualización semanal|Actualización diaria|Tu país|Todo el mundo|Top 100 mundial|Tendencias mundiales|Pódcasts|Menús y botones transparentes sobre un fondo de colores. Desactívalo si la aplicación va lenta.',
+    fi: 'Listat|Kirjasto|Tykätyt kappaleet|Top 100 -kappaleet|Suositut videot|Päivittyy viikoittain|Päivittyy päivittäin|Oma maasi|Koko maailma|Maailman Top 100|Suosittua maailmalla|Podcastit|Läpikuultavat valikot ja painikkeet värikkäällä taustalla. Poista käytöstä, jos sovellus tuntuu hitaalta.',
+    fr: 'Classements|Bibliothèque|Titres aimés|Top 100 des titres|Vidéos tendance|Mis à jour chaque semaine|Mis à jour chaque jour|Votre pays|Monde entier|Top 100 mondial|Tendances mondiales|Podcasts|Menus et boutons transparents sur un fond coloré. Désactivez cette option si l’application semble lente.',
+    he: 'מצעדים|הספרייה|שירים שאהבת|100 השירים המובילים|סרטונים פופולריים|מתעדכן מדי שבוע|מתעדכן מדי יום|המדינה שלך|כל העולם|100 המובילים בעולם|פופולרי בעולם|פודקאסטים|תפריטים ולחצנים שקופים על רקע צבעוני. כדאי לכבות אם האפליקציה איטית.',
+    hi: 'चार्ट|लाइब्रेरी|पसंद किए गए गाने|टॉप 100 गाने|ट्रेंडिंग वीडियो|हर हफ़्ते अपडेट|हर दिन अपडेट|आपका देश|दुनिया भर|ग्लोबल टॉप 100|ग्लोबल ट्रेंडिंग|पॉडकास्ट|रंगीन बैकग्राउंड पर पारदर्शी मेन्यू और बटन। ऐप्लिकेशन धीमा लगे तो इसे बंद करें।',
+    id: 'Tangga lagu|Koleksi|Lagu yang disukai|100 lagu teratas|Video trending|Diperbarui tiap minggu|Diperbarui tiap hari|Negara Anda|Seluruh dunia|Top 100 global|Trending global|Podcast|Menu dan tombol transparan di latar berwarna. Nonaktifkan jika aplikasi terasa lambat.',
+    it: 'Classifiche|Raccolta|Brani che ti piacciono|Top 100 brani|Video di tendenza|Aggiornamento settimanale|Aggiornamento quotidiano|Il tuo paese|Tutto il mondo|Top 100 mondiale|Tendenze mondiali|Podcast|Menu e pulsanti trasparenti su uno sfondo colorato. Disattiva se l’app sembra lenta.',
+    ja: 'チャート|ライブラリ|高く評価した曲|トップ 100 曲|急上昇動画|毎週更新|毎日更新|お住まいの国|全世界|世界トップ 100|世界の急上昇|ポッドキャスト|カラフルな背景に透明なメニューとボタンを表示します。アプリの動作が遅い場合はオフにしてください。',
+    ko: '차트|보관함|좋아요 표시한 노래|인기곡 100|인기 급상승 동영상|매주 업데이트|매일 업데이트|내 국가|전 세계|글로벌 인기곡 100|글로벌 인기 급상승|팟캐스트|다채로운 배경에 투명한 메뉴와 버튼을 표시합니다. 앱이 느려지면 사용 중지하세요.',
+    nl: "Hitlijsten|Bibliotheek|Gelikete nummers|Top 100 nummers|Trending video's|Wekelijks bijgewerkt|Dagelijks bijgewerkt|Jouw land|Wereldwijd|Wereldwijde top 100|Wereldwijd trending|Podcasts|Doorzichtige menu’s en knoppen op een kleurrijke achtergrond. Zet dit uit als de app traag aanvoelt.",
+    no: 'Topplister|Bibliotek|Likte sanger|Topp 100 sanger|Populære videoer|Oppdateres ukentlig|Oppdateres daglig|Ditt land|Hele verden|Global topp 100|Populært globalt|Podcaster|Gjennomsiktige menyer og knapper på en fargerik bakgrunn. Slå det av hvis appen føles treg.',
+    pl: 'Listy przebojów|Biblioteka|Polubione utwory|Top 100 utworów|Popularne teledyski|Aktualizacja co tydzień|Aktualizacja codziennie|Twój kraj|Cały świat|Światowe Top 100|Popularne na świecie|Podcasty|Przezroczyste menu i przyciski na kolorowym tle. Wyłącz, jeśli aplikacja działa wolno.',
+    pt: 'Paradas|Biblioteca|Músicas curtidas|Top 100 músicas|Vídeos em alta|Atualização semanal|Atualização diária|Seu país|Mundo todo|Top 100 global|Em alta no mundo|Podcasts|Menus e botões transparentes sobre um fundo colorido. Desative se o app ficar lento.',
+    ru: 'Чарты|Библиотека|Понравившиеся треки|Топ-100 треков|Популярные клипы|Обновляется еженедельно|Обновляется ежедневно|Ваша страна|Весь мир|Мировой топ-100|Популярное в мире|Подкасты|Прозрачные меню и кнопки на цветном фоне. Отключите, если приложение работает медленно.',
+    sv: 'Topplistor|Bibliotek|Gillade låtar|Topp 100 låtar|Populära videor|Uppdateras varje vecka|Uppdateras varje dag|Ditt land|Hela världen|Global topp 100|Populärt globalt|Podcaster|Genomskinliga menyer och knappar på en färgglad bakgrund. Stäng av om appen känns långsam.',
+    tr: 'Listeler|Kitaplık|Beğenilen şarkılar|En iyi 100 şarkı|Trend videolar|Haftalık güncellenir|Günlük güncellenir|Ülken|Dünya geneli|Dünya Top 100|Dünyada trend|Podcast’ler|Renkli arka plan üzerinde saydam menüler ve düğmeler. Uygulama yavaşlarsa kapatın.',
+    uk: 'Чарти|Бібліотека|Вподобані треки|Топ-100 треків|Популярні кліпи|Оновлюється щотижня|Оновлюється щодня|Ваша країна|Увесь світ|Світовий топ-100|Популярне у світі|Подкасти|Прозорі меню та кнопки на кольоровому тлі. Вимкніть, якщо застосунок працює повільно.',
+    vi: 'Bảng xếp hạng|Thư viện|Bài hát đã thích|100 bài hát hàng đầu|Video thịnh hành|Cập nhật hằng tuần|Cập nhật hằng ngày|Quốc gia của bạn|Toàn cầu|Top 100 toàn cầu|Thịnh hành toàn cầu|Podcast|Menu và nút trong suốt trên nền nhiều màu. Hãy tắt nếu ứng dụng chạy chậm.',
+    'zh-Hans': '排行榜|媒体库|赞过的歌曲|热门歌曲 100 首|热门视频|每周更新|每日更新|您所在的国家/地区|全球|全球热门 100 首|全球热门视频|播客|在彩色背景上显示透明的菜单和按钮。如果应用变慢，请将其关闭。',
+    'zh-Hant': '排行榜|媒體庫|喜歡的歌曲|熱門歌曲 100 首|發燒影片|每週更新|每日更新|你所在的國家/地區|全球|全球熱門 100 首|全球發燒影片|Podcast|在彩色背景上顯示透明的選單和按鈕。如果應用程式變慢，請將其關閉。'
   };
 
   // Same as language() in ../text.js.
@@ -420,6 +420,72 @@
     if (!playing) delete list.continuations;
   }
 
+  // Asking for a library page while signed out opens the account picker, which would
+  // block the way down the menu to Settings. FEtopics then offers to sign in.
+  var NEEDS_SIGN_IN = /^FEmusic_liked/;
+  var signedOut = false;
+
+  // The Liquid Glass theme, off until it's turned on in YouTube's settings.
+  var GLASS = 'Liquid Glass';
+
+  function glassIsOn() {
+    try {
+      return localStorage.getItem('liquidGlass') === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function setGlass(on) {
+    try {
+      localStorage.setItem('liquidGlass', on ? '1' : '0');
+    } catch (e) { /* lasts until the app closes */ }
+    document.documentElement.classList[on ? 'add' : 'remove']('liquid-glass');
+  }
+
+  function addGlassSetting(reply) {
+    var first = reply.items && reply.items[0] && reply.items[0].settingCategoryCollectionRenderer;
+    if (!first || !first.items) return;
+    var nothing = { commandExecutorCommand: { commands: [] } };
+    var setting = {
+      title: { simpleText: GLASS },
+      summary: { simpleText: TEXT.glass },
+      // One of the ids for which YouTube shows `enabled` rather than its own
+      // stored value. It isn't sent anywhere.
+      itemId: 'SETTING_ITEM_PTC_ADS_CONTROL_PEACOCK',
+      enableServiceEndpoint: nothing,
+      disableServiceEndpoint: nothing
+    };
+    Object.defineProperty(setting, 'enabled', { enumerable: true, get: glassIsOn, set: function () {} });
+    first.items.unshift({ settingBooleanRenderer: setting });
+  }
+
+  // Runs before YouTube handles the press and draws the buttons again.
+  function chooseGlass(isChosen) {
+    var pane = document.querySelector('ytlr-setting-boolean-renderer');
+    if (!pane || pane.textContent.indexOf(GLASS) < 0) return;
+    var buttons = pane.querySelectorAll('ytlr-settings-toggle-button');
+    for (var i = 0; i < buttons.length; i++) {
+      if (!isChosen(buttons[i])) continue;
+      setGlass(i === 0);
+      return i;
+    }
+  }
+  window.addEventListener('keydown', function (event) {
+    if (event.keyCode === 13) chooseGlass(function (button) { return button.classList.contains('zylon-focus'); });
+  }, true);
+  window.addEventListener('click', function (event) {
+    var chosen = chooseGlass(function (button) { return button.contains(event.target); });
+    if (chosen === undefined) return;
+    // YouTube doesn't handle clicks here. Moving the focus to the clicked button
+    // makes it draw them again.
+    setTimeout(function () {
+      if (!document.querySelector('ytlr-settings-toggle-button.zylon-focus')) press(document.body.dir === 'rtl' ? LEFT : RIGHT);
+      press(chosen ? UP : DOWN);
+      press(chosen ? DOWN : UP);
+    }, 0);
+  }, true);
+
   // Requests to YouTube are written with JSON.stringify.
   var stringify = JSON.stringify;
   JSON.stringify = function (body) {
@@ -431,7 +497,8 @@
         if (REPLACED.indexOf(body.browseId) >= 0) {
           change = { browseId: 'FEtopics_music' };
         } else if (ADDED.hasOwnProperty(body.browseId)) {
-          change = { browseId: ADDED[body.browseId].page };
+          var page = ADDED[body.browseId].page;
+          change = { browseId: signedOut && NEEDS_SIGN_IN.test(page) ? 'FEtopics' : page };
         } else if (typeof body.query === 'string' && body.query) {
           searchedPodcasts = PODCAST_WORDS.test(body.query);
           if (!searchedPodcasts && !MUSIC_WORDS.test(body.query)) {
@@ -462,6 +529,9 @@
         value.startupBehaviours = (value.startupBehaviours || []).filter(function (b) { return !b.launchToShorts; });
         setTimeout(function () { openMusicAfterSignIn(value); }, 0);
       } else if (value && value.responseContext) {
+        var login = /"key":"logged_in","value":"([01])"/.exec(stringify(value.responseContext));
+        if (login) signedOut = login[1] === '0';
+        addGlassSetting(value);
         showCharts(value);
         if (/_SHORT|reelWatchEndpoint/.test(text)) removeShorts(value);
         if (/^#\/search/.test(window.location.hash)) tidySearch(value);
@@ -484,15 +554,53 @@
   });
 
   // More room between the menu and the page. Playlist pages have no menu.
+  var RIM = 'inset 0 1px rgba(255, 255, 255, .45), inset 0 0 0 1px rgba(255, 255, 255, .14)';
+  var COLOURS = 'background: radial-gradient(60vw 65vh at 14% 6%, rgba(200, 40, 90, .42), transparent),' +
+    'radial-gradient(55vw 75vh at 92% 15%, rgba(80, 78, 210, .48), transparent),' +
+    'radial-gradient(75vw 60vh at 60% 105%, rgba(0, 120, 170, .4), transparent), #0c0a16';
+  var PANEL = 'background: rgba(40, 32, 60, .92); box-shadow: ' + RIM;
+  var BUTTON = 'background: rgba(255, 255, 255, .13)';
+  var FOCUSED = 'background: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, .24)); box-shadow: ' +
+    RIM + ', 0 .4vw 1.6vw rgba(0, 0, 0, .35)';
+  var BLUR = 'backdrop-filter: blur(24px) saturate(130%)';
+
+  function glass(selector, rules) {
+    return '.liquid-glass ' + selector + ' { ' + rules.replace(/;|$/g, ' !important;') + ' }';
+  }
+
   var style = document.createElement('style');
   style.textContent =
     'ytlr-tv-surface-content-renderer, ytlr-classic-search-page { margin-left: 2.5vw }' +
     'ytlr-tv-surface-content-renderer ytlr-two-column-renderer { margin-left: -2.5vw }' +
     '[dir=rtl] ytlr-tv-surface-content-renderer, [dir=rtl] ytlr-classic-search-page { margin-left: -2.5vw }' +
     '[dir=rtl] ytlr-tv-surface-content-renderer ytlr-two-column-renderer { margin-left: 2.5vw }' +
-    'ytlr-guide-entry-renderer:hover ytlr-button:not(.zylon-focus) { background: rgba(255, 255, 255, .1) !important }';
+    'ytlr-guide-entry-renderer:hover ytlr-button:not(.zylon-focus) { background: rgba(255, 255, 255, .1) !important }'
+    // Liquid Glass. YouTube's class names change, so this goes by element names.
+    // The player page has no background, as the TV shows the video behind it.
+    + glass('body:not(.WEB_PAGE_TYPE_WATCH) #container', COLOURS) + glass('ytlr-surface-page::before', COLOURS) +
+    glass('ytlr-welcome-immersive-value-prop', COLOURS) +
+    glass('ytlr-guide-response > div', 'background: rgba(28, 22, 44, .88); box-shadow: inset -1px 0 rgba(255, 255, 255, .22)') +
+    glass('yt-overlay-toast-renderer', PANEL) +
+    glass('ytlr-animated-overlay > div:nth-child(2)', PANEL) +
+    glass('ytlr-text-box', BUTTON + '; box-shadow: ' + RIM) +
+    glass('ytlr-grid-button-renderer::before', BUTTON) +
+    glass('yt-button-container', BUTTON + '; box-shadow: ' + RIM) +
+    glass('yt-button-container[aria-checked=true]', 'background: rgba(255, 45, 85, .45)') +
+    glass('ytlr-playback-preview > div > div', PANEL) +
+    glass('ytlr-button.zylon-focus', FOCUSED) +
+    // The left menu draws the highlight in its own element, behind the button.
+    glass('ytlr-guide-entry-renderer.zylon-focus > div > div', FOCUSED) +
+    glass('ytlr-guide-entry-renderer ytlr-button.zylon-focus', 'background: none; box-shadow: none') +
+    glass('ytlr-button.zylon-focus *', 'color: #fff') +
+    glass('yt-button-container.zylon-focus', FOCUSED) + glass('yt-button-container.zylon-focus *', 'color: #fff') +
+    // Blur needs webOS 6 or newer; older TVs keep the darker colours above.
+    '@supports (backdrop-filter: blur(1px)) {' +
+    glass('body:not(.WEB_PAGE_TYPE_WATCH) ytlr-guide-response > div', 'background: rgba(255, 255, 255, .07); ' + BLUR) +
+    glass('body:not(.WEB_PAGE_TYPE_WATCH) yt-overlay-toast-renderer', 'background: rgba(36, 28, 58, .62); ' + BLUR) +
+    glass('body:not(.WEB_PAGE_TYPE_WATCH) ytlr-animated-overlay > div:nth-child(2)', 'background: rgba(36, 28, 58, .62); ' + BLUR) + '}';
   function addStyle() {
     document.documentElement.appendChild(style);
+    if (glassIsOn()) setGlass(true);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addStyle);
   else addStyle();
@@ -502,6 +610,8 @@
   // In right-to-left languages the menu is on the right.
   var LEFT = 37;
   var RIGHT = 39;
+  var UP = 38;
+  var DOWN = 40;
   var openedByPointer = false;
   var waitForExit = false;
   var pointerAt;
