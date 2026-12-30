@@ -281,16 +281,23 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body><div id="container"></div>
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body><div id="container" class="zylon-focus">
+      <i style="display:block;width:300px;height:300px;background-image:url(https://i.ytimg.com/1.svg)"></i>
+      <i style="display:block;width:300px;height:300px;background-image:url(https://i.ytimg.com/2.svg)"></i></div>
       <ytlr-setting-boolean-renderer><p></p><ytlr-settings-toggle-button>On</ytlr-settings-toggle-button>
       <ytlr-settings-toggle-button>Off</ytlr-settings-toggle-button></ytlr-setting-boolean-renderer>` }));
+    await page.route(/ytimg/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>' }));
     await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
     await page.goto('https://www.youtube.com/tv');
+    const shows = (n) => page.waitForFunction((i) => {
+      const shown = document.querySelector('#cover-background .shown');
+      return shown && shown.style.backgroundImage.indexOf(`/${i}.svg`) > 0;
+    }, n, { timeout: 5000 });
     const state = () => page.evaluate(() => {
       const reply = { responseContext: {}, items: [{ settingCategoryCollectionRenderer: { items: [{ other: 1 }] } }] };
       const items = JSON.parse(JSON.stringify(reply)).items[0].settingCategoryCollectionRenderer.items;
       return [items.length, items[0].settingBooleanRenderer.title.simpleText, items[0].settingBooleanRenderer.enabled,
-        /gradient/.test(getComputedStyle(document.getElementById('container')).backgroundImage)];
+        !!document.getElementById('cover-background') && getComputedStyle(document.getElementById('cover-background')).display === 'block'];
     });
     const press = (at, title) => page.evaluate(([i, t]) => {
       document.querySelector('p').textContent = t;
@@ -305,8 +312,12 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
     await press(0, 'Autoplay');
     assert.deepEqual(await state(), off, 'other switches do not change it');
     await press(0, 'Liquid Glass');
+    await shows(1);
     assert.deepEqual(await state(), on);
+    await page.evaluate(() => { document.querySelectorAll('i')[1].className = 'zylon-focus'; document.querySelectorAll('i')[1].innerHTML = '<b style="display:block;width:200px;height:200px;background-image:url(https://i.ytimg.com/2.svg)"></b>'; });
+    await shows(2);
     await page.reload();
+    await shows(1);
     assert.deepEqual(await state(), on, 'remembered');
     await page.evaluate(() => { document.body.className = 'WEB_PAGE_TYPE_WATCH'; });
     assert.equal((await state())[3], false, 'nothing covers the video');

@@ -441,6 +441,55 @@
       localStorage.setItem('liquidGlass', on ? '1' : '0');
     } catch (e) { /* lasts until the app closes */ }
     document.documentElement.classList[on ? 'add' : 'remove']('liquid-glass');
+    clearInterval(coverTimer);
+    if (on) coverTimer = setInterval(followCover, 500);
+  }
+
+  // The background is the cover you're on, blurred. Without one, such as in the
+  // menu, it's the first cover on the page.
+  var coverTimer;
+  var cover = null;
+
+  function currentCover() {
+    var focused = document.querySelectorAll('.zylon-focus');
+    for (var i = focused.length - 1; i >= 0; i--) {
+      var pictures = focused[i].querySelectorAll('[style*="ytimg.com"], [style*="googleusercontent.com"]');
+      for (var j = 0; j < pictures.length; j++) {
+        var url = /url\(["']?(https:[^"')]+)/.exec(pictures[j].style.backgroundImage);
+        // Profile pictures are small.
+        if (url && pictures[j].offsetWidth > window.innerWidth / 20) return url[1];
+      }
+    }
+    return null;
+  }
+
+  function followCover() {
+    if (/\bWEB_PAGE_TYPE_WATCH\b/.test(document.body.className)) return;
+    var url = currentCover();
+    if (!url || url === cover) return;
+    cover = url;
+    var picture = new Image();
+    picture.onload = function () {
+      if (url === cover) showCover('url("' + url + '")');
+    };
+    picture.src = url;
+  }
+
+  function showCover(image) {
+    var background = document.getElementById('cover-background');
+    if (!background) {
+      background = document.createElement('div');
+      background.id = 'cover-background';
+      background.appendChild(document.createElement('div'));
+      background.appendChild(document.createElement('div'));
+      document.body.appendChild(background);
+    }
+    var old = background.querySelector('.shown');
+    var next = old === background.firstChild ? background.lastChild : background.firstChild;
+    next.style.backgroundImage = image;
+    next.className = 'shown';
+    if (old) old.className = '';
+    if (document.documentElement.style.setProperty) document.documentElement.style.setProperty('--cover', image);
   }
 
   function addGlassSetting(reply) {
@@ -555,13 +604,13 @@
 
   // More room between the menu and the page. Playlist pages have no menu.
   var RIM = 'inset 0 1px rgba(255, 255, 255, .45), inset 0 0 0 1px rgba(255, 255, 255, .14)';
-  var COLOURS = 'background: radial-gradient(60vw 65vh at 14% 6%, rgba(200, 40, 90, .42), transparent),' +
-    'radial-gradient(55vw 75vh at 92% 15%, rgba(80, 78, 210, .48), transparent),' +
-    'radial-gradient(75vw 60vh at 60% 105%, rgba(0, 120, 170, .4), transparent), #0c0a16';
-  var PANEL = 'background: rgba(40, 32, 60, .92); box-shadow: ' + RIM;
+  var PAGE = 'ytlr-tv-browse-renderer > ytlr-tv-surface-content-renderer';
+  var DIM = 'linear-gradient(rgba(10, 10, 14, .55), rgba(10, 10, 14, .7))';
+  var PANEL = 'background: rgba(38, 38, 46, .92); box-shadow: ' + RIM;
   var BUTTON = 'background: rgba(255, 255, 255, .13)';
   var FOCUSED = 'background: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, .24)); box-shadow: ' +
     RIM + ', 0 .4vw 1.6vw rgba(0, 0, 0, .35)';
+  var GROUPS = ['ytlr-player-actions-container > div:last-child > div', 'ytlr-segmented-buttons-view-model'];
   var BLUR = 'backdrop-filter: blur(24px) saturate(130%)';
 
   function glass(selector, rules) {
@@ -570,16 +619,31 @@
 
   var style = document.createElement('style');
   style.textContent =
-    'ytlr-tv-surface-content-renderer, ytlr-classic-search-page { margin-left: 2.5vw }' +
-    'ytlr-tv-surface-content-renderer ytlr-two-column-renderer { margin-left: -2.5vw }' +
-    '[dir=rtl] ytlr-tv-surface-content-renderer, [dir=rtl] ytlr-classic-search-page { margin-left: -2.5vw }' +
-    '[dir=rtl] ytlr-tv-surface-content-renderer ytlr-two-column-renderer { margin-left: 2.5vw }' +
+    PAGE + ', ytlr-classic-search-page { margin-left: 2.5vw }' +
+    PAGE + ' ytlr-two-column-renderer { margin-left: -2.5vw }' +
+    // YouTube Music's library and Settings.
+    'ytlr-tv-secondary-nav-renderer { position: relative; left: 2.5vw }' +
+    '[dir=rtl] ' + PAGE + ', [dir=rtl] ytlr-classic-search-page { margin-left: -2.5vw }' +
+    '[dir=rtl] ' + PAGE + ' ytlr-two-column-renderer { margin-left: 2.5vw }' +
+    '[dir=rtl] ytlr-tv-secondary-nav-renderer { left: -2.5vw }' +
     'ytlr-guide-entry-renderer:hover ytlr-button:not(.zylon-focus) { background: rgba(255, 255, 255, .1) !important }'
     // Liquid Glass. YouTube's class names change, so this goes by element names.
     // The player page has no background, as the TV shows the video behind it.
-    + glass('body:not(.WEB_PAGE_TYPE_WATCH) #container', COLOURS) + glass('ytlr-surface-page::before', COLOURS) +
-    glass('ytlr-welcome-immersive-value-prop', COLOURS) +
-    glass('ytlr-guide-response > div', 'background: rgba(28, 22, 44, .88); box-shadow: inset -1px 0 rgba(255, 255, 255, .22)') +
+    + '#cover-background { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: -1;' +
+    'overflow: hidden; background: #0f0f0f }' +
+    '.liquid-glass body:not(.WEB_PAGE_TYPE_WATCH) #cover-background { display: block }' +
+    '#cover-background::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: ' + DIM + ' }' +
+    // Small and scaled up, which is much less work to blur.
+    '#cover-background div { position: absolute; top: 45%; left: 45%; width: 10%; height: 10%; transform: scale(13);' +
+    'background: center / cover; filter: blur(1vw) saturate(150%); opacity: 0; transition: opacity 1.2s }' +
+    '#cover-background .shown { opacity: 1 }' +
+    glass('body:not(.WEB_PAGE_TYPE_WATCH) #container', 'background: none') +
+    // These pages have the player behind them, so they need their own.
+    glass('ytlr-surface-page::before', 'background: ' + DIM + ', var(--cover, none) center / cover #0f0f0f;' +
+      'filter: blur(5vw) saturate(150%); transform: scale(1.3)') +
+    glass('ytlr-welcome-immersive-value-prop', 'background: none') +
+    glass('ytlr-tv-secondary-nav-renderer > div > div', 'background: none') +
+    glass('ytlr-guide-response > div', 'background: rgba(26, 26, 32, .88); box-shadow: inset -1px 0 rgba(255, 255, 255, .22)') +
     glass('yt-overlay-toast-renderer', PANEL) +
     glass('ytlr-animated-overlay > div:nth-child(2)', PANEL) +
     glass('ytlr-text-box', BUTTON + '; box-shadow: ' + RIM) +
@@ -587,6 +651,10 @@
     glass('yt-button-container', BUTTON + '; box-shadow: ' + RIM) +
     glass('yt-button-container[aria-checked=true]', 'background: rgba(255, 45, 85, .45)') +
     glass('ytlr-playback-preview > div > div', PANEL) +
+    // Groups of buttons on one pill: the pill is the glass, not each button.
+    glass(GROUPS[0], BUTTON + '; box-shadow: ' + RIM) + glass(GROUPS[1], BUTTON + '; box-shadow: ' + RIM) +
+    glass(GROUPS[0] + ' yt-button-container:not(.zylon-focus)', 'background: none; box-shadow: none') +
+    glass(GROUPS[1] + ' yt-button-container:not(.zylon-focus)', 'background: none; box-shadow: none') +
     glass('ytlr-button.zylon-focus', FOCUSED) +
     // The left menu draws the highlight in its own element, behind the button.
     glass('ytlr-guide-entry-renderer.zylon-focus > div > div', FOCUSED) +
@@ -595,9 +663,9 @@
     glass('yt-button-container.zylon-focus', FOCUSED) + glass('yt-button-container.zylon-focus *', 'color: #fff') +
     // Blur needs webOS 6 or newer; older TVs keep the darker colours above.
     '@supports (backdrop-filter: blur(1px)) {' +
-    glass('body:not(.WEB_PAGE_TYPE_WATCH) ytlr-guide-response > div', 'background: rgba(255, 255, 255, .07); ' + BLUR) +
-    glass('body:not(.WEB_PAGE_TYPE_WATCH) yt-overlay-toast-renderer', 'background: rgba(36, 28, 58, .62); ' + BLUR) +
-    glass('body:not(.WEB_PAGE_TYPE_WATCH) ytlr-animated-overlay > div:nth-child(2)', 'background: rgba(36, 28, 58, .62); ' + BLUR) + '}';
+    glass('body:not(.WEB_PAGE_TYPE_WATCH) ytlr-guide-response > div', 'background: rgba(40, 40, 50, .4); ' + BLUR) +
+    glass('body:not(.WEB_PAGE_TYPE_WATCH) yt-overlay-toast-renderer', 'background: rgba(30, 30, 38, .6); ' + BLUR) +
+    glass('body:not(.WEB_PAGE_TYPE_WATCH) ytlr-animated-overlay > div:nth-child(2)', 'background: rgba(30, 30, 38, .6); ' + BLUR) + '}';
   function addStyle() {
     document.documentElement.appendChild(style);
     if (glassIsOn()) setGlass(true);

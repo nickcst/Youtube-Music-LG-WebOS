@@ -21,7 +21,8 @@ This project is not affiliated with or endorsed by Google or LG.
 - Shorts are removed everywhere, and so are the suggestions under a playing
   video. Songs from the playlist you're playing stay.
 - The left menu also opens when you point at it.
-- Settings has a Liquid Glass theme, which is off until you turn it on.
+- Settings has a Liquid Glass theme, which is off until you turn it on. Its
+  background comes from the cover you're on.
 - The names it adds are in the TV's language, or English if there's no translation.
   To fix or add one, edit `app/webOSUserScripts/userScript.js` and `app/text.js`.
 - Red opens Music and Yellow opens Library.
@@ -47,7 +48,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.12.0_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.13.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -57,7 +58,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.12.0_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.12.0_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.13.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 
