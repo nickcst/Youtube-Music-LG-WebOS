@@ -272,7 +272,7 @@ test('names follow the TV language, with English as the fallback', async () => {
       lines.forEach((l) => assert.equal(l.split('|').length, parts, l));
       return lines.map((l) => l.trim().split(':')[0]);
     };
-    assert.deepEqual(count('webOSUserScripts/userScript.js', 28), count('text.js', 3));
+    assert.deepEqual(count('webOSUserScripts/userScript.js', 30), count('text.js', 3));
   } finally {
     await browser.close();
   }
@@ -309,12 +309,12 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
       event.keyCode = 13;
       document.body.dispatchEvent(event);
     }, at);
-    const off = [4, 'Liquid Glass: Off', 0, false];
-    const on = [4, 'Liquid Glass: Everywhere', 2, true];
+    const off = [5, 'Liquid Glass: Off', 0, false];
+    const on = [5, 'Liquid Glass: Everywhere', 2, true];
     assert.deepEqual(await state(), off);
     await press(1);
     const glass = () => page.evaluate(() => document.documentElement.classList.contains('liquid-glass'));
-    assert.deepEqual(await state(), [4, 'Liquid Glass: Player only', 1, false]);
+    assert.deepEqual(await state(), [5, 'Liquid Glass: Player only', 1, false]);
     assert.equal(await glass(), false, 'not outside the player');
     await page.evaluate(() => { document.body.className = 'WEB_PAGE_TYPE_WATCH'; });
     assert.equal(await glass(), true, 'in the player');
@@ -935,6 +935,108 @@ test('animations are asked for, except on older TVs or when turned off', async (
     assert.equal(await opened(68), plain);
     assert.equal(await opened(68, '1'), animated);
     assert.equal(await opened(132, '0'), plain);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('choosing On or Off changes only the setting whose list is open', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body>Seamless switching Smooth animations LG keyboard
+      <div><h1>LG keyboard</h1><div><ytlr-compact-link-renderer class="zylon-focus">Off</ytlr-compact-link-renderer>
+      <ytlr-compact-link-renderer>On</ytlr-compact-link-renderer></div></div>` }));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv');
+    await page.keyboard.press('Enter');
+    assert.deepEqual(await page.evaluate(() => ['lgKeyboard', 'seamless', 'animations'].map((k) => localStorage.getItem(k))), ['0', null, null]);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("search uses LG's keyboard, unless it's turned off", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body><ytlr-classic-search-page style="display:block">
+      <ytlr-search-text-box><ytlr-text-box style="display:block;width:600px;height:60px"><span>Search</span></ytlr-text-box></ytlr-search-text-box>
+      <ytlr-search-suggestions><yt-button-container tabindex="-1" style="display:block;height:20px">abba</yt-button-container></ytlr-search-suggestions>
+      <ytlr-search-keyboard class="zylon-focus" tabindex="-1" style="display:block;height:20px">A</ytlr-search-keyboard></ytlr-classic-search-page>
+      <script>
+        // YouTube's side: it sees a copy of each key, and Backspace without text leaves the page.
+        const props = { searchQuery: { userInput: '' } };
+        document.querySelector('ytlr-search-text-box').__instance = { props };
+        const [keys, list] = ['ytlr-search-keyboard', 'ytlr-search-suggestions'].map((n) => document.querySelector(n));
+        const focus = (to) => { [keys, list].forEach((e) => e.classList.toggle('zylon-focus', e === to)); to.focus(); };
+        window.focusKeys = () => focus(keys);
+        window.seen = [];
+        window.addEventListener('keydown', (e) => {
+          if (e.copy) return;
+          e.stopImmediatePropagation();
+          const copy = new Event('keydown', { bubbles: true });
+          copy.keyCode = e.keyCode;
+          copy.copy = true;
+          e.target.dispatchEvent(copy);
+        }, true);
+        document.addEventListener('keydown', (e) => {
+          window.seen.push(e.keyCode);
+          if (e.keyCode === 65) props.searchQuery.userInput += e.shiftKey ? e.key : (e.key || 'a').toLowerCase();
+          if (e.keyCode === 8) {
+            if (!props.searchQuery.userInput) window.left = true;
+            props.searchQuery.userInput = props.searchQuery.userInput.slice(0, -1);
+          }
+          if (e.keyCode === 37) focus(list);
+          if (e.keyCode === 39) focus(keys);
+        });
+        focus(keys);
+      </script>` }));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv#/search?');
+    const isTyping = () => page.evaluate(() => document.activeElement.id === 'lg-field');
+    const text = () => page.evaluate(() => document.querySelector('ytlr-search-text-box').__instance.props.searchQuery.userInput);
+    await page.waitForFunction(() => document.activeElement.id === 'lg-field');
+    await page.keyboard.type('Bl\u00e5b');
+    assert.equal(await text(), 'Bl\u00e5b', 'YouTube gets the text as it is');
+    for (let i = 0; i < 6; i++) await page.keyboard.press('Backspace');
+    assert.deepEqual([await text(), await page.evaluate(() => window.left)], ['', undefined], 'deleting never leaves the page');
+    await page.keyboard.type('Abba');
+    await page.evaluate(() => window.focusKeys());
+    assert.equal(await isTyping(), true, "YouTube can't take the focus");
+
+    await page.keyboard.press('Escape');
+    assert.equal(await isTyping(), false);
+    assert.equal(await page.evaluate(() => window.seen.includes(27)), false, 'Back only closes the keyboard');
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('lg-box')), true, 'the search box is selected');
+    await page.waitForTimeout(450);
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.evaluate(() => !!document.querySelector('ytlr-search-suggestions.zylon-focus')), true);
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    assert.equal(await isTyping(), true, 'OK on the search box');
+
+    // The TV's keyboard is closed with its own button.
+    const shows = (visibility) => page.evaluate((v) => document.dispatchEvent(new CustomEvent('keyboardStateChange', { detail: { visibility: v } })), visibility);
+    await shows(true);
+    await shows(false);
+    assert.equal(await isTyping(), false);
+    await page.waitForTimeout(450);
+    await page.click('ytlr-text-box');
+    assert.equal(await isTyping(), true, 'a click on the search box');
+    await page.keyboard.type(' & co');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => location.hash), '#/search?q=Abba%20%26%20co');
+    assert.equal(await isTyping(), false);
+
+    await page.evaluate(() => localStorage.setItem('lgKeyboard', '0'));
+    await page.goto('about:blank');
+    await page.goto('https://www.youtube.com/tv#/search?');
+    await page.waitForTimeout(600);
+    assert.equal(await isTyping(), false);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('ytlr-search-keyboard')).opacity), '1');
+    await page.keyboard.press('Enter');
+    assert.equal(await isTyping(), false, "YouTube's keyboard is left alone");
   } finally {
     await browser.close();
   }

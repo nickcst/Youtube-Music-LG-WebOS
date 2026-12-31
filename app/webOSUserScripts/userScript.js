@@ -8,33 +8,34 @@
   var NAMES = ['charts', 'library', 'liked', 'top', 'trending', 'weekly', 'daily',
     'country', 'world', 'globalTop', 'globalTrending', 'podcasts', 'glass',
     'home', 'playlists', 'songs', 'artists', 'albums', 'glassOff', 'glassPlayer', 'glassAll', 'shuffle', 'repeat',
-    'seamless', 'seamlessAbout', 'on', 'animations', 'animationsAbout'];
+    'seamless', 'seamlessAbout', 'on', 'animations', 'animationsAbout',
+    'keyboard', 'keyboardAbout'];
   var TRANSLATIONS = {
-    en: 'Charts|Library|Liked songs|Top 100 songs|Trending videos|Updated weekly|Updated daily|Your country|Worldwide|Global Top 100|Global trending|Podcasts|See-through menus and buttons on a colourful background. Turn it off if the app feels slow.|Home|Playlists|Songs|Artists|Albums|Off|Player only|Everywhere|Shuffle|Repeat|Seamless switching|The music keeps playing when you turn video on or off. Songs then always stream their music video, also without video, which uses more data.|On|Smooth animations|Pages and lists glide, and going back is quicker. It applies the next time the app opens. Turn it off if the app feels slow.',
-    ar: 'القوائم الموسيقية|المكتبة|أغانٍ أعجبتني|أفضل 100 أغنية|الفيديوهات الرائجة|يتم التحديث أسبوعيًا|يتم التحديث يوميًا|بلدك|حول العالم|أفضل 100 عالميًا|الرائج عالميًا|البودكاست|قوائم وأزرار شفافة على خلفية ملوّنة. أوقف الميزة إذا أصبح التطبيق بطيئًا.|الصفحة الرئيسية|قوائم التشغيل|الأغاني|الفنانون|الألبومات|إيقاف|المشغّل فقط|في كل مكان|ترتيب عشوائي|تكرار|تبديل بلا انقطاع|تستمر الموسيقى عند تشغيل الفيديو أو إيقافه. يتم دائمًا بث الفيديو الموسيقي للأغاني، حتى بدون عرضه، مما يستهلك بيانات أكثر.|تشغيل|حركات سلسة|تنزلق الصفحات والقوائم بسلاسة، والرجوع أسرع. يسري ذلك عند فتح التطبيق في المرة القادمة. أوقِفها إذا بدا التطبيق بطيئًا.',
-    cs: 'Hitparády|Knihovna|Oblíbené skladby|Top 100 skladeb|Populární videa|Aktualizace každý týden|Aktualizace každý den|Vaše země|Celý svět|Světová Top 100|Populární ve světě|Podcasty|Průhledné nabídky a tlačítka na barevném pozadí. Pokud je aplikace pomalá, vypněte to.|Domů|Playlisty|Skladby|Interpreti|Alba|Vypnuto|Jen v přehrávači|Všude|Náhodně|Opakovat|Plynulé přepínání|Hudba hraje dál, když zapnete nebo vypnete video. Skladby pak vždy streamují svůj videoklip, i bez obrazu, což spotřebuje více dat.|Zapnuto|Plynulé animace|Stránky a seznamy se posouvají plynule a návrat zpět je rychlejší. Projeví se při příštím otevření aplikace. Pokud je aplikace pomalá, vypněte je.',
-    da: 'Hitlister|Bibliotek|Likede sange|Top 100-sange|Populære videoer|Opdateres ugentligt|Opdateres dagligt|Dit land|Hele verden|Global top 100|Populært globalt|Podcasts|Gennemsigtige menuer og knapper på en farverig baggrund. Slå det fra, hvis appen føles langsom.|Startside|Playlister|Sange|Kunstnere|Album|Fra|Kun i afspilleren|Overalt|Bland|Gentag|Problemfrit skift|Musikken spiller videre, når du slår video til eller fra. Sange streamer så altid deres musikvideo, også uden video, hvilket bruger mere data.|Til|Jævne animationer|Sider og lister glider, og det går hurtigere at gå tilbage. Det gælder, næste gang appen åbnes. Slå det fra, hvis appen føles langsom.',
-    de: 'Charts|Mediathek|Lieblingssongs|Top 100 Songs|Angesagte Videos|Wöchentlich aktualisiert|Täglich aktualisiert|Dein Land|Weltweit|Globale Top 100|Weltweit angesagt|Podcasts|Durchsichtige Menüs und Tasten auf farbigem Hintergrund. Schalte es aus, wenn die App langsam wirkt.|Startseite|Playlists|Songs|Künstler|Alben|Aus|Nur im Player|Überall|Zufallsmix|Wiederholen|Nahtloser Wechsel|Die Musik läuft weiter, wenn du das Video ein- oder ausschaltest. Songs streamen dann immer ihr Musikvideo, auch ohne Bild, was mehr Daten verbraucht.|An|Flüssige Animationen|Seiten und Listen gleiten, und Zurück geht schneller. Gilt ab dem nächsten Öffnen der App. Schalte es aus, wenn die App langsam wirkt.',
-    es: 'Listas de éxitos|Biblioteca|Canciones que te gustan|Top 100 canciones|Vídeos en tendencia|Actualización semanal|Actualización diaria|Tu país|Todo el mundo|Top 100 mundial|Tendencias mundiales|Pódcasts|Menús y botones transparentes sobre un fondo de colores. Desactívalo si la aplicación va lenta.|Inicio|Listas de reproducción|Canciones|Artistas|Álbumes|Desactivado|Solo en el reproductor|En toda la aplicación|Aleatorio|Repetir|Cambio sin cortes|La música sigue sonando al activar o desactivar el vídeo. Las canciones siempre transmiten su videoclip, también sin vídeo, lo que consume más datos.|Activado|Animaciones fluidas|Las páginas y listas se deslizan y volver atrás es más rápido. Se aplica la próxima vez que se abra la aplicación. Desactívalo si la aplicación va lenta.',
-    fi: 'Listat|Kirjasto|Tykätyt kappaleet|Top 100 -kappaleet|Suositut videot|Päivittyy viikoittain|Päivittyy päivittäin|Oma maasi|Koko maailma|Maailman Top 100|Suosittua maailmalla|Podcastit|Läpikuultavat valikot ja painikkeet värikkäällä taustalla. Poista käytöstä, jos sovellus tuntuu hitaalta.|Etusivu|Soittolistat|Kappaleet|Artistit|Albumit|Pois|Vain soittimessa|Kaikkialla|Satunnaistoisto|Toista uudelleen|Saumaton vaihto|Musiikki jatkuu, kun laitat videon päälle tai pois. Kappaleet suoratoistavat silloin aina musiikkivideonsa, myös ilman kuvaa, mikä kuluttaa enemmän dataa.|Päällä|Sulavat animaatiot|Sivut ja luettelot liukuvat, ja paluu on nopeampaa. Tulee voimaan, kun sovellus avataan seuraavan kerran. Poista käytöstä, jos sovellus tuntuu hitaalta.',
-    fr: 'Classements|Bibliothèque|Titres aimés|Top 100 des titres|Vidéos tendance|Mis à jour chaque semaine|Mis à jour chaque jour|Votre pays|Monde entier|Top 100 mondial|Tendances mondiales|Podcasts|Menus et boutons transparents sur un fond coloré. Désactivez cette option si l’application semble lente.|Accueil|Playlists|Titres|Artistes|Albums|Désactivé|Lecteur uniquement|Partout|Lecture aléatoire|Répéter|Changement sans coupure|La musique continue quand vous activez ou désactivez la vidéo. Les titres diffusent alors toujours leur clip, même sans image, ce qui consomme plus de données.|Activé|Animations fluides|Les pages et les listes glissent et le retour est plus rapide. S’applique à la prochaine ouverture de l’application. Désactivez-les si l’application semble lente.',
-    he: 'מצעדים|הספרייה|שירים שאהבת|100 השירים המובילים|סרטונים פופולריים|מתעדכן מדי שבוע|מתעדכן מדי יום|המדינה שלך|כל העולם|100 המובילים בעולם|פופולרי בעולם|פודקאסטים|תפריטים ולחצנים שקופים על רקע צבעוני. כדאי לכבות אם האפליקציה איטית.|דף הבית|פלייליסטים|שירים|אומנים|אלבומים|כבוי|רק בנגן|בכל מקום|השמעה אקראית|חזרה|מעבר חלק|המוזיקה ממשיכה להתנגן כשמפעילים או מכבים את הווידאו. השירים תמיד מזרימים את הקליפ שלהם, גם בלי תמונה, וזה צורך יותר נתונים.|פועל|הנפשות חלקות|הדפים והרשימות גולשים, והחזרה אחורה מהירה יותר. חל בפתיחה הבאה של האפליקציה. כדאי לכבות אם האפליקציה איטית.',
-    hi: 'चार्ट|लाइब्रेरी|पसंद किए गए गाने|टॉप 100 गाने|ट्रेंडिंग वीडियो|हर हफ़्ते अपडेट|हर दिन अपडेट|आपका देश|दुनिया भर|ग्लोबल टॉप 100|ग्लोबल ट्रेंडिंग|पॉडकास्ट|रंगीन बैकग्राउंड पर पारदर्शी मेन्यू और बटन। ऐप्लिकेशन धीमा लगे तो इसे बंद करें।|होम|प्लेलिस्ट|गाने|कलाकार|एल्बम|बंद|सिर्फ़ प्लेयर में|हर जगह|शफ़ल|दोहराएं|बिना रुके स्विच करना|वीडियो चालू या बंद करने पर संगीत चलता रहता है. गाने हमेशा अपना म्यूज़िक वीडियो स्ट्रीम करते हैं, वीडियो बंद होने पर भी, जिससे ज़्यादा डेटा खर्च होता है.|चालू|स्मूद ऐनिमेशन|पेज और सूचियां आसानी से खिसकती हैं और वापस जाना तेज़ होता है। यह ऐप्लिकेशन अगली बार खुलने पर लागू होगा। ऐप्लिकेशन धीमा लगे, तो इसे बंद करें।',
-    id: 'Tangga lagu|Koleksi|Lagu yang disukai|100 lagu teratas|Video trending|Diperbarui tiap minggu|Diperbarui tiap hari|Negara Anda|Seluruh dunia|Top 100 global|Trending global|Podcast|Menu dan tombol transparan di latar berwarna. Nonaktifkan jika aplikasi terasa lambat.|Beranda|Playlist|Lagu|Artis|Album|Nonaktif|Hanya di pemutar|Di semua tempat|Acak|Ulangi|Peralihan tanpa jeda|Musik tetap diputar saat video diaktifkan atau dinonaktifkan. Lagu selalu men-streaming video musiknya, juga tanpa gambar, sehingga memakai lebih banyak data.|Aktif|Animasi halus|Halaman dan daftar bergeser mulus, dan kembali lebih cepat. Berlaku saat aplikasi dibuka lagi. Nonaktifkan jika aplikasi terasa lambat.',
-    it: 'Classifiche|Raccolta|Brani che ti piacciono|Top 100 brani|Video di tendenza|Aggiornamento settimanale|Aggiornamento quotidiano|Il tuo paese|Tutto il mondo|Top 100 mondiale|Tendenze mondiali|Podcast|Menu e pulsanti trasparenti su uno sfondo colorato. Disattiva se l’app sembra lenta.|Home|Playlist|Brani|Artisti|Album|Off|Solo nel player|Ovunque|Riproduzione casuale|Ripeti|Passaggio senza interruzioni|La musica continua quando attivi o disattivi il video. I brani riproducono sempre in streaming il loro video musicale, anche senza immagini, consumando più dati.|On|Animazioni fluide|Pagine ed elenchi scorrono e tornare indietro è più rapido. Si applica alla prossima apertura dell’app. Disattivale se l’app sembra lenta.',
-    ja: 'チャート|ライブラリ|高く評価した曲|トップ 100 曲|急上昇動画|毎週更新|毎日更新|お住まいの国|全世界|世界トップ 100|世界の急上昇|ポッドキャスト|カラフルな背景に透明なメニューとボタンを表示します。アプリの動作が遅い場合はオフにしてください。|ホーム|再生リスト|曲|アーティスト|アルバム|オフ|プレーヤーのみ|すべての画面|シャッフル|リピート|シームレス切り替え|動画のオンとオフを切り替えても音楽が止まりません。動画なしのときも常にミュージック ビデオをストリーミングするため、データ使用量が増えます。|オン|なめらかなアニメーション|ページやリストがなめらかに動き、前の画面にも速く戻れます。次にアプリを開いたときに反映されます。動作が遅い場合はオフにしてください。',
-    ko: '차트|보관함|좋아요 표시한 노래|인기곡 100|인기 급상승 동영상|매주 업데이트|매일 업데이트|내 국가|전 세계|글로벌 인기곡 100|글로벌 인기 급상승|팟캐스트|다채로운 배경에 투명한 메뉴와 버튼을 표시합니다. 앱이 느려지면 사용 중지하세요.|홈|재생목록|노래|아티스트|앨범|사용 안함|플레이어만|모든 화면|셔플|반복|끊김 없는 전환|동영상을 켜거나 꺼도 음악이 계속 재생됩니다. 동영상이 꺼져 있어도 항상 뮤직비디오를 스트리밍하므로 데이터를 더 많이 사용합니다.|사용|부드러운 애니메이션|페이지와 목록이 부드럽게 움직이고 뒤로 가기가 빨라집니다. 다음에 앱을 열 때 적용됩니다. 앱이 느리면 끄세요.',
-    nl: "Hitlijsten|Bibliotheek|Gelikete nummers|Top 100 nummers|Trending video's|Wekelijks bijgewerkt|Dagelijks bijgewerkt|Jouw land|Wereldwijd|Wereldwijde top 100|Wereldwijd trending|Podcasts|Doorzichtige menu’s en knoppen op een kleurrijke achtergrond. Zet dit uit als de app traag aanvoelt.|Startpagina|Afspeellijsten|Nummers|Artiesten|Albums|Uit|Alleen in de speler|Overal|Shuffle|Herhalen|Naadloos wisselen|De muziek speelt door als je video aan- of uitzet. Nummers streamen dan altijd hun videoclip, ook zonder beeld, wat meer data verbruikt.|Aan|Vloeiende animaties|Pagina’s en lijsten glijden en teruggaan gaat sneller. Geldt vanaf de volgende keer dat de app opent. Zet dit uit als de app traag aanvoelt.",
-    no: 'Topplister|Bibliotek|Likte sanger|Topp 100 sanger|Populære videoer|Oppdateres ukentlig|Oppdateres daglig|Ditt land|Hele verden|Global topp 100|Populært globalt|Podcaster|Gjennomsiktige menyer og knapper på en fargerik bakgrunn. Slå det av hvis appen føles treg.|Startside|Spillelister|Sanger|Artister|Album|Av|Bare i spilleren|Overalt|Tilfeldig rekkefølge|Gjenta|Sømløst bytte|Musikken fortsetter når du slår video av eller på. Sanger strømmer da alltid musikkvideoen, også uten video, og det bruker mer data.|På|Myke animasjoner|Sider og lister glir, og det går raskere å gå tilbake. Gjelder neste gang appen åpnes. Slå det av hvis appen føles treg.',
-    pl: 'Listy przebojów|Biblioteka|Polubione utwory|Top 100 utworów|Popularne teledyski|Aktualizacja co tydzień|Aktualizacja codziennie|Twój kraj|Cały świat|Światowe Top 100|Popularne na świecie|Podcasty|Przezroczyste menu i przyciski na kolorowym tle. Wyłącz, jeśli aplikacja działa wolno.|Główna|Playlisty|Utwory|Wykonawcy|Albumy|Wyłączone|Tylko w odtwarzaczu|Wszędzie|Losowo|Powtarzaj|Płynne przełączanie|Muzyka gra dalej, gdy włączasz lub wyłączasz wideo. Utwory zawsze strumieniują teledysk, także bez obrazu, co zużywa więcej danych.|Włączone|Płynne animacje|Strony i listy przesuwają się płynnie, a powrót jest szybszy. Zadziała przy następnym otwarciu aplikacji. Wyłącz, jeśli aplikacja działa wolno.',
-    pt: 'Paradas|Biblioteca|Músicas curtidas|Top 100 músicas|Vídeos em alta|Atualização semanal|Atualização diária|Seu país|Mundo todo|Top 100 global|Em alta no mundo|Podcasts|Menus e botões transparentes sobre um fundo colorido. Desative se o app ficar lento.|Início|Playlists|Músicas|Artistas|Álbuns|Desativado|Só no player|Em todo o app|Ordem aleatória|Repetir|Troca sem interrupção|A música continua quando você ativa ou desativa o vídeo. As músicas sempre transmitem o clipe, mesmo sem imagem, o que consome mais dados.|Ativado|Animações suaves|Páginas e listas deslizam, e voltar é mais rápido. Vale na próxima vez que o app for aberto. Desative se o app ficar lento.',
-    ru: 'Чарты|Библиотека|Понравившиеся треки|Топ-100 треков|Популярные клипы|Обновляется еженедельно|Обновляется ежедневно|Ваша страна|Весь мир|Мировой топ-100|Популярное в мире|Подкасты|Прозрачные меню и кнопки на цветном фоне. Отключите, если приложение работает медленно.|Главная|Плейлисты|Композиции|Исполнители|Альбомы|Выключено|Только в плеере|Везде|Перемешать|Повтор|Плавное переключение|Музыка не прерывается, когда вы включаете или выключаете видео. Для треков всегда загружается клип, даже без изображения, поэтому расходуется больше трафика.|Включено|Плавная анимация|Страницы и списки двигаются плавно, а возврат назад быстрее. Действует со следующего запуска приложения. Отключите, если приложение работает медленно.',
-    sv: 'Topplistor|Bibliotek|Gillade låtar|Topp 100 låtar|Populära videor|Uppdateras varje vecka|Uppdateras varje dag|Ditt land|Hela världen|Global topp 100|Populärt globalt|Podcaster|Genomskinliga menyer och knappar på en färgglad bakgrund. Stäng av om appen känns långsam.|Startsida|Spellistor|Låtar|Artister|Album|Av|Bara i spelaren|Överallt|Blanda|Upprepa|Sömlöst byte|Musiken fortsätter när du slår på eller av video. Låtar strömmar då alltid sin musikvideo, även utan bild, vilket använder mer data.|På|Mjuka animationer|Sidor och listor glider och det går snabbare att gå tillbaka. Gäller nästa gång appen öppnas. Stäng av om appen känns långsam.',
-    tr: 'Listeler|Kitaplık|Beğenilen şarkılar|En iyi 100 şarkı|Trend videolar|Haftalık güncellenir|Günlük güncellenir|Ülken|Dünya geneli|Dünya Top 100|Dünyada trend|Podcast’ler|Renkli arka plan üzerinde saydam menüler ve düğmeler. Uygulama yavaşlarsa kapatın.|Ana Sayfa|Oynatma listeleri|Şarkılar|Sanatçılar|Albümler|Kapalı|Yalnızca oynatıcıda|Her yerde|Karıştır|Tekrarla|Kesintisiz geçiş|Videoyu açıp kapattığınızda müzik çalmaya devam eder. Şarkılar, görüntü kapalıyken bile her zaman müzik videosunu yayınlar ve daha fazla veri kullanır.|Açık|Akıcı animasyonlar|Sayfalar ve listeler kayarak geçer, geri dönmek hızlanır. Uygulama bir sonraki açılışında geçerli olur. Uygulama yavaşlarsa kapatın.',
-    uk: 'Чарти|Бібліотека|Вподобані треки|Топ-100 треків|Популярні кліпи|Оновлюється щотижня|Оновлюється щодня|Ваша країна|Увесь світ|Світовий топ-100|Популярне у світі|Подкасти|Прозорі меню та кнопки на кольоровому тлі. Вимкніть, якщо застосунок працює повільно.|Головна|Плейлисти|Композиції|Виконавці|Альбоми|Вимкнено|Лише в програвачі|Усюди|Перемішати|Повторити|Плавне перемикання|Музика не переривається, коли ви вмикаєте чи вимикаєте відео. Для треків завжди завантажується кліп, навіть без зображення, тому витрачається більше трафіку.|Увімкнено|Плавна анімація|Сторінки й списки рухаються плавно, а повернення назад швидше. Діє з наступного запуску застосунку. Вимкніть, якщо застосунок працює повільно.',
-    vi: 'Bảng xếp hạng|Thư viện|Bài hát đã thích|100 bài hát hàng đầu|Video thịnh hành|Cập nhật hằng tuần|Cập nhật hằng ngày|Quốc gia của bạn|Toàn cầu|Top 100 toàn cầu|Thịnh hành toàn cầu|Podcast|Menu và nút trong suốt trên nền nhiều màu. Hãy tắt nếu ứng dụng chạy chậm.|Trang chủ|Danh sách phát|Bài hát|Nghệ sĩ|Đĩa nhạc|Tắt|Chỉ trong trình phát|Mọi nơi|Phát ngẫu nhiên|Lặp lại|Chuyển đổi liền mạch|Nhạc vẫn phát khi bạn bật hoặc tắt video. Bài hát luôn phát trực tuyến video nhạc, kể cả khi không có hình, nên tốn nhiều dữ liệu hơn.|Bật|Hiệu ứng mượt|Trang và danh sách trượt mượt, quay lại nhanh hơn. Áp dụng vào lần mở ứng dụng tiếp theo. Hãy tắt nếu ứng dụng chạy chậm.',
-    'zh-Hans': '排行榜|媒体库|赞过的歌曲|热门歌曲 100 首|热门视频|每周更新|每日更新|您所在的国家/地区|全球|全球热门 100 首|全球热门视频|播客|在彩色背景上显示透明的菜单和按钮。如果应用变慢，请将其关闭。|首页|播放列表|歌曲|音乐人|专辑|关闭|仅播放器|全部|随机播放|循环播放|无缝切换|开启或关闭视频时音乐不会中断。即使关闭视频，歌曲也会始终播放其音乐视频，因此会消耗更多流量。|开启|流畅动画|页面和列表平滑移动，返回更快。下次打开应用时生效。如果应用变慢，请关闭。',
-    'zh-Hant': '排行榜|媒體庫|喜歡的歌曲|熱門歌曲 100 首|發燒影片|每週更新|每日更新|你所在的國家/地區|全球|全球熱門 100 首|全球發燒影片|Podcast|在彩色背景上顯示透明的選單和按鈕。如果應用程式變慢，請將其關閉。|首頁|播放清單|歌曲|藝人|專輯|關閉|僅限播放器|全部|隨機播放|重複播放|無縫切換|開啟或關閉影片時音樂不會中斷。即使關閉影片，歌曲也會一律串流音樂影片，因此會使用較多數據。|開啟|流暢動畫|頁面和清單平順移動，返回更快。下次開啟應用程式時生效。如果應用程式變慢，請關閉。'
+    en: 'Charts|Library|Liked songs|Top 100 songs|Trending videos|Updated weekly|Updated daily|Your country|Worldwide|Global Top 100|Global trending|Podcasts|See-through menus and buttons on a colourful background. Turn it off if the app feels slow.|Home|Playlists|Songs|Artists|Albums|Off|Player only|Everywhere|Shuffle|Repeat|Seamless switching|The music keeps playing when you turn video on or off. Songs then always stream their music video, also without video, which uses more data.|On|Smooth animations|Pages and lists glide, and going back is quicker. It applies the next time the app opens. Turn it off if the app feels slow.|LG keyboard|Search with the TV\'s own keyboard. Turn it off to use YouTube\'s keyboard instead.',
+    ar: 'القوائم الموسيقية|المكتبة|أغانٍ أعجبتني|أفضل 100 أغنية|الفيديوهات الرائجة|يتم التحديث أسبوعيًا|يتم التحديث يوميًا|بلدك|حول العالم|أفضل 100 عالميًا|الرائج عالميًا|البودكاست|قوائم وأزرار شفافة على خلفية ملوّنة. أوقف الميزة إذا أصبح التطبيق بطيئًا.|الصفحة الرئيسية|قوائم التشغيل|الأغاني|الفنانون|الألبومات|إيقاف|المشغّل فقط|في كل مكان|ترتيب عشوائي|تكرار|تبديل بلا انقطاع|تستمر الموسيقى عند تشغيل الفيديو أو إيقافه. يتم دائمًا بث الفيديو الموسيقي للأغاني، حتى بدون عرضه، مما يستهلك بيانات أكثر.|تشغيل|حركات سلسة|تنزلق الصفحات والقوائم بسلاسة، والرجوع أسرع. يسري ذلك عند فتح التطبيق في المرة القادمة. أوقِفها إذا بدا التطبيق بطيئًا.|لوحة مفاتيح LG|البحث باستخدام لوحة مفاتيح التلفزيون. أوقِفها لاستخدام لوحة مفاتيح YouTube بدلاً منها.',
+    cs: 'Hitparády|Knihovna|Oblíbené skladby|Top 100 skladeb|Populární videa|Aktualizace každý týden|Aktualizace každý den|Vaše země|Celý svět|Světová Top 100|Populární ve světě|Podcasty|Průhledné nabídky a tlačítka na barevném pozadí. Pokud je aplikace pomalá, vypněte to.|Domů|Playlisty|Skladby|Interpreti|Alba|Vypnuto|Jen v přehrávači|Všude|Náhodně|Opakovat|Plynulé přepínání|Hudba hraje dál, když zapnete nebo vypnete video. Skladby pak vždy streamují svůj videoklip, i bez obrazu, což spotřebuje více dat.|Zapnuto|Plynulé animace|Stránky a seznamy se posouvají plynule a návrat zpět je rychlejší. Projeví se při příštím otevření aplikace. Pokud je aplikace pomalá, vypněte je.|Klávesnice LG|Vyhledávání pomocí klávesnice televize. Po vypnutí se použije klávesnice YouTube.',
+    da: 'Hitlister|Bibliotek|Likede sange|Top 100-sange|Populære videoer|Opdateres ugentligt|Opdateres dagligt|Dit land|Hele verden|Global top 100|Populært globalt|Podcasts|Gennemsigtige menuer og knapper på en farverig baggrund. Slå det fra, hvis appen føles langsom.|Startside|Playlister|Sange|Kunstnere|Album|Fra|Kun i afspilleren|Overalt|Bland|Gentag|Problemfrit skift|Musikken spiller videre, når du slår video til eller fra. Sange streamer så altid deres musikvideo, også uden video, hvilket bruger mere data.|Til|Jævne animationer|Sider og lister glider, og det går hurtigere at gå tilbage. Det gælder, næste gang appen åbnes. Slå det fra, hvis appen føles langsom.|LG-tastatur|Søg med tv’ets eget tastatur. Slå det fra for at bruge YouTubes tastatur i stedet.',
+    de: 'Charts|Mediathek|Lieblingssongs|Top 100 Songs|Angesagte Videos|Wöchentlich aktualisiert|Täglich aktualisiert|Dein Land|Weltweit|Globale Top 100|Weltweit angesagt|Podcasts|Durchsichtige Menüs und Tasten auf farbigem Hintergrund. Schalte es aus, wenn die App langsam wirkt.|Startseite|Playlists|Songs|Künstler|Alben|Aus|Nur im Player|Überall|Zufallsmix|Wiederholen|Nahtloser Wechsel|Die Musik läuft weiter, wenn du das Video ein- oder ausschaltest. Songs streamen dann immer ihr Musikvideo, auch ohne Bild, was mehr Daten verbraucht.|An|Flüssige Animationen|Seiten und Listen gleiten, und Zurück geht schneller. Gilt ab dem nächsten Öffnen der App. Schalte es aus, wenn die App langsam wirkt.|LG-Tastatur|Mit der Tastatur des Fernsehers suchen. Ausgeschaltet wird die Tastatur von YouTube verwendet.',
+    es: 'Listas de éxitos|Biblioteca|Canciones que te gustan|Top 100 canciones|Vídeos en tendencia|Actualización semanal|Actualización diaria|Tu país|Todo el mundo|Top 100 mundial|Tendencias mundiales|Pódcasts|Menús y botones transparentes sobre un fondo de colores. Desactívalo si la aplicación va lenta.|Inicio|Listas de reproducción|Canciones|Artistas|Álbumes|Desactivado|Solo en el reproductor|En toda la aplicación|Aleatorio|Repetir|Cambio sin cortes|La música sigue sonando al activar o desactivar el vídeo. Las canciones siempre transmiten su videoclip, también sin vídeo, lo que consume más datos.|Activado|Animaciones fluidas|Las páginas y listas se deslizan y volver atrás es más rápido. Se aplica la próxima vez que se abra la aplicación. Desactívalo si la aplicación va lenta.|Teclado de LG|Busca con el teclado del televisor. Desactívalo para usar el teclado de YouTube.',
+    fi: 'Listat|Kirjasto|Tykätyt kappaleet|Top 100 -kappaleet|Suositut videot|Päivittyy viikoittain|Päivittyy päivittäin|Oma maasi|Koko maailma|Maailman Top 100|Suosittua maailmalla|Podcastit|Läpikuultavat valikot ja painikkeet värikkäällä taustalla. Poista käytöstä, jos sovellus tuntuu hitaalta.|Etusivu|Soittolistat|Kappaleet|Artistit|Albumit|Pois|Vain soittimessa|Kaikkialla|Satunnaistoisto|Toista uudelleen|Saumaton vaihto|Musiikki jatkuu, kun laitat videon päälle tai pois. Kappaleet suoratoistavat silloin aina musiikkivideonsa, myös ilman kuvaa, mikä kuluttaa enemmän dataa.|Päällä|Sulavat animaatiot|Sivut ja luettelot liukuvat, ja paluu on nopeampaa. Tulee voimaan, kun sovellus avataan seuraavan kerran. Poista käytöstä, jos sovellus tuntuu hitaalta.|LG:n näppäimistö|Hae television omalla näppäimistöllä. Poista käytöstä, jos haluat käyttää YouTuben näppäimistöä.',
+    fr: 'Classements|Bibliothèque|Titres aimés|Top 100 des titres|Vidéos tendance|Mis à jour chaque semaine|Mis à jour chaque jour|Votre pays|Monde entier|Top 100 mondial|Tendances mondiales|Podcasts|Menus et boutons transparents sur un fond coloré. Désactivez cette option si l’application semble lente.|Accueil|Playlists|Titres|Artistes|Albums|Désactivé|Lecteur uniquement|Partout|Lecture aléatoire|Répéter|Changement sans coupure|La musique continue quand vous activez ou désactivez la vidéo. Les titres diffusent alors toujours leur clip, même sans image, ce qui consomme plus de données.|Activé|Animations fluides|Les pages et les listes glissent et le retour est plus rapide. S’applique à la prochaine ouverture de l’application. Désactivez-les si l’application semble lente.|Clavier LG|Recherchez avec le clavier du téléviseur. Désactivez-le pour utiliser celui de YouTube.',
+    he: 'מצעדים|הספרייה|שירים שאהבת|100 השירים המובילים|סרטונים פופולריים|מתעדכן מדי שבוע|מתעדכן מדי יום|המדינה שלך|כל העולם|100 המובילים בעולם|פופולרי בעולם|פודקאסטים|תפריטים ולחצנים שקופים על רקע צבעוני. כדאי לכבות אם האפליקציה איטית.|דף הבית|פלייליסטים|שירים|אומנים|אלבומים|כבוי|רק בנגן|בכל מקום|השמעה אקראית|חזרה|מעבר חלק|המוזיקה ממשיכה להתנגן כשמפעילים או מכבים את הווידאו. השירים תמיד מזרימים את הקליפ שלהם, גם בלי תמונה, וזה צורך יותר נתונים.|פועל|הנפשות חלקות|הדפים והרשימות גולשים, והחזרה אחורה מהירה יותר. חל בפתיחה הבאה של האפליקציה. כדאי לכבות אם האפליקציה איטית.|מקלדת LG|חיפוש באמצעות המקלדת של הטלוויזיה. כשהאפשרות כבויה, נעשה שימוש במקלדת של YouTube.',
+    hi: 'चार्ट|लाइब्रेरी|पसंद किए गए गाने|टॉप 100 गाने|ट्रेंडिंग वीडियो|हर हफ़्ते अपडेट|हर दिन अपडेट|आपका देश|दुनिया भर|ग्लोबल टॉप 100|ग्लोबल ट्रेंडिंग|पॉडकास्ट|रंगीन बैकग्राउंड पर पारदर्शी मेन्यू और बटन। ऐप्लिकेशन धीमा लगे तो इसे बंद करें।|होम|प्लेलिस्ट|गाने|कलाकार|एल्बम|बंद|सिर्फ़ प्लेयर में|हर जगह|शफ़ल|दोहराएं|बिना रुके स्विच करना|वीडियो चालू या बंद करने पर संगीत चलता रहता है. गाने हमेशा अपना म्यूज़िक वीडियो स्ट्रीम करते हैं, वीडियो बंद होने पर भी, जिससे ज़्यादा डेटा खर्च होता है.|चालू|स्मूद ऐनिमेशन|पेज और सूचियां आसानी से खिसकती हैं और वापस जाना तेज़ होता है। यह ऐप्लिकेशन अगली बार खुलने पर लागू होगा। ऐप्लिकेशन धीमा लगे, तो इसे बंद करें।|LG कीबोर्ड|टीवी के अपने कीबोर्ड से खोजें. YouTube का कीबोर्ड इस्तेमाल करने के लिए इसे बंद करें.',
+    id: 'Tangga lagu|Koleksi|Lagu yang disukai|100 lagu teratas|Video trending|Diperbarui tiap minggu|Diperbarui tiap hari|Negara Anda|Seluruh dunia|Top 100 global|Trending global|Podcast|Menu dan tombol transparan di latar berwarna. Nonaktifkan jika aplikasi terasa lambat.|Beranda|Playlist|Lagu|Artis|Album|Nonaktif|Hanya di pemutar|Di semua tempat|Acak|Ulangi|Peralihan tanpa jeda|Musik tetap diputar saat video diaktifkan atau dinonaktifkan. Lagu selalu men-streaming video musiknya, juga tanpa gambar, sehingga memakai lebih banyak data.|Aktif|Animasi halus|Halaman dan daftar bergeser mulus, dan kembali lebih cepat. Berlaku saat aplikasi dibuka lagi. Nonaktifkan jika aplikasi terasa lambat.|Keyboard LG|Telusuri dengan keyboard bawaan TV. Nonaktifkan untuk memakai keyboard YouTube.',
+    it: 'Classifiche|Raccolta|Brani che ti piacciono|Top 100 brani|Video di tendenza|Aggiornamento settimanale|Aggiornamento quotidiano|Il tuo paese|Tutto il mondo|Top 100 mondiale|Tendenze mondiali|Podcast|Menu e pulsanti trasparenti su uno sfondo colorato. Disattiva se l’app sembra lenta.|Home|Playlist|Brani|Artisti|Album|Off|Solo nel player|Ovunque|Riproduzione casuale|Ripeti|Passaggio senza interruzioni|La musica continua quando attivi o disattivi il video. I brani riproducono sempre in streaming il loro video musicale, anche senza immagini, consumando più dati.|On|Animazioni fluide|Pagine ed elenchi scorrono e tornare indietro è più rapido. Si applica alla prossima apertura dell’app. Disattivale se l’app sembra lenta.|Tastiera LG|Cerca con la tastiera della TV. Disattivala per usare la tastiera di YouTube.',
+    ja: 'チャート|ライブラリ|高く評価した曲|トップ 100 曲|急上昇動画|毎週更新|毎日更新|お住まいの国|全世界|世界トップ 100|世界の急上昇|ポッドキャスト|カラフルな背景に透明なメニューとボタンを表示します。アプリの動作が遅い場合はオフにしてください。|ホーム|再生リスト|曲|アーティスト|アルバム|オフ|プレーヤーのみ|すべての画面|シャッフル|リピート|シームレス切り替え|動画のオンとオフを切り替えても音楽が止まりません。動画なしのときも常にミュージック ビデオをストリーミングするため、データ使用量が増えます。|オン|なめらかなアニメーション|ページやリストがなめらかに動き、前の画面にも速く戻れます。次にアプリを開いたときに反映されます。動作が遅い場合はオフにしてください。|LGキーボード|テレビのキーボードで検索します。オフにすると YouTube のキーボードを使います。',
+    ko: '차트|보관함|좋아요 표시한 노래|인기곡 100|인기 급상승 동영상|매주 업데이트|매일 업데이트|내 국가|전 세계|글로벌 인기곡 100|글로벌 인기 급상승|팟캐스트|다채로운 배경에 투명한 메뉴와 버튼을 표시합니다. 앱이 느려지면 사용 중지하세요.|홈|재생목록|노래|아티스트|앨범|사용 안함|플레이어만|모든 화면|셔플|반복|끊김 없는 전환|동영상을 켜거나 꺼도 음악이 계속 재생됩니다. 동영상이 꺼져 있어도 항상 뮤직비디오를 스트리밍하므로 데이터를 더 많이 사용합니다.|사용|부드러운 애니메이션|페이지와 목록이 부드럽게 움직이고 뒤로 가기가 빨라집니다. 다음에 앱을 열 때 적용됩니다. 앱이 느리면 끄세요.|LG 키보드|TV의 기본 키보드로 검색합니다. 끄면 YouTube 키보드를 사용합니다.',
+    nl: "Hitlijsten|Bibliotheek|Gelikete nummers|Top 100 nummers|Trending video's|Wekelijks bijgewerkt|Dagelijks bijgewerkt|Jouw land|Wereldwijd|Wereldwijde top 100|Wereldwijd trending|Podcasts|Doorzichtige menu’s en knoppen op een kleurrijke achtergrond. Zet dit uit als de app traag aanvoelt.|Startpagina|Afspeellijsten|Nummers|Artiesten|Albums|Uit|Alleen in de speler|Overal|Shuffle|Herhalen|Naadloos wisselen|De muziek speelt door als je video aan- of uitzet. Nummers streamen dan altijd hun videoclip, ook zonder beeld, wat meer data verbruikt.|Aan|Vloeiende animaties|Pagina’s en lijsten glijden en teruggaan gaat sneller. Geldt vanaf de volgende keer dat de app opent. Zet dit uit als de app traag aanvoelt.|LG-toetsenbord|Zoek met het toetsenbord van de tv. Zet dit uit om het toetsenbord van YouTube te gebruiken.",
+    no: 'Topplister|Bibliotek|Likte sanger|Topp 100 sanger|Populære videoer|Oppdateres ukentlig|Oppdateres daglig|Ditt land|Hele verden|Global topp 100|Populært globalt|Podcaster|Gjennomsiktige menyer og knapper på en fargerik bakgrunn. Slå det av hvis appen føles treg.|Startside|Spillelister|Sanger|Artister|Album|Av|Bare i spilleren|Overalt|Tilfeldig rekkefølge|Gjenta|Sømløst bytte|Musikken fortsetter når du slår video av eller på. Sanger strømmer da alltid musikkvideoen, også uten video, og det bruker mer data.|På|Myke animasjoner|Sider og lister glir, og det går raskere å gå tilbake. Gjelder neste gang appen åpnes. Slå det av hvis appen føles treg.|LG-tastatur|Søk med TV-ens eget tastatur. Slå det av for å bruke YouTubes tastatur i stedet.',
+    pl: 'Listy przebojów|Biblioteka|Polubione utwory|Top 100 utworów|Popularne teledyski|Aktualizacja co tydzień|Aktualizacja codziennie|Twój kraj|Cały świat|Światowe Top 100|Popularne na świecie|Podcasty|Przezroczyste menu i przyciski na kolorowym tle. Wyłącz, jeśli aplikacja działa wolno.|Główna|Playlisty|Utwory|Wykonawcy|Albumy|Wyłączone|Tylko w odtwarzaczu|Wszędzie|Losowo|Powtarzaj|Płynne przełączanie|Muzyka gra dalej, gdy włączasz lub wyłączasz wideo. Utwory zawsze strumieniują teledysk, także bez obrazu, co zużywa więcej danych.|Włączone|Płynne animacje|Strony i listy przesuwają się płynnie, a powrót jest szybszy. Zadziała przy następnym otwarciu aplikacji. Wyłącz, jeśli aplikacja działa wolno.|Klawiatura LG|Wyszukuj za pomocą klawiatury telewizora. Wyłącz, aby używać klawiatury YouTube.',
+    pt: 'Paradas|Biblioteca|Músicas curtidas|Top 100 músicas|Vídeos em alta|Atualização semanal|Atualização diária|Seu país|Mundo todo|Top 100 global|Em alta no mundo|Podcasts|Menus e botões transparentes sobre um fundo colorido. Desative se o app ficar lento.|Início|Playlists|Músicas|Artistas|Álbuns|Desativado|Só no player|Em todo o app|Ordem aleatória|Repetir|Troca sem interrupção|A música continua quando você ativa ou desativa o vídeo. As músicas sempre transmitem o clipe, mesmo sem imagem, o que consome mais dados.|Ativado|Animações suaves|Páginas e listas deslizam, e voltar é mais rápido. Vale na próxima vez que o app for aberto. Desative se o app ficar lento.|Teclado LG|Pesquise com o teclado da TV. Desative para usar o teclado do YouTube.',
+    ru: 'Чарты|Библиотека|Понравившиеся треки|Топ-100 треков|Популярные клипы|Обновляется еженедельно|Обновляется ежедневно|Ваша страна|Весь мир|Мировой топ-100|Популярное в мире|Подкасты|Прозрачные меню и кнопки на цветном фоне. Отключите, если приложение работает медленно.|Главная|Плейлисты|Композиции|Исполнители|Альбомы|Выключено|Только в плеере|Везде|Перемешать|Повтор|Плавное переключение|Музыка не прерывается, когда вы включаете или выключаете видео. Для треков всегда загружается клип, даже без изображения, поэтому расходуется больше трафика.|Включено|Плавная анимация|Страницы и списки двигаются плавно, а возврат назад быстрее. Действует со следующего запуска приложения. Отключите, если приложение работает медленно.|Клавиатура LG|Поиск с помощью клавиатуры телевизора. Отключите, чтобы использовать клавиатуру YouTube.',
+    sv: 'Topplistor|Bibliotek|Gillade låtar|Topp 100 låtar|Populära videor|Uppdateras varje vecka|Uppdateras varje dag|Ditt land|Hela världen|Global topp 100|Populärt globalt|Podcaster|Genomskinliga menyer och knappar på en färgglad bakgrund. Stäng av om appen känns långsam.|Startsida|Spellistor|Låtar|Artister|Album|Av|Bara i spelaren|Överallt|Blanda|Upprepa|Sömlöst byte|Musiken fortsätter när du slår på eller av video. Låtar strömmar då alltid sin musikvideo, även utan bild, vilket använder mer data.|På|Mjuka animationer|Sidor och listor glider och det går snabbare att gå tillbaka. Gäller nästa gång appen öppnas. Stäng av om appen känns långsam.|LG-tangentbord|Sök med tv:ns eget tangentbord. Stäng av för att använda YouTubes tangentbord i stället.',
+    tr: 'Listeler|Kitaplık|Beğenilen şarkılar|En iyi 100 şarkı|Trend videolar|Haftalık güncellenir|Günlük güncellenir|Ülken|Dünya geneli|Dünya Top 100|Dünyada trend|Podcast’ler|Renkli arka plan üzerinde saydam menüler ve düğmeler. Uygulama yavaşlarsa kapatın.|Ana Sayfa|Oynatma listeleri|Şarkılar|Sanatçılar|Albümler|Kapalı|Yalnızca oynatıcıda|Her yerde|Karıştır|Tekrarla|Kesintisiz geçiş|Videoyu açıp kapattığınızda müzik çalmaya devam eder. Şarkılar, görüntü kapalıyken bile her zaman müzik videosunu yayınlar ve daha fazla veri kullanır.|Açık|Akıcı animasyonlar|Sayfalar ve listeler kayarak geçer, geri dönmek hızlanır. Uygulama bir sonraki açılışında geçerli olur. Uygulama yavaşlarsa kapatın.|LG klavyesi|TV’nin kendi klavyesiyle arama yapın. YouTube klavyesini kullanmak için kapatın.',
+    uk: 'Чарти|Бібліотека|Вподобані треки|Топ-100 треків|Популярні кліпи|Оновлюється щотижня|Оновлюється щодня|Ваша країна|Увесь світ|Світовий топ-100|Популярне у світі|Подкасти|Прозорі меню та кнопки на кольоровому тлі. Вимкніть, якщо застосунок працює повільно.|Головна|Плейлисти|Композиції|Виконавці|Альбоми|Вимкнено|Лише в програвачі|Усюди|Перемішати|Повторити|Плавне перемикання|Музика не переривається, коли ви вмикаєте чи вимикаєте відео. Для треків завжди завантажується кліп, навіть без зображення, тому витрачається більше трафіку.|Увімкнено|Плавна анімація|Сторінки й списки рухаються плавно, а повернення назад швидше. Діє з наступного запуску застосунку. Вимкніть, якщо застосунок працює повільно.|Клавіатура LG|Пошук за допомогою клавіатури телевізора. Вимкніть, щоб користуватися клавіатурою YouTube.',
+    vi: 'Bảng xếp hạng|Thư viện|Bài hát đã thích|100 bài hát hàng đầu|Video thịnh hành|Cập nhật hằng tuần|Cập nhật hằng ngày|Quốc gia của bạn|Toàn cầu|Top 100 toàn cầu|Thịnh hành toàn cầu|Podcast|Menu và nút trong suốt trên nền nhiều màu. Hãy tắt nếu ứng dụng chạy chậm.|Trang chủ|Danh sách phát|Bài hát|Nghệ sĩ|Đĩa nhạc|Tắt|Chỉ trong trình phát|Mọi nơi|Phát ngẫu nhiên|Lặp lại|Chuyển đổi liền mạch|Nhạc vẫn phát khi bạn bật hoặc tắt video. Bài hát luôn phát trực tuyến video nhạc, kể cả khi không có hình, nên tốn nhiều dữ liệu hơn.|Bật|Hiệu ứng mượt|Trang và danh sách trượt mượt, quay lại nhanh hơn. Áp dụng vào lần mở ứng dụng tiếp theo. Hãy tắt nếu ứng dụng chạy chậm.|Bàn phím LG|Tìm kiếm bằng bàn phím của TV. Tắt để dùng bàn phím của YouTube.',
+    'zh-Hans': '排行榜|媒体库|赞过的歌曲|热门歌曲 100 首|热门视频|每周更新|每日更新|您所在的国家/地区|全球|全球热门 100 首|全球热门视频|播客|在彩色背景上显示透明的菜单和按钮。如果应用变慢，请将其关闭。|首页|播放列表|歌曲|音乐人|专辑|关闭|仅播放器|全部|随机播放|循环播放|无缝切换|开启或关闭视频时音乐不会中断。即使关闭视频，歌曲也会始终播放其音乐视频，因此会消耗更多流量。|开启|流畅动画|页面和列表平滑移动，返回更快。下次打开应用时生效。如果应用变慢，请关闭。|LG 键盘|使用电视自带的键盘搜索。关闭后将使用 YouTube 的键盘。',
+    'zh-Hant': '排行榜|媒體庫|喜歡的歌曲|熱門歌曲 100 首|發燒影片|每週更新|每日更新|你所在的國家/地區|全球|全球熱門 100 首|全球發燒影片|Podcast|在彩色背景上顯示透明的選單和按鈕。如果應用程式變慢，請將其關閉。|首頁|播放清單|歌曲|藝人|專輯|關閉|僅限播放器|全部|隨機播放|重複播放|無縫切換|開啟或關閉影片時音樂不會中斷。即使關閉影片，歌曲也會一律串流音樂影片，因此會使用較多數據。|開啟|流暢動畫|頁面和清單平順移動，返回更快。下次開啟應用程式時生效。如果應用程式變慢，請關閉。|LG 鍵盤|使用電視內建的鍵盤搜尋。關閉後會改用 YouTube 的鍵盤。'
   };
 
   // Same as language() in ../text.js.
@@ -1622,7 +1623,9 @@
     { id: 'SEAMLESS', name: TEXT.seamless, about: TEXT.seamlessAbout, modes: SEAMLESS_MODES,
       names: [TEXT.glassOff, TEXT.on], chosen: chosenSeamless, set: setSeamless },
     { id: 'ANIMATIONS', name: TEXT.animations, about: TEXT.animationsAbout, modes: ['0', '1'],
-      names: [TEXT.glassOff, TEXT.on], chosen: chosenAnimations, set: setAnimations }
+      names: [TEXT.glassOff, TEXT.on], chosen: chosenAnimations, set: setAnimations },
+    { id: 'LG_KEYBOARD', name: TEXT.keyboard, about: TEXT.keyboardAbout, modes: ['0', '1'],
+      names: [TEXT.glassOff, TEXT.on], chosen: chosenKeyboard, set: setKeyboard }
   ];
 
   function settingLabel(setting) {
@@ -1681,6 +1684,15 @@
     };
   }
 
+  // Several settings have the same choices, so this goes by the name above the list.
+  function isListOf(setting, link) {
+    for (var up = link.parentElement; up && up !== document.body; up = up.parentElement) {
+      var text = up.textContent;
+      if (SETTINGS.some(function (one) { return text.indexOf(one.name) >= 0; })) return text.indexOf(setting.name) >= 0;
+    }
+    return true;
+  }
+
   // YouTube has no command for these settings, so they're changed as you choose.
   function chooseSetting(isChosen) {
     var links = document.querySelectorAll('ytlr-compact-link-renderer');
@@ -1689,6 +1701,7 @@
       for (var i = 0; i < links.length; i++) {
         if (links[i].textContent.trim() !== setting.names[i]) return;
       }
+      if (!isListOf(setting, links[0])) return;
       for (i = 0; i < links.length; i++) {
         if (isChosen(links[i])) setting.set(setting.modes[i]);
       }
@@ -1704,6 +1717,294 @@
     chooseSetting(function (link) { return link.contains(event.target); });
   }, true);
   setInterval(labelSettings, 500);
+
+  // Search with LG's keyboard. webOS shows it for a text field, and YouTube has none: it draws
+  // its own keyboard. So a field goes over YouTube's search box, and YouTube gets the text as
+  // if it was typed on a keyboard, for its suggestions. YouTube's keyboard is there but unseen,
+  // and when it has the focus, the search box is what's selected.
+  var field = null;
+  var typing = false;
+  // What YouTube has of the text, and the text in the key it's getting.
+  var sent = null;
+  var inKey = null;
+  var wantsFocus = null;
+  var offered = false;
+  var keyboardIsUp = false;
+  var closedAt = 0;
+  var skipKeyUp = 0;
+
+  function chosenKeyboard() {
+    try {
+      return localStorage.getItem('lgKeyboard') === '0' ? '0' : '1';
+    } catch (e) {
+      return '1';
+    }
+  }
+
+  function setKeyboard(mode) {
+    try {
+      localStorage.setItem('lgKeyboard', mode);
+    } catch (e) { /* stays as it was */ }
+    followSearch();
+  }
+
+  function mark(name, isOn) {
+    var list = document.documentElement.classList;
+    if (list.contains(name) !== isOn) list[isOn ? 'add' : 'remove'](name);
+  }
+
+  function searchBox() {
+    var box = /^#\/search/.test(window.location.hash) && document.querySelector('ytlr-classic-search-page ytlr-text-box');
+    return box && isShown(box) ? box : null;
+  }
+
+  function onBox() {
+    return !!document.querySelector('ytlr-classic-search-page ytlr-search-keyboard.zylon-focus');
+  }
+
+  function onSuggestions() {
+    return !!document.querySelector('ytlr-classic-search-page ytlr-search-suggestions.zylon-focus');
+  }
+
+  // The text without the suggestion YouTube shows after it, or null if YouTube has changed.
+  function searchText() {
+    try {
+      var text = document.querySelector('ytlr-classic-search-page ytlr-search-text-box').__instance.props.searchQuery.userInput;
+      return typeof text === 'string' ? text : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function typeKey(code, text) {
+    var keys = document.querySelector('ytlr-classic-search-page ytlr-search-keyboard');
+    if (!keys) return;
+    inKey = text;
+    ['keydown', 'keyup'].forEach(function (type) {
+      var event = document.createEvent('Event');
+      event.initEvent(type, true, true);
+      event.keyCode = event.which = code;
+      keys.dispatchEvent(event);
+    });
+    inKey = null;
+  }
+
+  function sendText() {
+    var text = field.value.replace(/^\s+/, '');
+    if (sent === null || text === sent) return;
+    var same = 0;
+    while (same < sent.length && sent[same] === text[same]) same++;
+    // Never more than there is: without text, this key leaves the page.
+    for (var i = sent.length; i > same; i--) typeKey(8, null);
+    if (text.length > same) typeKey(65, text.slice(same));
+    sent = text;
+  }
+
+  function placeField() {
+    var box = searchBox();
+    var text = box && box.querySelector('span');
+    if (!text) return;
+    var around = box.getBoundingClientRect();
+    // Where the letters are: the elements around them have room of their own.
+    var letters = document.createRange();
+    letters.selectNodeContents(box);
+    var walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, null, false);
+    while (walker.nextNode()) {
+      if (!walker.currentNode.data) continue;
+      letters.selectNodeContents(walker.currentNode);
+      text = walker.currentNode.parentNode;
+      break;
+    }
+    var at = letters.getBoundingClientRect();
+    var look = getComputedStyle(text);
+    var isRtl = look.direction === 'rtl';
+    var edge = Math.max(0, isRtl ? around.right - at.right : at.left - around.left);
+    var css = 'display: block; left: ' + (around.left + edge) + 'px; top: ' + around.top + 'px; width: ' +
+      (around.width - 2 * edge) + 'px; height: ' + around.height + 'px; font: ' + look.fontWeight + ' ' + look.fontSize + ' ' + look.fontFamily;
+    if (field.getAttribute('data-place') === css) return;
+    field.setAttribute('data-place', css);
+    field.style.cssText = css;
+  }
+
+  // YouTube moves the focus as it draws, which would close the keyboard.
+  var realFocus = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function () {
+    if (typing && this !== field) wantsFocus = this;
+    else return realFocus.apply(this, arguments);
+  };
+
+  function openKeyboard() {
+    if (typing || !searchBox()) return;
+    if (!field) {
+      field = document.createElement('input');
+      field.id = 'lg-field';
+      field.type = 'text';
+      field.setAttribute('autocomplete', 'off');
+      field.setAttribute('spellcheck', 'false');
+      field.addEventListener('input', sendText);
+      field.addEventListener('blur', closeKeyboard);
+      document.body.appendChild(field);
+    }
+    if (onSuggestions()) toBox();
+    sent = searchText();
+    field.value = sent || '';
+    wantsFocus = document.activeElement;
+    placeField();
+    typing = true;
+    keyboardIsUp = false;
+    mark('lg-typing', true);
+    mark('lg-box', false);
+    realFocus.call(field);
+    field.setSelectionRange(field.value.length, field.value.length);
+  }
+
+  function closeKeyboard() {
+    if (!typing) return;
+    typing = false;
+    closedAt = Date.now();
+    field.blur();
+    field.style.display = 'none';
+    field.removeAttribute('data-place');
+    mark('lg-typing', false);
+    if (wantsFocus && document.contains(wantsFocus)) realFocus.call(wantsFocus);
+    followSearch();
+  }
+
+  function searchNow() {
+    var text = field.value.trim();
+    closeKeyboard();
+    if (!text) return;
+    var to = '#/search?q=' + encodeURIComponent(text);
+    // Already there: on to the results.
+    if (window.location.hash === to) leaveBox(DOWN);
+    else window.location.hash = to;
+  }
+
+  // YouTube's keyboard has rows of keys, but the search box is one thing.
+  function leaveBox(code) {
+    pressing = true;
+    for (var i = 0; i < 15 && onBox(); i++) {
+      var before = focusNow();
+      press(code);
+      var after = focusNow();
+      if (!before || !after || (before.element === after.element && before.about === after.about)) break;
+    }
+    pressing = false;
+    followSearch();
+    return !onBox();
+  }
+
+  function toBox() {
+    pressing = true;
+    press(document.body.dir === 'rtl' ? LEFT : RIGHT);
+    pressing = false;
+    followSearch();
+  }
+
+  function followSearch() {
+    var isOn = chosenKeyboard() === '1';
+    var box = isOn && searchBox();
+    mark('lg-keyboard', isOn);
+    mark('lg-box', !!box && !typing && onBox());
+    if (!box) {
+      offered = false;
+      closeKeyboard();
+    } else if (typing) {
+      placeField();
+    } else if (!offered && (onBox() || onSuggestions())) {
+      // Not when you come back to what you searched for.
+      offered = true;
+      if (!searchText()) openKeyboard();
+    }
+  }
+  setInterval(followSearch, 200);
+
+  document.addEventListener('keyboardStateChange', function (event) {
+    var isUp = !!(event.detail && event.detail.visibility);
+    if (keyboardIsUp && !isUp) closeKeyboard();
+    keyboardIsUp = isUp;
+  });
+
+  document.addEventListener('click', function (event) {
+    var box = chosenKeyboard() === '1' && searchBox();
+    if (box && box.contains(event.target)) openKeyboard();
+  }, true);
+
+  ['keydown', 'keypress', 'keyup'].forEach(function (type) {
+    window.addEventListener(type, function (event) {
+      var code = event.keyCode;
+      var isDown = type === 'keydown';
+      if (inKey !== null) {
+        // YouTube passes on a copy of the key, without its text and in small letters.
+        if (code === 65) {
+          Object.defineProperty(event, 'key', { value: inKey });
+          Object.defineProperty(event, 'shiftKey', { value: true });
+        }
+        return;
+      }
+      if (pressing || !event.isTrusted) return;
+
+      function stop() {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      if (skipKeyUp && code === skipKeyUp) {
+        if (type === 'keyup') skipKeyUp = 0;
+        if (!isDown || event.repeat) return stop();
+        skipKeyUp = 0;
+      }
+      if (typing && event.target === field) {
+        // The remote's colours and its buttons for music.
+        if (COLOUR_KEYS[code]) return closeKeyboard();
+        if (code !== 461 && (code === 19 || (code > 175 && code < 180) || (code > 229 && code < 500))) return;
+        event.stopImmediatePropagation();
+        if (!isDown || event.repeat) return;
+        if (code !== 13 && code !== UP && code !== DOWN && BACK.indexOf(code) < 0) return;
+        event.preventDefault();
+        skipKeyUp = code;
+        if (code === 13) return searchNow();
+        closeKeyboard();
+        if (code === DOWN) downFromBox();
+        return;
+      }
+      if (typing || chosenKeyboard() !== '1' || !searchBox()) return;
+      // LG's keyboard may close just before it sends the key that closed it.
+      if (isDown && Date.now() - closedAt < 400 && (code === 13 || BACK.indexOf(code) >= 0)) {
+        stop();
+        skipKeyUp = code;
+        if (code === 13) searchNow();
+        return;
+      }
+      if (onSuggestions() && isDown && code === UP) {
+        var before = focusNow();
+        pressing = true;
+        press(UP);
+        pressing = false;
+        stop();
+        var after = focusNow();
+        if (onSuggestions() && before.element === after.element && before.about === after.about) toBox();
+        return;
+      }
+      if (!onBox()) return;
+      if (code === 13) {
+        stop();
+        // Not before it's up, or the field gets a key that's held down.
+        if (type === 'keyup') openKeyboard();
+      } else if (isDown && code === DOWN) {
+        stop();
+        downFromBox();
+      } else if (isDown && code >= LEFT && code < DOWN) {
+        // If YouTube has nowhere to go, what plays may be there.
+        if (leaveBox(code)) stop();
+      }
+    }, true);
+  });
+
+  // To the suggestions right below, or else the results.
+  function downFromBox() {
+    var first = document.querySelector('ytlr-classic-search-page ytlr-search-suggestions yt-button-container');
+    if (!first || !isShown(first) || !leaveBox(document.body.dir === 'rtl' ? RIGHT : LEFT)) leaveBox(DOWN);
+  }
 
   // Requests to YouTube are written with JSON.stringify.
   var stringify = JSON.stringify;
@@ -1855,6 +2156,11 @@
     TEXT_ON_VIDEO + ' { background-color: transparent !important;' +
     'text-shadow: 0 0 .1vw #000, 0 0 .2vw #000, 0 0 .4vw rgba(0, 0, 0, .8), 0 0 .8vw rgba(0, 0, 0, .7) !important }' +
     'ytlr-progress-bar [dir=ltr] > span, yt-icon-button > div yt-formatted-string { color: #fff !important }' +
+    // LG's keyboard. YouTube's is only transparent, as something hidden can't get the focus.
+    '.lg-keyboard ytlr-classic-search-page ytlr-search-keyboard { opacity: 0 !important; pointer-events: none !important }' +
+    '.lg-typing ytlr-classic-search-page ytlr-text-box span { visibility: hidden }' +
+    '.lg-box ytlr-classic-search-page ytlr-text-box, .lg-typing ytlr-classic-search-page ytlr-text-box { box-shadow: 0 0 0 .2vw #fff !important }' +
+    '#lg-field { display: none; position: fixed; z-index: 6; box-sizing: border-box; margin: 0; padding: 0; border: 0; outline: 0; background: none; color: #fff }' +
     // What plays while you browse. The video keeps its size, so its quality doesn't drop.
     '.plays-behind ytlr-player#player-container { display: block !important; visibility: hidden !important }' +
     '#now-playing { display: none; position: fixed; z-index: 5; top: 3.45vw; right: 15vw; width: 23vw; height: 3.75vw;' +
@@ -3264,7 +3570,7 @@
       }
       if (type !== 'keydown' || event.repeat || (code !== UP && code !== forward)) return;
       var before = focusNow();
-      if (!before || /GUIDE|OVERLAY|POPUP|DIALOG/.test(before.path) || (code === forward && !/SEARCH-BAR/.test(before.path))) return;
+      if (!before || /GUIDE|OVERLAY|POPUP|DIALOG/.test(before.path) || (code === forward && !/SEARCH-BAR/.test(before.path) && !(chosenKeyboard() === '1' && onBox()))) return;
       // It's the bar's turn if YouTube has nowhere to go.
       setTimeout(function () {
         var after = focusNow();
