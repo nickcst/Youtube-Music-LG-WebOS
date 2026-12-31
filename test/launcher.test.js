@@ -479,7 +479,34 @@ test('the queue is a list when only the audio plays', async () => {
     assert.ok(await page.evaluate(() => new Promise((seen) => {
       document.querySelector('ytlr-watch-default').addEventListener('mousemove', () => seen(true), true);
     })), 'keeps YouTube from hiding the buttons');
+    // YouTube's progress bar stands still while the list has the focus.
+    await press('ArrowDown');
+    await page.evaluate(() => {
+      document.querySelector('ytlr-progress-bar').innerHTML = '<div><div></div><div style="width: 0rem"></div></div><div><span>0:00</span><span>0:00</span></div>';
+      const player = document.body.appendChild(document.createElement('div'));
+      player.id = 'ytlr-player__player-container-player';
+      Object.assign(player, { getPlayerState: () => 1, getCurrentTime: () => 65.4, getDuration: () => 130.8, getVideoData: () => ({ video_id: 'a' }) });
+    });
+    await page.waitForFunction(() => document.querySelector('ytlr-progress-bar').textContent === '1:052:10', null, { timeout: 2000 });
+    assert.equal(await page.evaluate(() => document.querySelector('ytlr-progress-bar [style]').style.width), '36rem');
+    await press('ArrowLeft');
+    // However long OK is down, YouTube hears one short press. A long one opens its menu.
+    await press('ArrowDown');
+    await page.evaluate(() => {
+      window.heard = [];
+      ['keydown', 'keyup'].forEach((type) => document.addEventListener(type, (e) => { if (e.keyCode === 13) window.heard.push(type); }));
+    });
+    await page.keyboard.down('Enter');
+    await page.waitForTimeout(300);
+    assert.deepEqual(await page.evaluate(() => window.heard), ['keydown', 'keyup']);
+    for (let i = 0; i < 3; i++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await page.waitForTimeout(80);
+    assert.deepEqual(await page.evaluate(() => window.heard), ['keydown', 'keyup']);
+    // YouTube would turn the click into OK for the song that has the focus.
+    await page.evaluate(() => { window.clicks = 0; document.addEventListener('mousedown', () => window.clicks++, true); });
     await page.click('#queue b >> text=Song c');
+    assert.equal(await page.evaluate(() => window.clicks), 0);
     assert.match(page.url(), /v=c&list=PL1$/);
     // An album has numbers instead of covers.
     await page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, currentVideoEndpoint: { watchEndpoint: { playlistId: 'OLAK5uy_x' } },
@@ -532,14 +559,15 @@ test('the player keeps the version you chose, gets the other ready, and has Shuf
     assert.deepEqual(await open('a'), [undefined, undefined], 'nothing chosen yet');
     await page.waitForFunction(() => window.ready.join() === 'a-video', null, { timeout: 4000 });
     assert.deepEqual(await open('a-video'), ['VIDEO_MODE', undefined], 'chose the video');
-    assert.deepEqual(await open('b'), ['VIDEO_MODE', 'b-video'], 'the next song gets its video');
+    assert.deepEqual(await open('b'), ['VIDEO_MODE', undefined], 'a song that has started is never replaced');
+    assert.deepEqual(await open('c'), [undefined, undefined]);
     assert.deepEqual(await open('b-video'), ['VIDEO_MODE', undefined]);
     assert.deepEqual(await open('c'), [undefined, undefined], 'a song without a video plays as it is');
     await page.reload();
-    assert.deepEqual(await open('a'), ['VIDEO_MODE', 'a-video'], 'remembered after a restart');
+    assert.deepEqual(await open('b'), ['VIDEO_MODE', undefined], 'remembered after a restart');
     assert.deepEqual(await open('a-video'), ['VIDEO_MODE', undefined]);
     assert.deepEqual(await open('a'), ['AUDIO_MODE', undefined], 'chose the song again');
-    assert.deepEqual(await open('b-video'), ['AUDIO_MODE', 'b']);
+    assert.deepEqual(await open('b-video'), ['AUDIO_MODE', undefined], 'gets a cover instead of being replaced');
 
     const controls = await page.evaluate(() => {
       const all = window.reply.transportControls.transportControlsRenderer;
@@ -660,9 +688,10 @@ test('with seamless switching, the video keeps playing and only its cover comes 
     }, [video, list]);
     const set = (seamless, mode) => page.evaluate(([a, b]) => { localStorage.setItem('seamless', a); localStorage.setItem('songMode', b); }, [seamless, mode]);
     await set('0', 'AUDIO');
-    assert.deepEqual(await open('a', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'a-video', covers: false, next: 'b', list: ['both', 'both'] }, 'off: as before');
+    assert.deepEqual(await open('a', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'a-video', covers: false, next: 'b', list: ['a', 'b'] }, 'off: the version you chose, for the next songs too');
+    assert.deepEqual(await open('b-video', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'AUDIO_MODE', covers: true, next: 'b', list: ['a', 'b'] }, 'off: a video you open gets a cover, without stopping');
     await set('1', 'AUDIO');
-    assert.deepEqual(await open('a', 'PL1'), { starts: 'a-video', mode: 'AUDIO_MODE', press: 'a-video', covers: false, next: 'b-video', list: ['a-video', 'b-video'] });
+    assert.deepEqual(await open('b', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'b-video', covers: false, next: 'b-video', list: ['a-video', 'b-video'] });
     assert.deepEqual(await open('a-video', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'AUDIO_MODE', covers: true, next: 'b-video', list: ['a-video', 'b-video'] });
     await page.evaluate(() => show(true));
     await page.waitForSelector('.is-covered');
@@ -677,7 +706,26 @@ test('with seamless switching, the video keeps playing and only its cover comes 
     await page.evaluate(() => show(false));
     await page.waitForFunction(() => localStorage.getItem('songMode') === 'VIDEO', null, { timeout: 2000 });
     assert.equal(await page.evaluate(() => window.preloaded), 0, 'nothing else to load');
-    assert.deepEqual((await open('a', 'OLAK5uy_x')).list, ['both', 'both'], 'an album keeps its own songs');
+    await set('1', 'AUDIO');
+    assert.deepEqual((await open('a', 'OLAK5uy_x')).list, ['a', 'b'], 'an album keeps its own songs');
+    const asks = (browseId) => page.evaluate((id) => {
+      const body = JSON.parse(JSON.stringify({ context: { client: {} }, browseId: id }));
+      return body.browseRequestSupportedMetadata && body.browseRequestSupportedMetadata.musicBrowseRequestMetadata.musicPlaybackMode;
+    }, browseId);
+    assert.equal(await asks('VLOLAK5uy_x'), 'MUSIC_PLAY_BACK_MODE_AUDIO', 'an album opens in the mode you used last');
+    assert.equal(await asks('VLPL1'), 'MUSIC_PLAY_BACK_MODE_VIDEO');
+    assert.equal(await asks('FEtopics_music'), undefined);
+    // The song you stop at on a page is loaded before you open it.
+    await page.evaluate(() => {
+      window.early = [];
+      document.getElementById('ytlr-player__player-container-player').preloadVideoByPlayerVars = (v) => early.push(v.video_id);
+      const tile = (id, name, by) => ({ tileRenderer: { header: { title: { simpleText: name }, by: { runs: [{ text: by }] } }, onSelectCommand: { watchEndpoint: { videoId: id } } } });
+      JSON.parse(JSON.stringify({ responseContext: {}, contents: { list: [tile('x1', 'Same', 'One'), tile('x2', 'Same', 'Two')] } }));
+      location.hash = '#/browse?c=VLx';
+      document.body.insertAdjacentHTML('beforeend', '<ytlr-tile-renderer class="zylon-focus"><yt-formatted-string>Same</yt-formatted-string><yt-formatted-string>Two</yt-formatted-string></ytlr-tile-renderer>');
+    });
+    await page.waitForFunction(() => window.early.length, null, { timeout: 3000 });
+    assert.deepEqual(await page.evaluate(() => window.early), ['x2']);
   } finally {
     await browser.close();
   }
