@@ -521,6 +521,11 @@ test('the queue is a list when only the audio plays', async () => {
     await page.waitForSelector('.has-album #queue');
     assert.equal(await page.innerText('#album'), 'The album');
     assert.deepEqual(await page.$$eval('#queue i', (all) => all.map((i) => [i.textContent, i.style.backgroundImage])), [['1', ''], ['2', '']]);
+    // The page you open an album from has its songs, so they're there before YouTube's reply.
+    await page.evaluate((r) => { JSON.parse(r); location.hash = '#/watch?v=y1&list=OLAK5uy_y'; }, JSON.stringify({ responseContext: {},
+      contents: { list: [song('y1'), song('y2')] } }).replace(/PL1/g, 'OLAK5uy_y'));
+    await page.waitForFunction(() => [...document.querySelectorAll('#queue b')].map((b) => b.textContent).join() === 'Song y1,Song y2', null, { timeout: 1000 });
+    assert.equal(await page.innerText('#album'), '', 'not the name of the album before');
     await page.evaluate(() => { document.querySelector('ytlr-audio-player-overlay').style.display = 'none'; });
     await page.waitForSelector('.has-queue', { state: 'detached' });
   } finally {
@@ -574,6 +579,10 @@ test('the player keeps the version you chose, gets the other ready, and has Shuf
     assert.deepEqual(await open('a-video'), ['VIDEO_MODE', undefined]);
     assert.deepEqual(await open('a'), ['AUDIO_MODE', undefined], 'chose the song again');
     assert.deepEqual(await open('b-video'), ['AUDIO_MODE', undefined], 'gets a cover instead of being replaced');
+    const starts = (body) => page.evaluate((request) => JSON.stringify(request), { context: { client: {} }, playlistId: 'PL1', ...body })
+      .then(() => open('a-video')).then(() => page.evaluate(() => window.reply.currentVideoEndpoint.watchEndpoint.videoId));
+    assert.equal(await starts({ source: 'POLL_PLAYLIST_FRESHNESS_SOURCE_WATCH_NEXT' }), 'a-video', 'a check for changes opens nothing');
+    assert.equal(await starts({}), 'a', 'an opened list starts with the version you chose');
 
     const controls = await page.evaluate(() => {
       const all = window.reply.transportControls.transportControlsRenderer;
