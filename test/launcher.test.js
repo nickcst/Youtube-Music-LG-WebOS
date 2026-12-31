@@ -272,7 +272,7 @@ test('names follow the TV language, with English as the fallback', async () => {
       lines.forEach((l) => assert.equal(l.split('|').length, parts, l));
       return lines.map((l) => l.trim().split(':')[0]);
     };
-    assert.deepEqual(count('webOSUserScripts/userScript.js', 23), count('text.js', 3));
+    assert.deepEqual(count('webOSUserScripts/userScript.js', 26), count('text.js', 3));
   } finally {
     await browser.close();
   }
@@ -309,12 +309,12 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
       event.keyCode = 13;
       document.body.dispatchEvent(event);
     }, at);
-    const off = [2, 'Liquid Glass: Off', 0, false];
-    const on = [2, 'Liquid Glass: Everywhere', 2, true];
+    const off = [3, 'Liquid Glass: Off', 0, false];
+    const on = [3, 'Liquid Glass: Everywhere', 2, true];
     assert.deepEqual(await state(), off);
     await press(1);
     const glass = () => page.evaluate(() => document.documentElement.classList.contains('liquid-glass'));
-    assert.deepEqual(await state(), [2, 'Liquid Glass: Player only', 1, false]);
+    assert.deepEqual(await state(), [3, 'Liquid Glass: Player only', 1, false]);
     assert.equal(await glass(), false, 'not outside the player');
     await page.evaluate(() => { document.body.className = 'WEB_PAGE_TYPE_WATCH'; });
     assert.equal(await glass(), true, 'in the player');
@@ -616,6 +616,108 @@ test('a radio gets Shuffle and Repeat too, which YouTube leaves out', async () =
         on: document.querySelector('[data-button=shuffle]').getAttribute('data-on') };
     });
     assert.deepEqual(result, { types: ['SHUFFLE', 'REPEAT', 'OTHER'], off: 'b', played: 'abcd', same: [true, true, true], back: true, stored: 'b', on: 'yes' });
+  } finally {
+    await browser.close();
+  }
+});
+
+test('with seamless switching, the video keeps playing and only its cover comes and goes', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body>
+      <ytlr-audio-player-overlay style="height:9px"></ytlr-audio-player-overlay><div id="ytlr-player__player-container-player"></div><script>
+      window.preloaded = 0; Object.assign(document.getElementById('ytlr-player__player-container-player'), { getPlayerState: () => 1, getCurrentTime: () => 9,
+        getDuration: () => 99, getVideoData: () => ({ video_id: 'a-video' }), preloadVideoByPlayerVars: () => { preloaded++; } });
+      const show = (on) => { document.querySelector('ytlr-audio-player-overlay').style.display = on ? 'block' : 'none'; }; show(false);</script>` }));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv#/watch?v=a-video&list=PL1');
+    const open = (video, list) => page.evaluate(([videoId, playlistId]) => {
+      const song = (id, type) => ({ tileRenderer: { metadata: { tileMetadataRenderer: { title: { simpleText: id } } },
+        onSelectCommand: { watchEndpoint: { videoId: id, playlistId,
+          watchEndpointMusicSupportedConfigs: { watchEndpointMusicConfig: { musicVideoType: 'MUSIC_VIDEO_TYPE_' + type } } } } } });
+      const wrapped = (name) => ({ playlistPanelVideoWrapperRenderer: { primaryRenderer: song(name, 'ATV'),
+        counterpart: [{ counterpartRenderer: song(name + '-video', 'OMV') }] } });
+      const other = /-video/.test(videoId) ? videoId.slice(0, -6) : videoId + '-video';
+      const reply = JSON.parse(JSON.stringify({ responseContext: {}, currentVideoEndpoint: { watchEndpoint: { videoId, playlistId } },
+        transportControls: { transportControlsRenderer: { promotedActions: [{ type: 'TRANSPORT_CONTROLS_BUTTON_TYPE_AV_TOGGLE',
+          button: { buttonRenderer: { text: { simpleText: 'Switch' }, command: { watchEndpoint: { videoId: other } } } } }] } },
+        contents: { singleColumnWatchNextResults: {
+          autoplay: { autoplay: { sets: [{ mode: 'NORMAL', nextVideoRenderer: { autoplayEndpointRenderer: { endpoint: { watchEndpoint: { videoId: 'b' } } } } }] } },
+          pivot: { sectionListRenderer: { contents: [{ shelfRenderer: { content: { horizontalListRenderer: { items: [wrapped('a'), wrapped('b')] } } } }] } } } } }));
+      const controls = reply.transportControls.transportControlsRenderer;
+      const watch = reply.contents.singleColumnWatchNextResults;
+      window.press = () => {
+        const command = controls.promotedActions[0].button.buttonRenderer.command;
+        return command.watchEndpoint ? command.watchEndpoint.videoId : command.commandExecutorCommand.commands.map((c) => c.signalAction.signal).join();
+      };
+      const run = ((reply.onUiReady || {}).commandExecutorCommand || { commands: [] }).commands;
+      return { starts: run.map((c) => c.watchEndpoint && c.watchEndpoint.videoId).filter(Boolean)[0],
+        mode: run.map((c) => c.signalAction && c.signalAction.signal).filter(Boolean).pop(),
+        press: window.press(), covers: (controls.settingActions || []).some((a) => /MUSIC_DISPLAY/.test(a.type)),
+        next: watch.autoplay.autoplay.sets[0].nextVideoRenderer.autoplayEndpointRenderer.endpoint.watchEndpoint.videoId,
+        list: watch.pivot.sectionListRenderer.contents[0].shelfRenderer.content.horizontalListRenderer.items.map((i) => (i.tileRenderer ? i.tileRenderer.onSelectCommand.watchEndpoint.videoId : 'both')) };
+    }, [video, list]);
+    const set = (seamless, mode) => page.evaluate(([a, b]) => { localStorage.setItem('seamless', a); localStorage.setItem('songMode', b); }, [seamless, mode]);
+    await set('0', 'AUDIO');
+    assert.deepEqual(await open('a', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'a-video', covers: false, next: 'b', list: ['both', 'both'] }, 'off: as before');
+    await set('1', 'AUDIO');
+    assert.deepEqual(await open('a', 'PL1'), { starts: 'a-video', mode: 'AUDIO_MODE', press: 'a-video', covers: false, next: 'b-video', list: ['a-video', 'b-video'] });
+    assert.deepEqual(await open('a-video', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'AUDIO_MODE', covers: true, next: 'b-video', list: ['a-video', 'b-video'] });
+    await page.evaluate(() => show(true));
+    await page.waitForSelector('.is-covered');
+    assert.equal(await page.evaluate(() => press()), 'VIDEO_MODE');
+    const saved = () => page.evaluate(() => localStorage.getItem('songMode'));
+    await page.evaluate(() => show(false));
+    await page.waitForTimeout(700);
+    assert.equal(await saved(), 'AUDIO', 'the cover can go away without you choosing that');
+    await page.evaluate(() => show(true));
+    await page.waitForSelector('.is-covered');
+    await page.keyboard.press('Enter');
+    await page.evaluate(() => show(false));
+    await page.waitForFunction(() => localStorage.getItem('songMode') === 'VIDEO', null, { timeout: 2000 });
+    assert.equal(await page.evaluate(() => window.preloaded), 0, 'nothing else to load');
+    assert.deepEqual((await open('a', 'OLAK5uy_x')).list, ['both', 'both'], 'an album keeps its own songs');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('the player without video stays on the screen between songs, with the same button selected', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const item = (id) => ({ tileRenderer: { metadata: { tileMetadataRenderer: { title: { simpleText: 'Song ' + id } } },
+      onSelectCommand: { watchEndpoint: { videoId: id, playlistId: 'PL1' } } } });
+    // A stand-in for YouTube's player: OK clears it, and later it starts over at Play.
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body><style>ytlr-watch-page *{display:block;min-height:5px}.off{display:none}
+      yt-button-container{position:absolute;width:20px;height:20px}</style><ytlr-watch-page><ytlr-watch-default class="zylon-focus">
+      <ytlr-audio-player-overlay><ytlr-thumbnail-details></ytlr-thumbnail-details></ytlr-audio-player-overlay>
+      <div><ytlr-watch-metadata><ytlr-video-title-tray><yt-formatted-string>Song a</yt-formatted-string></ytlr-video-title-tray></ytlr-watch-metadata></div>
+      <ytlr-player-actions-container><div idomkey="skipPrevious"><yt-button-container style="left:0"></yt-button-container></div>
+      <div idomkey="playPause"><yt-button-container style="left:40px"></yt-button-container></div>
+      <div idomkey="skipNext"><yt-button-container style="left:80px"></yt-button-container></div></ytlr-player-actions-container>
+      </ytlr-watch-default></ytlr-watch-page><script>
+      const all = document.querySelectorAll('yt-button-container'); const box = document.querySelector('ytlr-player-actions-container'); let at = 1;
+      const to = (n) => { at = n; all.forEach((b, i) => { b.className = i === n ? 'zylon-focus' : ''; }); }; to(1);
+      document.addEventListener('keydown', (e) => { if (e.keyCode === 39) to(Math.min(at + 1, 2)); if (e.keyCode === 37) to(Math.max(at - 1, 0));
+        if (e.keyCode === 13 && e.isTrusted) { to(-1); box.setAttribute('class', 'off'); location.hash = '#/watch?v=b&list=PL1';
+          setTimeout(() => { box.setAttribute('class', ''); document.querySelector('ytlr-video-title-tray yt-formatted-string').textContent = 'Song b';
+            to(1); }, 900); } });</script>` }));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv#/watch?v=a&list=PL1');
+    await page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, currentVideoEndpoint: { watchEndpoint: { videoId: 'a', playlistId: 'PL1' } },
+      contents: { singleColumnWatchNextResults: { pivot: { sectionListRenderer: { contents: [
+        { shelfRenderer: { content: { horizontalListRenderer: { items: [item('a'), item('b')] } } } }] } } } } }));
+    await page.waitForSelector('.has-queue');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#picture', { state: 'attached', timeout: 500 });
+    await page.waitForFunction(() => document.querySelector('#picture ytlr-video-title-tray').textContent.trim() === 'Song b', null, { timeout: 500 });
+    assert.equal(await page.evaluate(() => document.querySelectorAll('#picture .zylon-focus').length), 0);
+    assert.equal(await page.textContent('#queue .playing b'), 'Song b');
+    await page.waitForSelector('#picture', { state: 'detached', timeout: 4000 });
+    assert.equal(await page.evaluate(() => at), 2, 'still on Next');
   } finally {
     await browser.close();
   }
