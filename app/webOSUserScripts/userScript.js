@@ -384,21 +384,42 @@
   // for them too and adds them as rows. The results wait for that, but not for long.
   var ONLY_CHANNELS = 'EgIQAg==';
   var ONLY_PLAYLISTS = 'EgIQAw==';
-  var LONGEST_WAIT = 2500;
+  // YouTube gives up after 5 seconds and asks again.
+  var LONGEST_WAIT = 4300;
+  // What was found for the reply being read, and for all recent ones: you can search again
+  // before the first results are there.
   var extras = null;
+  var searches = [];
+  // Rows that came too late are there when YouTube asks again.
+  var known = {};
+  // Those under way, with who waits for them.
+  var underWay = {};
+
+  function pickExtras(text) {
+    extras = null;
+    searches.forEach(function (one) {
+      if (one.request.readyState === 4 && one.request.status === 200 && one.request.responseText === text) extras = one;
+    });
+    if (!extras) return;
+    searches.splice(0, searches.indexOf(extras) + 1);
+    searchedPodcasts = extras.podcastsOnly;
+    searchedFor = extras.sent;
+  }
 
   function askForMore(results, url, headers, text) {
     var body = parse(text);
     if (!body || typeof body.query !== 'string' || !body.query || body.continuation || body.params) return;
     var query = body.query;
     if (query === searchedFor) query = query.slice(0, -ADDED_WORD.length);
-    var found = extras = { query: query };
+    var found = { query: query, request: results, podcastsOnly: searchedPodcasts, sent: body.query === query ? null : body.query };
+    searches = searches.concat(found).slice(-5);
     var left = 0;
     var waiting = [];
     var done = false;
     var finish = function () {
       if (done) return;
       done = true;
+      if (results.readyState !== 4) return;
       waiting.forEach(function (type) {
         var event = document.createEvent('Event');
         event.initEvent(type, false, false);
@@ -406,60 +427,101 @@
       });
     };
     var ask = function (name, words, only) {
-      var request = new XMLHttpRequest();
+      var key = only + words;
+      if (known[key]) {
+        found[name] = known[key];
+        return;
+      }
       left++;
-      request.onloadend = function () {
-        try {
-          if (request.status === 200) found[name] = parse(request.responseText);
-        } catch (e) { /* the results without this row */ }
+      var arrived = function (reply) {
+        if (reply) found[name] = reply;
         if (--left === 0) finish();
       };
-      openRequest.call(request, 'POST', url, true);
-      headers.forEach(function (header) { request.setRequestHeader(header[0], header[1]); });
+      if (underWay[key]) {
+        underWay[key].push(arrived);
+        return;
+      }
+      var waiters = underWay[key] = [arrived];
       body.query = words;
       body.params = only;
-      sendRequest.call(request, stringify(body));
+      var message = stringify(body);
+      var tries = 0;
+      var send = function () {
+        if (waiters !== underWay[key]) return;
+        var request = new XMLHttpRequest();
+        tries++;
+        request.onloadend = function () {
+          tries--;
+          if (waiters !== underWay[key] || (request.status !== 200 && tries)) return;
+          delete underWay[key];
+          if (request.status === 200) known[key] = request.responseText;
+          waiters.forEach(function (tell) { tell(known[key]); });
+        };
+        openRequest.call(request, 'POST', url, true);
+        headers.forEach(function (header) { request.setRequestHeader(header[0], header[1]); });
+        sendRequest.call(request, message);
+      };
+      send();
+      // Now and then one hangs for seconds, while the same question gets an answer at once.
+      setTimeout(send, 1500);
     };
     results.holdBack = function (event) {
-      if (done || results.readyState !== 4) return;
+      if (done || results.readyState !== 4 || results.status !== 200) return;
       event.stopImmediatePropagation();
       waiting.push(event.type);
     };
     setTimeout(finish, LONGEST_WAIT);
+    if (Object.keys(known).length > 12) known = {};
     ask('podcasts', searchedPodcasts ? query : query + ' podcast', ONLY_PLAYLISTS);
-    if (searchedPodcasts) return;
+    if (searchedPodcasts) {
+      if (!left) done = true;
+      return;
+    }
     ask('artists', query, ONLY_CHANNELS);
     ask('albums', /\balbum/i.test(query) ? query : query + ' album', ONLY_PLAYLISTS);
     ask('playlists', MUSIC_WORDS.test(query) ? query : query + ' music', ONLY_PLAYLISTS);
+    if (!left) done = true;
   }
 
   var openRequest = XMLHttpRequest.prototype.open;
   var sendRequest = XMLHttpRequest.prototype.send;
   var setHeader = XMLHttpRequest.prototype.setRequestHeader;
+  // YouTube says what to call before it opens a request, so holding back a reply only works
+  // from the moment the request is made.
+  var RealRequest = window.XMLHttpRequest;
+  window.XMLHttpRequest = function () {
+    var request = new RealRequest();
+    ['readystatechange', 'load', 'loadend'].forEach(function (type) {
+      request.addEventListener(type, function (event) { if (request.holdBack) request.holdBack(event); });
+    });
+    return request;
+  };
+  window.XMLHttpRequest.prototype = RealRequest.prototype;
+  ['UNSENT', 'OPENED', 'HEADERS_RECEIVED', 'LOADING', 'DONE'].forEach(function (name, i) { window.XMLHttpRequest[name] = i; });
   XMLHttpRequest.prototype.open = function (method, url) {
     this.searchUrl = /\/youtubei\/v1\/search(\?|$)/.test(url) ? url : null;
     this.searchHeaders = [];
+    this.nextUrl = /\/youtubei\/v1\/next(\?|$)/.test(url) ? url : null;
+    this.isYouTube = /\/youtubei\/v1\//.test(url);
     this.holdBack = null;
-    if (this.searchUrl && !this.isWatched) {
-      this.isWatched = true;
-      // Added here to come before YouTube's own listeners.
-      var request = this;
-      ['readystatechange', 'load', 'loadend'].forEach(function (type) {
-        request.addEventListener(type, function (event) { if (request.holdBack) request.holdBack(event); });
-      });
-    }
     return openRequest.apply(this, arguments);
   };
   XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
-    if (this.searchUrl) this.searchHeaders.push([name, value]);
+    if (this.searchUrl || this.nextUrl) this.searchHeaders.push([name, value]);
+    if (this.isYouTube && /^authorization$/i.test(name)) signIn = value;
     return setHeader.apply(this, arguments);
   };
   XMLHttpRequest.prototype.send = function (body) {
     try {
       if (this.searchUrl && typeof body === 'string') askForMore(this, this.searchUrl, this.searchHeaders, body);
+      if (this.nextUrl && /"videoId"/.test(body)) lastNext = { url: this.nextUrl, headers: this.searchHeaders, body: body };
     } catch (e) { /* search without the extra rows */ }
     return sendRequest.apply(this, arguments);
   };
+
+  // How YouTube last asked what comes after a song: see askNext.
+  var lastNext = null;
+  var signIn = null;
 
   function lockup(item) {
     var view = item.lockupViewModel || {};
@@ -501,7 +563,7 @@
   }
 
   function extraRow(name, keep) {
-    var reply = extras[name];
+    var reply = extras[name] && parse(extras[name]);
     var list = reply && reply.contents && reply.contents.sectionListRenderer;
     var section = list && list.contents && list.contents.filter(rowOf)[0];
     if (!section) return null;
@@ -743,6 +805,7 @@
   var mix = { list: null, on: false, past: [], next: null, isOurs: false };
 
   function playingId() {
+    if (behind && !isWatching()) return behind.id;
     // A list can be opened without naming a song.
     return (/[?&]v=([^&]*)/.exec(window.location.hash) || [])[1] ||
       (/^#\/watch\?/.test(window.location.hash) && answeredFor) || undefined;
@@ -1611,7 +1674,10 @@
         addSettings(value);
         showCharts(value);
         if (/_SHORT|reelWatchEndpoint/.test(text)) removeShorts(value);
-        if (/^#\/search/.test(window.location.hash)) tidySearch(value);
+        if (/^#\/search/.test(window.location.hash)) {
+          if (value.contents) pickExtras(text);
+          tidySearch(value);
+        }
         var watch = value.contents && value.contents.singleColumnWatchNextResults;
         if (!watch && (value.contents || value.continuationContents || value.onResponseReceivedActions)) {
           songsHere = value.contents ? [] : songsHere.slice(-400);
@@ -1628,6 +1694,7 @@
           versionsInstead(watch);
           moveButtons(watch, value);
           keepMode(value);
+          noteFollows(watch, answeredFor);
         }
         var moreSongs = value.continuationContents && value.continuationContents.horizontalListContinuation;
         if (moreSongs && moreSongs.items) {
@@ -1696,6 +1763,25 @@
     TEXT_ON_VIDEO + ' { background-color: transparent !important;' +
     'text-shadow: 0 0 .1vw #000, 0 0 .2vw #000, 0 0 .4vw rgba(0, 0, 0, .8), 0 0 .8vw rgba(0, 0, 0, .7) !important }' +
     'ytlr-progress-bar [dir=ltr] > span, yt-icon-button > div yt-formatted-string { color: #fff !important }' +
+    // What plays while you browse. The video keeps its size, so its quality doesn't drop.
+    '.plays-behind ytlr-player#player-container { display: block !important; visibility: hidden !important }' +
+    '#now-playing { display: none; position: fixed; z-index: 5; top: 3.45vw; right: 15vw; width: 23vw; height: 3.75vw;' +
+    'box-sizing: border-box; padding: .35vw 3.9vw 0 4.1vw; border-radius: 1.9vw; cursor: pointer;' +
+    'background: rgba(52, 52, 60, .96); color: #fff; font-family: Roboto, sans-serif; line-height: 1.5vw }' +
+    // The rest of the page steps back while the bar is selected.
+    '.bar-focus body > :not(#now-playing) { opacity: .5 }' +
+    '#now-playing.song { box-shadow: 0 0 0 .25vw #fff }' +
+    '.plays-behind #now-playing { display: block }' +
+    '#now-playing > b, #now-playing > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }' +
+    '#now-playing > b { font-size: 1.15vw; font-weight: 500 } #now-playing > span { font-size: 1vw; color: #aaa }' +
+    '#now-playing > i { position: absolute; top: .475vw; left: .6vw; width: 2.8vw; height: 2.8vw; border-radius: 50%; background: #222 center / cover }' +
+    '#now-playing > u { position: absolute; top: .375vw; right: .5vw; width: 3vw; height: 3vw; border-radius: 50% }' +
+    '#now-playing.pause > u { background: rgba(255, 255, 255, .3); box-shadow: 0 0 0 .2vw #fff }' +
+    '#now-playing > u::before { content: ""; position: absolute; top: .95vw; left: 1vw; width: .35vw; height: 1.1vw; border: solid #fff; border-width: 0 .33vw }' +
+    '#now-playing.paused > u::before { left: 1.1vw; top: .85vw; width: 0; height: 0; border-width: .65vw 0 .65vw 1.05vw; border-color: transparent transparent transparent #fff }' +
+    '#now-playing > div { position: absolute; bottom: .2vw; left: 4.1vw; right: 3.9vw; height: .15vw; background: rgba(255, 255, 255, .2) }' +
+    '#now-playing > div > s { display: block; width: 0; height: 100%; background: #f03 }' +
+    '[dir=rtl] #now-playing { right: auto; left: 15vw }' +
     // The queue as a list, when YouTube plays only the audio.
     '.has-queue ytlr-audio-player-overlay > div:last-child { transform: translateX(-22vw) }' +
     '.has-queue [dir=rtl] ytlr-audio-player-overlay > div:last-child { transform: translateX(22vw) }' +
@@ -2596,6 +2682,441 @@
       pressing = true;
       press((event.keyCode === DOWN) === (document.body.dir !== 'rtl') ? RIGHT : LEFT);
       pressing = false;
+    }, true);
+  });
+
+  // YouTube stops the music when you leave the player. Here it goes on while you browse,
+  // also with the next songs. YouTube has one player, and its app asks that to stop, play
+  // and so on through one object, which is what guard() gets hold of.
+  var behind = null;
+  var leaving = null;
+  var tube = null;
+  var listeners = [];
+  var lastVars = null;
+  var isPreviewing = false;
+  var follows = {};
+  var lastSong = null;
+  var LEAVE_TIME = 200;
+
+  function isWatching() {
+    return /^#\/watch/.test(window.location.hash);
+  }
+
+  // Runs done with each value the property gets.
+  function whenSet(object, name, done) {
+    var value = object[name];
+    if (value) value = done(value) || value;
+    Object.defineProperty(object, name, {
+      configurable: true,
+      enumerable: true,
+      get: function () { return value; },
+      set: function (to) { value = (to && done(to)) || to; }
+    });
+  }
+
+  try {
+    whenSet(window, 'yt', function (yt) {
+      whenSet(yt, 'player', function (player) {
+        whenSet(player, 'instances', function (instances) {
+          whenSet(instances, 'createFromWebPlayerContextConfig', function (create) {
+            return function () {
+              var made = create.apply(this, arguments);
+              try {
+                guard(made);
+              } catch (e) { /* the music stops, as YouTube does it */ }
+              return made;
+            };
+          });
+        });
+      });
+    });
+  } catch (e) { /* the same */ }
+
+  function guard(api) {
+    if (!api || !api.stopVideo || !api.loadVideoByPlayerVars || !api.addEventListener) return;
+    var own = {};
+    ['stopVideo', 'loadVideoByPlayerVars', 'pauseVideo', 'playVideo', 'seekTo', 'setInline', 'mute', 'setVolume',
+      'addEventListener', 'getPlayerState', 'getVideoData', 'getCurrentTime', 'getDuration'].forEach(function (name) {
+      own[name] = function () { return api[name].apply(api, arguments); };
+      if (!api[name]) return;
+      var real = api[name];
+      own[name] = function () { return real.apply(api, arguments); };
+    });
+    tube = own;
+    own.addEventListener('onStateChange', function (state) { if (state === 0) setTimeout(followOn, 0); });
+    api.addEventListener = function (type, listener) {
+      listeners.push([type, listener]);
+      return own.addEventListener.apply(null, arguments);
+    };
+    api.stopVideo = function () {
+      if (document.hidden) behind = null;
+      else if (behind && !isWatching()) return;
+      else if (canStay()) {
+        if (!isWatching()) return stay();
+        // Going back, YouTube stops the music just before the page changes.
+        if (!leaving) leaving = { at: Date.now(), args: arguments, timer: setInterval(leave, 10) };
+        return;
+      }
+      return own.stopVideo.apply(null, arguments);
+    };
+    api.pauseVideo = function () {
+      if (leaving) leave();
+      // The player's page pauses it as well on its way out.
+      if (behind && !isWatching() && (isPreviewing || Date.now() - behind.since < 1000)) return;
+      return own.pauseVideo.apply(null, arguments);
+    };
+    api.setInline = function (isInline) {
+      if (leaving) leave();
+      if (!behind || isWatching()) return own.setInline.apply(null, arguments);
+      isPreviewing = !!isInline;
+    };
+    ['mute', 'setVolume', 'seekTo'].forEach(function (name) {
+      api[name] = function () {
+        if (!behind || isWatching() || !isPreviewing) return own[name].apply(null, arguments);
+      };
+    });
+    api.loadVideoByPlayerVars = function (vars) {
+      var isPreview = !!(vars && vars.is_inline_playback_no_ad);
+      if (leaving) leave(true);
+      // YouTube's short previews would replace the music.
+      if (isPreview && behind) return;
+      if (!isPreview) lastVars = vars;
+      var before = behind;
+      behind = null;
+      isPreviewing = false;
+      if (before && vars && vars.video_id === before.id && isOn(tube.getPlayerState())) return setTimeout(goOn, 0);
+      return own.loadVideoByPlayerVars.apply(null, arguments);
+    };
+  }
+
+  function isOn(state) {
+    return state === 1 || state === 2 || state === 3;
+  }
+
+  function canStay() {
+    var hasAd = document.querySelector('.ad-showing');
+    return isOn(tube.getPlayerState()) && !hasAd && !!(tube.getVideoData() || {}).video_id;
+  }
+
+  function leave(isNow) {
+    if (!leaving) return;
+    var isGone = !isWatching();
+    if (!isGone && !isNow && Date.now() - leaving.at < LEAVE_TIME) return;
+    var args = leaving.args;
+    clearInterval(leaving.timer);
+    leaving = null;
+    if (isGone && !isNow) stay();
+    else tube.stopVideo.apply(null, args);
+  }
+
+  function stay() {
+    var data = tube.getVideoData() || {};
+    var id = data.video_id;
+    var list = queued(id) ? queueId : data.list;
+    if (!list && lastSong && lastSong.id === id) list = lastSong.list;
+    isPreviewing = false;
+    behind = { id: id, list: list || null, since: Date.now(), wentWell: Date.now(), failed: 0 };
+    showBar();
+  }
+
+  // Back in the player with the song that plays already: YouTube hears what it would have
+  // heard from loading it.
+  function goOn() {
+    if (tube.getPlayerState() === 2) tube.playVideo();
+    tell('videodatachange', 'dataloaded');
+    tell('onStateChange', tube.getPlayerState());
+    showBar();
+  }
+
+  function tell(type, what) {
+    listeners.forEach(function (one) {
+      try {
+        if (one[0] === type && typeof one[1] === 'function') one[1](what);
+      } catch (e) { /* YouTube's own */ }
+    });
+  }
+
+  // What YouTube said comes after a song.
+  function noteFollows(watch, id) {
+    var auto = watch.autoplay && watch.autoplay.autoplay;
+    if (Object.keys(follows).length > 5) follows = {};
+    if (id && auto && auto.sets) follows[id] = auto.sets;
+  }
+
+  function following(isNext) {
+    var sets = follows[behind.id] || [];
+    var mode = repeat.state === REPEAT + 'ALL' ? 'LOOP' : 'NORMAL';
+    var set = sets.filter(function (one) { return one.mode === mode; })[0] || sets[0] || {};
+    var one = isNext ? set.nextVideoRenderer || set.autoplayVideoRenderer : set.previousVideoRenderer;
+    var to = one && one.autoplayEndpointRenderer && one.autoplayEndpointRenderer.endpoint;
+    if (to && to.watchEndpoint && to.watchEndpoint.videoId) return to.watchEndpoint;
+    var at = queue.indexOf(queued(behind.id));
+    var item = at >= 0 && queue[at + (isNext ? 1 : -1)];
+    if (at >= 0 && !item && isNext && mode === 'LOOP') item = queue[0];
+    if (!item || !item.id) return null;
+    var version = (item.versions && item.versions[wantedVersion()]) || item;
+    return (version.command && version.command.watchEndpoint) || { videoId: version.id, playlistId: version.list || queueId };
+  }
+
+  // The song has ended.
+  function followOn() {
+    if (!behind || isWatching() || tube.getPlayerState() !== 0) return;
+    if (repeat.state === REPEAT + 'ONE') {
+      tube.seekTo(0);
+      tube.playVideo();
+    } else {
+      playBehind(following(true));
+    }
+  }
+
+  function playBehind(to) {
+    if (!to) {
+      behind = null;
+      tube.stopVideo();
+      showBar();
+      return;
+    }
+    var vars = {};
+    for (var key in lastVars) vars[key] = lastVars[key];
+    // These belong to the song before. The player asks for the sign-in by itself.
+    ['start', 'end', 'itct', 'csi_timer', 'pause_at_start', 'player_response_cache_token', 'player_params',
+      'default_active_source_video_id', 'oauth_token', 'cco', 'rco'].forEach(function (name) { delete vars[name]; });
+    vars.video_id = to.videoId;
+    vars.list = vars.tracking_list = to.playlistId || behind.list;
+    if (!vars.list) delete vars.list, delete vars.tracking_list;
+    if (to.playerParams) vars.player_params = to.playerParams;
+    vars.watch_endpoint = to;
+    vars.autoplay = vars.autonav = '1';
+    behind = { id: to.videoId, list: vars.list || null, since: Date.now(), wentWell: Date.now(), failed: behind.failed };
+    ready = ready.filter(function (id) { return id !== to.videoId; });
+    tube.loadVideoByPlayerVars(vars);
+    askNext(to);
+    showBar();
+  }
+
+  // Asks YouTube what comes after this song, the way its player's page does.
+  function askNext(to) {
+    if (!lastNext || follows[to.videoId]) return;
+    var body = parse(lastNext.body);
+    ['continuation', 'params', 'playerParams', 'playlistIndex', 'playlistSetVideoId'].forEach(function (name) { delete body[name]; });
+    body.videoId = to.videoId;
+    if (to.playlistId) body.playlistId = to.playlistId;
+    else delete body.playlistId;
+    if (to.params) body.params = to.params;
+    if (to.index) body.playlistIndex = to.index;
+    var request = new XMLHttpRequest();
+    request.onload = function () {
+      // JSON.parse here also reads the queue: see above.
+      if (request.status === 200 && behind && behind.id === to.videoId) JSON.parse(request.responseText);
+    };
+    openRequest.call(request, 'POST', lastNext.url, true);
+    lastNext.headers.forEach(function (header) {
+      var isSignIn = /^authorization$/i.test(header[0]);
+      setHeader.call(request, header[0], (isSignIn && signIn) || header[1]);
+    });
+    sendRequest.call(request, stringify(body));
+  }
+
+  // Goes to the next song if one doesn't start, and gets the next one ready.
+  function keepPlaying() {
+    if (isWatching()) {
+      var id = playingId();
+      var list = (/[?&]list=([^&]*)/.exec(window.location.hash) || [])[1];
+      if (id && (!lastSong || lastSong.id !== id)) saveSong(id, list || (queued(id) && queueId));
+    }
+    if (behind && !isWatching()) {
+      if (!lastSong || lastSong.id !== behind.id) saveSong(behind.id, behind.list);
+      var state = tube.getPlayerState();
+      if (state === 0) followOn();
+      else if (state === 1 || state === 2) {
+        behind.wentWell = Date.now();
+        behind.failed = 0;
+        var next = state === 1 && tube.getCurrentTime() > 8 && repeat.state !== REPEAT + 'ONE' && following(true);
+        var player = next && document.getElementById('ytlr-player__player-container-player');
+        if (player && player.preloadVideoByPlayerVars && behind.next !== next.videoId) {
+          behind.next = next.videoId;
+          makeReady(player, { id: next.videoId, list: next.playlistId, command: { watchEndpoint: next } }, true);
+        }
+      } else if (Date.now() - behind.wentWell > 15000) {
+        behind.failed++;
+        playBehind(behind.failed < 3 ? following(true) : null);
+      }
+    }
+    showBar();
+  }
+  setInterval(function () {
+    try {
+      keepPlaying();
+    } catch (e) { /* the song goes on */ }
+  }, 500);
+
+  window.addEventListener('hashchange', function () { if (tube) showBar(); });
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden || !behind) return;
+    // YouTube, too, stops when you leave the app.
+    behind = null;
+    tube.stopVideo();
+    showBar();
+  });
+
+  function saveSong(id, list) {
+    lastSong = { id: id, list: list || null };
+  }
+
+  function openPlayer() {
+    selectBar(null);
+    window.location.hash = '#/watch?v=' + behind.id + (behind.list ? '&list=' + behind.list : '');
+  }
+
+  // What plays, between the search field and YouTube's logo.
+  var bar = null;
+  var barCover = null;
+
+  function showBar() {
+    var show = !!behind && !isWatching() && !!document.body;
+    document.documentElement.classList[show ? 'add' : 'remove']('plays-behind');
+    if (!show) return selectBar(null);
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'now-playing';
+      ['i', 'b', 'span', 'u', 'div'].forEach(function (name) { bar.appendChild(document.createElement(name)); });
+      bar.lastChild.appendChild(document.createElement('s'));
+      document.body.appendChild(bar);
+    }
+    var item = queued(behind.id) || {};
+    var data = tube.getVideoData() || {};
+    var isNew = data.video_id === behind.id;
+    var parts = bar.children;
+    setText(parts[1], item.title || (isNew && data.title) || '');
+    setText(parts[2], item.artist || (isNew && data.author) || '');
+    if (barCover !== behind.id) {
+      var id = barCover = behind.id;
+      parts[0].style.backgroundImage = 'url(https://i.ytimg.com/vi/' + (item.versions ? item.versions.AUDIO.id : id) + '/mqdefault.jpg)';
+    }
+    var name = (tube.getPlayerState() === 2 ? 'paused ' : '') + (selected || '');
+    if (bar.className !== name) bar.className = name;
+    placeBar();
+    var all = isNew ? tube.getDuration() : 0;
+    parts[4].firstChild.style.width = (all > 0 ? Math.min(100, 100 * tube.getCurrentTime() / all) : 0) + '%';
+  }
+
+  ['mousedown', 'mouseup', 'click'].forEach(function (type) {
+    window.addEventListener(type, function (event) {
+      if (!bar || !bar.contains(event.target)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (type !== 'mousedown' || event.button || !behind) return;
+      if (event.target === bar.children[3]) remote(179);
+      else openPlayer();
+    }, true);
+  });
+
+  function placeBar() {
+    var isRtl = document.body.dir === 'rtl';
+    var wide = window.innerWidth;
+    var gap = wide * .015;
+    // The free space, from the side of the search field to the side of the logo.
+    var from = 0;
+    var to = wide * .85;
+    var logo = document.querySelector('ytlr-logo-entity');
+    var search = document.querySelector('ytlr-search-bar yt-focus-container, ytlr-search-bar');
+    var edges = logo && isShown(logo) && logo.getBoundingClientRect();
+    if (edges && edges.width > 0) to = (isRtl ? wide - edges.right : edges.left) - gap;
+    edges = search && isShown(search) && search.getBoundingClientRect();
+    if (edges && edges.width < wide * .6 && edges.bottom > 0) from = (isRtl ? wide - edges.left : edges.right) + gap;
+    var width = Math.round(Math.max(wide * .13, Math.min(wide * .23, to - from)));
+    var away = Math.round(wide - to);
+    if (bar.style.width !== width + 'px') bar.style.width = width + 'px';
+    var side = isRtl ? 'left' : 'right';
+    if (bar.style[side] !== away + 'px') bar.style[side] = away + 'px';
+  }
+
+  // Selecting it with the arrows: Up from the top of a page, or Right from the search field.
+  // YouTube doesn't know about the bar, so it doesn't get the keys meanwhile.
+  var selected = null;
+  var okIsDown = false;
+
+  function selectBar(part) {
+    if (selected === part) return;
+    selected = part;
+    document.documentElement.classList[part ? 'add' : 'remove']('bar-focus');
+    if (part) showBar();
+    else if (bar) bar.className = bar.className.replace(/\b(song|pause)\b/, '');
+  }
+
+  function focusNow() {
+    var focused = document.querySelectorAll('.zylon-focus');
+    var element = focused[focused.length - 1];
+    if (!element) return null;
+    var path = '';
+    for (var up = element; up; up = up.parentElement) path += ' ' + up.nodeName;
+    var place = element.getBoundingClientRect();
+    return { element: element, path: path, about: [element.textContent, Math.round(place.left), Math.round(place.top)].join() };
+  }
+
+  ['keydown', 'keyup'].forEach(function (type) {
+    window.addEventListener(type, function (event) {
+      var code = event.keyCode;
+      // The player shouldn't hear that OK, which opened it, is up again.
+      if (okIsDown && code === 13) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (type === 'keyup') okIsDown = false;
+        return;
+      }
+      if (!behind || isWatching() || pressing) return;
+      var forward = document.body.dir === 'rtl' ? LEFT : RIGHT;
+      if (selected) {
+        if (code !== 13 && (code < LEFT || code > DOWN) && BACK.indexOf(code) < 0) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (type === 'keyup') return;
+        if (code === 13) {
+          okIsDown = true;
+          if (selected === 'pause') remote(179);
+          else openPlayer();
+        } else if (code === forward) selectBar('pause');
+        else if (selected === 'pause' && code === LEFT + RIGHT - forward) selectBar('song');
+        else if (code !== UP) selectBar(null);
+        showBar();
+        return;
+      }
+      if (type !== 'keydown' || event.repeat || (code !== UP && code !== forward)) return;
+      var before = focusNow();
+      if (!before || /GUIDE|OVERLAY|POPUP|DIALOG/.test(before.path) || (code === forward && !/SEARCH-BAR/.test(before.path))) return;
+      // It's the bar's turn if YouTube has nowhere to go.
+      setTimeout(function () {
+        var after = focusNow();
+        if (behind && !isWatching() && !selected && after && after.element === before.element && after.about === before.about) selectBar('song');
+      }, 300);
+    }, true);
+  });
+
+  // The remote's own buttons for music: play, pause, stop, forward and back.
+  function remote(code) {
+    var isPlaying = tube.getPlayerState() === 1;
+    if (code === 179) code = isPlaying ? 19 : 415;
+    if (code === 415 || code === 250) tube.playVideo();
+    else if (code === 19) tube.pauseVideo();
+    else if (code === 413 || code === 178) playBehind(null);
+    else if (code === 417 || code === 176) {
+      if (following(true)) playBehind(following(true));
+    } else if (code === 412 || code === 177) {
+      var last = tube.getCurrentTime() < 5 && following(false);
+      if (last) playBehind(last);
+      else tube.seekTo(0);
+    } else return false;
+    setTimeout(showBar, 50);
+    return true;
+  }
+
+  ['keydown', 'keyup'].forEach(function (type) {
+    window.addEventListener(type, function (event) {
+      if (!behind || isWatching() || [19, 176, 177, 178, 179, 250, 412, 413, 415, 417].indexOf(event.keyCode) < 0) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (type === 'keydown' && !event.repeat) remote(event.keyCode);
     }, true);
   });
 

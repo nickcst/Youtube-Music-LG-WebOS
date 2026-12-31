@@ -35,6 +35,10 @@ This project is not affiliated with or endorsed by Google or LG.
 - Settings has Seamless switching, off until you turn it on: the next songs then play their
   music video, and turning video off only puts the cover over it, so the music never stops.
   It uses more data. The quality stays as YouTube chooses it. Albums keep their own versions.
+- The music goes on when you leave the player to browse, also with the next songs. A small bar
+  between the search field and the logo shows the song. Go to it with Right from the search field
+  or Up from the top of a page: OK goes back to the player, and Right goes to its pause button.
+  You can also click it. The remote's play, pause, next, previous and stop buttons work too.
 - The left menu also opens when you point at it.
 - Settings has a Liquid Glass theme: off, only in the player, or everywhere. It's off
   until you choose. Its background comes from the cover you're on.
@@ -54,7 +58,7 @@ Premium removes them once you sign in.
   (`theme=m`), but after the first launch it only shows a "Ready to cast" screen.
 - The Cast button on a phone opens the TV's built-in YouTube app. webOS decides
   that, and a sideloaded app can't change it.
-- Expect music to stop when you leave the app: webOS normally suspends web apps
+- Expect music to stop when you leave the app for another one or the TV's home screen: webOS normally suspends web apps
   in the background.
 - After a single video ends, YouTube still picks what plays next, and that may not
   be music. Turn off Autoplay in YouTube's settings, or play from a playlist.
@@ -63,7 +67,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.18.5_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.20.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -73,7 +77,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.18.5_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.18.5_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.20.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 
