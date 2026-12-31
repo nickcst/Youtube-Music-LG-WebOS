@@ -746,6 +746,50 @@ test('with seamless switching, the video keeps playing and only its cover comes 
   }
 });
 
+test('without video, a song opens as the list and keeps its cover when the next one is chosen', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const typed = (id, type) => ({ tileRenderer: { metadata: { tileMetadataRenderer: { title: { simpleText: 'Song ' + id } } },
+      onSelectCommand: { watchEndpoint: { videoId: id, playlistId: 'PL1',
+        watchEndpointMusicSupportedConfigs: { watchEndpointMusicConfig: { musicVideoType: 'MUSIC_VIDEO_TYPE_' + type } } } } } });
+    const wrapped = (id) => ({ playlistPanelVideoWrapperRenderer: { primaryRenderer: typed(id, 'ATV'), counterpart: [{ counterpartRenderer: typed(id + '-video', 'OMV') }] } });
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body style="margin:0"><style>ytlr-watch-page *{display:block;min-height:5px}</style>
+      <ytlr-player style="display:block;position:relative;height:50px"><video></video></ytlr-player><ytlr-watch-page><ytlr-watch-default class="zylon-focus">
+      <ytlr-audio-player-overlay style="display:none"><div></div><div><ytlr-thumbnail-details></ytlr-thumbnail-details></div></ytlr-audio-player-overlay>
+      <ytlr-player-actions-container><div idomkey="playPause"><yt-button-container>x</yt-button-container></div></ytlr-player-actions-container>
+      </ytlr-watch-default></ytlr-watch-page>` }));
+    await page.addInitScript(() => localStorage.setItem('songMode', 'AUDIO'));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv#/browse?c=VLPL1');
+    await page.evaluate((r) => { JSON.parse(r); location.hash = '#/watch?v=a-video&list=PL1'; },
+      JSON.stringify({ responseContext: {}, contents: { list: [typed('a-video', 'OMV'), typed('b', 'ATV')] } }));
+    const video = () => page.evaluate(() => getComputedStyle(document.querySelector('video')).visibility);
+    await page.waitForSelector('.is-starting.has-queue #start-cover', { state: 'attached', timeout: 1000 });
+    assert.equal(await video(), 'hidden', 'no video before the list');
+    assert.equal(await page.evaluate(() => document.getElementById('start-cover').style.backgroundImage), '', "a video's picture isn't the cover");
+    await page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, currentVideoEndpoint: { watchEndpoint: { videoId: 'a-video', playlistId: 'PL1' } },
+      transportControls: { transportControlsRenderer: { promotedActions: [] } },
+      contents: { singleColumnWatchNextResults: { pivot: { sectionListRenderer: { contents: [
+        { shelfRenderer: { content: { horizontalListRenderer: { items: [wrapped('a'), wrapped('b')] } } } }] } } } } }));
+    await page.waitForFunction(() => /vi\/a\//.test(document.getElementById('start-cover').style.backgroundImage), null, { timeout: 1000 });
+    assert.equal(await video(), 'hidden', 'until YouTube has the cover over it');
+    await page.evaluate(() => { document.querySelector('ytlr-audio-player-overlay').style.display = ''; });
+    await page.waitForSelector('html.is-covered:not(.is-starting)', { timeout: 1000 });
+    const fades = () => page.evaluate(() => getComputedStyle(document.querySelector('ytlr-audio-player-overlay')).animationName);
+    assert.equal(await fades(), 'none', "a fade would let the video through");
+    // Going to the next song: the picture of the player has that song's cover, at its own size.
+    await page.evaluate(() => { document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); location.hash = '#/watch?v=b&list=PL1'; });
+    await page.waitForSelector('#picture ytlr-thumbnail-details', { state: 'attached', timeout: 1000 });
+    await page.waitForSelector('html:not(.is-covered)', { state: 'attached' });
+    const cover = await page.evaluate(() => { const c = document.querySelector('#picture ytlr-thumbnail-details');
+      return [Math.round(c.offsetWidth / innerWidth * 1e4) / 100, (/vi\/([^/]*)\//.exec(getComputedStyle(c).backgroundImage) || [])[1]]; });
+    assert.deepEqual(cover, [18.75, 'b']);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('the player without video stays on the screen between songs, with the same button selected', async () => {
   const browser = await chromium.launch();
   try {
