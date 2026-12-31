@@ -739,12 +739,13 @@
     return states[0];
   }
 
-  // YouTube has no Shuffle for radios, mixes and charts. There, this picks the next
-  // song from the queue instead: one that hasn't played yet, until all have.
+  // Shuffle leaves the list as it is, and picks the next song from it: one that hasn't played yet, until all have.
   var mix = { list: null, on: false, past: [], next: null, isOurs: false };
 
   function playingId() {
-    return (/[?&]v=([^&]*)/.exec(window.location.hash) || [])[1];
+    // A list can be opened without naming a song.
+    return (/[?&]v=([^&]*)/.exec(window.location.hash) || [])[1] ||
+      (/^#\/watch\?/.test(window.location.hash) && answeredFor) || undefined;
   }
 
   // A song and its video are the same one here.
@@ -871,12 +872,14 @@
       return false;
     });
 
-    mix.isOurs = !shuffle;
-    if (shuffle) {
-      shuffleIsOn = !!shuffle.isSelected;
-    } else if (queue.length > 2) {
-      addShuffle(watch);
-      shuffle = { text: { simpleText: TEXT.shuffle }, icon: { iconType: 'SHUFFLE' } };
+    // YouTube's own Shuffle puts the list in another order, and an album loses its track
+    // numbers. Here it's only on or off, and the list stays as it is. Only a list that
+    // YouTube has shuffled already needs YouTube to turn it off.
+    shuffleIsOn = !!shuffle && !!shuffle.isSelected;
+    mix.isOurs = !shuffleIsOn;
+    if (mix.isOurs) {
+      if (queue.length > 2) addShuffle(watch);
+      shuffle = shuffle || (queue.length > 2 ? { text: { simpleText: TEXT.shuffle }, icon: { iconType: 'SHUFFLE' } } : null);
       // Nothing for YouTube to do: see pressShuffle.
       shuffleCommand = { commandExecutorCommand: { commands: [] } };
     }
@@ -1017,7 +1020,7 @@
     if (!versions || !controls) return;
     var isVideo = versions.VIDEO.id === id;
     (controls.promotedActions || []).concat(controls.settingActions || [], controls.engagementActions || []).forEach(function (one) {
-      if (one.type !== 'TRANSPORT_CONTROLS_BUTTON_TYPE_AV_TOGGLE') return;
+      if (one.type !== AV_TOGGLE) return;
       var button = one.button && one.button.buttonRenderer;
       if (button) {
         faces[isVideo ? 'VIDEO' : 'AUDIO'] = { text: button.text, icon: button.icon };
@@ -1031,34 +1034,39 @@
     if (!hasIt) controls.settingActions = (controls.settingActions || []).concat({ type: MUSIC_DISPLAY });
   }
 
-  // The next songs start with their video right away, and so do the ones you choose.
-  function videosInstead(watch) {
-    if (!isSeamless()) return;
+  // The next songs start with the right version, and so do the ones you choose, so
+  // nothing is loaded twice.
+  function versionsInstead(watch) {
     var auto = watch.autoplay && watch.autoplay.autoplay;
     ((auto && auto.sets) || []).forEach(function (set) {
       ['autoplayVideoRenderer', 'nextVideoRenderer', 'previousVideoRenderer'].forEach(function (name) {
         var next = set[name] && set[name].autoplayEndpointRenderer;
         var to = next && next.endpoint && next.endpoint.watchEndpoint;
         var both = to && versionsOf(to.videoId);
-        if (both && both.VIDEO.id !== to.videoId) to.videoId = both.VIDEO.id;
+        var wanted = both && both[wantedVersion()];
+        if (wanted && wanted.id !== to.videoId) useVersion(to, wanted);
       });
     });
     var list = watch.pivot && watch.pivot.sectionListRenderer;
     var shelf = list && list.contents && list.contents[0] && list.contents[0].shelfRenderer;
     var row = shelf && shelf.content && shelf.content.horizontalListRenderer;
-    if (row && row.items) row.items = videoItems(row.items);
+    if (row && row.items) row.items = versionItems(row.items);
   }
 
-  function videoItems(items) {
-    if (!isSeamless()) return items;
+  function versionItems(items) {
+    var mode = wantedVersion();
+    if (mode !== 'AUDIO' && mode !== 'VIDEO') return items;
     return items.map(function (item) {
       var both = item.playlistPanelVideoWrapperRenderer;
       var other = both && both.counterpart && both.counterpart[0] && both.counterpart[0].counterpartRenderer;
       if (!other) return item;
-      return AUDIO_ONLY.test(song(other).type) ? both.primaryRenderer : AUDIO_ONLY.test(song(both.primaryRenderer).type) ? other : item;
+      var audio = AUDIO_ONLY.test(song(other).type) ? other : AUDIO_ONLY.test(song(both.primaryRenderer).type) ? both.primaryRenderer : null;
+      if (!audio) return item;
+      return mode === 'AUDIO' ? audio : audio === other ? both.primaryRenderer : other;
     });
   }
 
+  var AV_TOGGLE = 'TRANSPORT_CONTROLS_BUTTON_TYPE_AV_TOGGLE';
   var MUSIC_DISPLAY = 'TRANSPORT_CONTROLS_BUTTON_TYPE_MUSIC_DISPLAY';
   // How YouTube draws its button for each version.
   var faces = {};
@@ -1153,7 +1161,7 @@
 
   // Not every song has the large one; YouTube then sends a tiny grey picture.
   function loadCover(id, done) {
-    var sizes = ['maxresdefault', 'hq720', 'hqdefault'];
+    var sizes = ['hq720', 'hqdefault'];
     var image = new Image();
     var next = function () {
       if (sizes.length) image.src = 'https://i.ytimg.com/vi/' + id + '/' + sizes.shift() + '.jpg';
@@ -1171,6 +1179,73 @@
       localStorage.setItem('songMode', mode);
     } catch (e) { /* only until the app closes */ }
   }
+
+  // YouTube says itself which version it wants for the songs of an album or playlist, but
+  // forgets that when the app closes. Then you'd get videos first.
+  function askForVersion(body) {
+    var mode = chosenSeamless() === '1' && !ALBUM.test(body.browseId.slice(2)) ? 'VIDEO' : savedMode();
+    if (mode !== 'AUDIO' && mode !== 'VIDEO') return;
+    var about = body.browseRequestSupportedMetadata = body.browseRequestSupportedMetadata || {};
+    about.musicBrowseRequestMetadata = about.musicBrowseRequestMetadata || {};
+    about.musicBrowseRequestMetadata.musicPlaybackMode = 'MUSIC_PLAY_BACK_MODE_' + mode;
+  }
+
+  // A list opened without a song plays the one in the reply, so that can still be the
+  // version you chose.
+  var openedList = null;
+
+  function startWithVersion(reply) {
+    var to = reply.currentVideoEndpoint && reply.currentVideoEndpoint.watchEndpoint;
+    if (!to || !openedList || to.playlistId !== openedList) return;
+    openedList = null;
+    var versions = versionsOf(to.videoId);
+    var wanted = versions && versions[wantedVersion()];
+    if (!wanted || wanted.id === to.videoId) return;
+    var before = to.videoId;
+    useVersion(to, wanted);
+    // The button switches to the other one, which is now this one.
+    var controls = reply.transportControls && reply.transportControls.transportControlsRenderer;
+    ((controls && controls.promotedActions) || []).forEach(function (one) {
+      if (one.type === AV_TOGGLE) swapVideo(one, wanted.id, before);
+    });
+  }
+
+  function useVersion(to, version) {
+    var own = version.command && version.command.watchEndpoint;
+    to.videoId = version.id;
+    ['watchEndpointMusicSupportedConfigs', 'watchEndpointSupportedOnesieConfig', 'playerParams', 'playlistSetVideoId'].forEach(function (name) {
+      if (own && own[name]) to[name] = own[name];
+      else delete to[name];
+    });
+  }
+
+  function swapVideo(part, from, to) {
+    if (!part || typeof part !== 'object') return;
+    if (part.watchEndpoint && part.watchEndpoint.videoId === from) part.watchEndpoint.videoId = to;
+    Object.keys(part).forEach(function (key) { swapVideo(part[key], from, to); });
+  }
+
+  // Until YouTube has said which versions there are, a song can start with its video.
+  // It isn't shown if you listen without.
+  var startedAt = 0;
+  var answeredFor = null;
+
+  function hideStart() {
+    var id = playingId();
+    var versions = versionsOf(id);
+    var isDone = !id || !startedAt || Date.now() - startedAt > 5000 || savedMode() !== 'AUDIO' ||
+      (versions ? (isSeamless() ? isCovered() : versions.AUDIO.id === id) : answeredFor === id);
+    document.documentElement.classList[isDone ? 'remove' : 'add']('is-starting');
+    if (isDone) startedAt = 0;
+    else setTimeout(hideStart, 100);
+  }
+
+  window.addEventListener('hashchange', function () {
+    if (!/^#\/watch/.test(window.location.hash)) return;
+    var wasStarting = startedAt;
+    startedAt = Date.now();
+    if (!wasStarting) hideStart();
+  });
 
   function versionsOf(id) {
     return id && queue.filter(function (item) {
@@ -1488,6 +1563,8 @@
       if (body && body.context && body.context.client) {
         // YouTube asks for the next song just before it clears the player.
         if (body.videoId && body.playlistId) takePicture();
+        if (/^VL/.test(body.browseId)) askForVersion(body);
+        openedList = body.playlistId && !body.videoId && !body.continuation ? body.playlistId : openedList;
         // The country YouTube is using for this TV.
         if (CHARTS.hasOwnProperty(body.context.client.gl)) country = body.context.client.gl;
         var change = null;
@@ -1536,15 +1613,19 @@
         if (watch) {
           removeSuggestions(watch, value);
           readQueue(watch, value);
+          startWithVersion(value);
+          answeredFor = ((value.currentVideoEndpoint || {}).watchEndpoint || {}).videoId;
+          // You may just have switched.
+          if (answeredFor && answeredFor === playingId()) noteVersion(answeredFor);
           coverInstead(watch, value);
-          videosInstead(watch);
+          versionsInstead(watch);
           moveButtons(watch, value);
           keepMode(value);
         }
         var moreSongs = value.continuationContents && value.continuationContents.horizontalListContinuation;
         if (moreSongs && moreSongs.items) {
           growQueue(moreSongs.items);
-          moreSongs.items = videoItems(moreSongs.items);
+          moreSongs.items = versionItems(moreSongs.items);
         }
       }
     } catch (e) { /* leave the page as YouTube made it */ }
@@ -1619,6 +1700,7 @@
     '.has-queue:not(.queue-focus) ytlr-pivot, .has-queue.no-queue-buttons ytlr-pivot, .has-queue ytlr-pivot ytlr-horizontal-list-renderer { opacity: 0 !important }' +
     '.has-queue ytlr-video-title-tray { max-width: 44vw }' +
     '.is-covered ytlr-audio-player-overlay ytlr-thumbnail-details { width: 18.75vw !important; height: 18.75vw !important; margin: 0 auto !important; border-radius: .7vw; opacity: 1 !important }' +
+    '.is-starting video { visibility: hidden !important }' +
     '#picture { position: fixed; z-index: 98; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none }' +
     '#queue { display: none; position: fixed; z-index: 99; left: 54vw; top: 5vw; width: 41vw; height: 27.2vw; overflow: hidden;' +
     ' color: #fff; font: 1.25vw/1.3 Roboto, "Noto Sans", Arial, sans-serif; transition: opacity .4s; padding: .5vw;' +
@@ -1744,12 +1826,15 @@
   var pointerAt;
 
   function press(code) {
-    ['keydown', 'keyup'].forEach(function (type) {
-      var event = document.createEvent('Event');
-      event.initEvent(type, true, true);
-      event.keyCode = event.which = code;
-      (document.activeElement || document.body).dispatchEvent(event);
-    });
+    sendKey('keydown', code);
+    sendKey('keyup', code);
+  }
+
+  function sendKey(type, code) {
+    var event = document.createEvent('Event');
+    event.initEvent(type, true, true);
+    event.keyCode = event.which = code;
+    (document.activeElement || document.body).dispatchEvent(event);
   }
 
   function menuHasFocus() {
@@ -1794,8 +1879,7 @@
         while (row && row.parentNode !== queueBox.firstChild) row = row.parentNode;
         var to = row && queue[Array.prototype.indexOf.call(queueBox.firstChild.children, row)];
         event.stopPropagation();
-        if (to && isSeamless() && to.versions) to = to.versions.VIDEO;
-        if (to && to.id) window.location.hash = '#/watch?v=' + to.id + '&list=' + (to.list || queueId);
+        if (to && to.id) play(to);
       });
       document.body.appendChild(queueBox);
       albumBox = document.createElement('div');
@@ -1882,7 +1966,7 @@
   }
 
   function noteSpot() {
-    if (change || leftListAt || !document.documentElement.classList.contains('has-queue')) return;
+    if (change || soon || leftListAt || !document.documentElement.classList.contains('has-queue')) return;
     var row = chosenSong();
     spotPlaying = playingId();
     if (row >= 0) spot = queue[row] && { song: queue[row].id };
@@ -1895,7 +1979,7 @@
 
   function takePicture() {
     var page = document.querySelector('ytlr-watch-page');
-    if (change || !page || !document.documentElement.classList.contains('has-queue') ||
+    if (change || soon || !page || !document.documentElement.classList.contains('has-queue') ||
       !isShown(document.querySelector('ytlr-player-actions-container')) || Date.now() - pictureAt < 300) return;
     noteSpot();
     var copy = page.cloneNode(true);
@@ -1932,7 +2016,7 @@
       var shown = picture;
       document.body.appendChild(shown);
       setTimeout(function () {
-        if (!change && shown.parentNode) shown.parentNode.removeChild(shown);
+        if (!change && !soon && shown.parentNode) shown.parentNode.removeChild(shown);
       }, 400);
     }).observe(buttons, { attributes: true, attributeFilter: ['class'] });
   }
@@ -1959,11 +2043,14 @@
     if (bar && bar.children[1]) bar.children[1].style.width = '0';
     var cover = picture.querySelector('ytlr-audio-player-overlay ytlr-thumbnail-details');
     if (!cover || ALBUM.test(queueId)) return;
-    loadCover(item.id, function (url) {
+    var showIt = function (url) {
       cover.style.backgroundImage = 'url(' + url + ')';
       cover.style.backgroundSize = 'cover';
       cover.style.backgroundPosition = 'center';
-    });
+    };
+    // The one from the list is there already.
+    showIt('https://i.ytimg.com/vi/' + item.id + '/mqdefault.jpg');
+    loadCover(item.id, showIt);
   }
 
   function startChange() {
@@ -1979,7 +2066,8 @@
     leftListAt = 0;
     change = { id: id, at: Date.now(), keys: last ? last.keys : [], hiddenSince: 0, stable: 0, tries: 0, timer: setInterval(stepChange, 100) };
     shownAt = 0;
-    nameInPicture(item);
+    if (soon !== item) nameInPicture(item);
+    soon = null;
     if (!picture.parentNode) document.body.appendChild(picture);
     showQueue();
   }
@@ -2061,7 +2149,53 @@
   }
 
   // YouTube may have the next song already, and then doesn't ask for it.
-  window.addEventListener('keydown', function (event) { if (event.keyCode === 13) takePicture(); }, true);
+  window.addEventListener('keydown', function (event) {
+    if (event.keyCode !== 13 || change || soon || pressing) return;
+    takePicture();
+    var item = queue[chosenSong()];
+    if (!item || !picture || event.repeat || !event.isTrusted || item === queued(playingId())) return;
+    // The song you chose is there at once. YouTube needs a moment for it, so it gets the
+    // press after that's drawn.
+    showSoon(item);
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    isLate = true;
+    wasReleased = false;
+    window.requestAnimationFrame(function () {
+      setTimeout(function () {
+        isLate = false;
+        pressing = true;
+        sendKey('keydown', 13);
+        if (wasReleased) sendKey('keyup', 13);
+        pressing = false;
+      }, 0);
+    });
+  }, true);
+
+  var isLate = false;
+  var wasReleased = false;
+  window.addEventListener('keyup', function (event) {
+    if (!isLate || event.keyCode !== 13) return;
+    wasReleased = true;
+    event.stopImmediatePropagation();
+  }, true);
+
+  var soon = null;
+
+  function showSoon(item) {
+    var shown = picture;
+    nameInPicture(item);
+    document.body.appendChild(shown);
+    soon = item;
+    showQueue();
+    setTimeout(function () {
+      if (soon !== item) return;
+      soon = null;
+      if (change) return;
+      if (shown.parentNode) shown.parentNode.removeChild(shown);
+      if (audioPlayer()) goBackTo(spot);
+    }, 3000);
+  }
   window.addEventListener('mousedown', takePicture, true);
   setInterval(function () {
     var player = document.getElementById('ytlr-player__player-container-player');
@@ -2072,7 +2206,7 @@
     // leaves the list just before the end, and goes back with the next song.
     if (leftListAt) {
       if (left > 3 || Date.now() - leftListAt > 4000) returnToList();
-    } else if (!change && left < .9 && player.getDuration() > 0 && audioPlayer() && document.querySelector('ytlr-pivot.zylon-focus')) {
+    } else if (!change && !soon && left < .9 && player.getDuration() > 0 && audioPlayer() && document.querySelector('ytlr-pivot.zylon-focus')) {
       noteSpot();
       leftListAt = Date.now();
       pressing = true;
@@ -2083,7 +2217,7 @@
 
   function returnToList() {
     leftListAt = 0;
-    if (!change && audioPlayer() && chosenSong() < 0) goBackTo(spot);
+    if (!change && !soon && audioPlayer() && chosenSong() < 0) goBackTo(spot);
   }
 
   window.addEventListener('keydown', function () {
@@ -2097,18 +2231,42 @@
   });
   ['keydown', 'keyup'].forEach(function (type) {
     window.addEventListener(type, function (event) {
-      if (!change || pressing) return;
+      if (!(change || soon) || pressing) return;
       if (BACK.indexOf(event.keyCode) >= 0) {
-        change.keys = [];
+        if (change) change.keys = [];
         if (type === 'keydown') endChange();
         return;
       }
       if (event.keyCode !== 13 && (event.keyCode < LEFT || event.keyCode > DOWN)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (type === 'keydown' && change.keys.length < 5) change.keys.push(event.keyCode);
+      if (type === 'keyup') return;
+      if (spot && spot.song) moveMeanwhile(event.keyCode);
+      else if (change && change.keys.length < 5) change.keys.push(event.keyCode);
     }, true);
   });
+
+  // The list keeps working while a song loads. YouTube's focus follows when it's there.
+  function moveMeanwhile(code) {
+    var at = wantedSong(spot);
+    if (code === 13) {
+      var item = queue[at];
+      if (item && item !== (soon || queued(playingId()))) play(item);
+      return;
+    }
+    if (code === LEFT) spot = { place: 0 };
+    else if (code !== RIGHT) {
+      var to = queue[at + (code === DOWN ? 1 : -1)];
+      if (to) spot = { song: to.id };
+    }
+    if (change) change.stable = change.tries = 0;
+    showQueue();
+  }
+
+  function play(item) {
+    var version = (item.versions && item.versions[wantedVersion()]) || item;
+    window.location.hash = '#/watch?v=' + version.id + '&list=' + (version.list || queueId);
+  }
 
   function showQueue() {
     var root = document.documentElement.classList;
@@ -2116,7 +2274,7 @@
       // YouTube's own row is better than a list without names.
       queue.filter(function (item) { return item.title; }).length * 2 > queue.length;
     // Not over lyrics, messages, or anything YouTube opens on top of the player.
-    var show = (change && queue.length > 0) || watching && isShown(document.querySelector('ytlr-audio-player-overlay')) &&
+    var show = ((change || soon) && queue.length > 0) || watching && isShown(document.querySelector('ytlr-audio-player-overlay')) &&
       !isShown(document.querySelector('ytlr-lyrics-container')) &&
       !isShown(document.querySelector('yt-overlay-toast-renderer')) &&
       playerHasFocus();
@@ -2131,8 +2289,8 @@
     noteSpot();
     var chosen = chosenSong();
     // Still where it was, until the next song is there.
-    if ((change || leftListAt) && spot && spot.song) chosen = queue.indexOf(queued(spot.song));
-    var inQueue = !!((change || leftListAt) && spot && spot.song) || !!document.querySelector('ytlr-pivot.zylon-focus');
+    if ((change || soon || leftListAt) && spot && spot.song) chosen = queue.indexOf(queued(spot.song));
+    var inQueue = !!((change || soon || leftListAt) && spot && spot.song) || !!document.querySelector('ytlr-pivot.zylon-focus');
     root[inQueue ? 'add' : 'remove']('queue-focus');
     var title = document.querySelector('ytlr-watch-metadata');
     if (title) title.parentNode.setAttribute('data-has-title', '');
@@ -2141,6 +2299,7 @@
     var id = playingId();
     var playing = -1;
     queue.forEach(function (item, i) { if (playing < 0 && id && (item.id === id || item.otherId === id)) playing = i; });
+    if (soon && queue.indexOf(soon) >= 0) playing = queue.indexOf(soon);
     var rows = queueBox.firstChild;
     var fit = isAlbum ? 8 : 6;
     var at = chosen >= 0 ? chosen : Math.max(playing, 0);
@@ -2177,12 +2336,38 @@
     sameId = id;
     if (window.location.hash.indexOf('v=' + id) > 0 || sameFor > 3) noteVersion(id);
     // Not right away, so it doesn't slow down the start of the song.
-    if (!id || id === readyFor || player.getCurrentTime() < 3) return;
+    if (!id || id === readyFor || restsAt || player.getCurrentTime() < 3) return;
     readyFor = id;
     var item = queue.filter(function (one) { return one.otherId && (one.id === id || one.otherId === id); })[0];
     if (!item) return;
     player.preloadVideoByPlayerVars({ video_id: item.id === id ? item.otherId : item.id, list: item.list || queueId }, 1);
   }
+  // The song you stop at in the list is most likely the next one.
+  var restsAt = null;
+
+  function readyChosen() {
+    var player = document.getElementById('ytlr-player__player-container-player');
+    var item = !change && audioPlayer() && queue[chosenSong()];
+    if (!item || item === queued(playingId()) || !player || !player.preloadVideoByPlayerVars ||
+      player.getPlayerState() !== 1 || player.getCurrentTime() < 3) {
+      restsAt = null;
+      return;
+    }
+    if (restsAt !== item) {
+      restsAt = item;
+      return;
+    }
+    if (readyFor === item.id) return;
+    readyFor = item.id;
+    var version = (item.versions && item.versions[wantedVersion()]) || item;
+    player.preloadVideoByPlayerVars({ video_id: version.id, list: version.list || queueId }, 1);
+  }
+  setInterval(function () {
+    try {
+      readyChosen();
+    } catch (e) { /* it only loads slower */ }
+  }, 400);
+
   setInterval(function () {
     try {
       readyOther();

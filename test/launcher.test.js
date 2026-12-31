@@ -660,7 +660,7 @@ test('with seamless switching, the video keeps playing and only its cover comes 
     }, [video, list]);
     const set = (seamless, mode) => page.evaluate(([a, b]) => { localStorage.setItem('seamless', a); localStorage.setItem('songMode', b); }, [seamless, mode]);
     await set('0', 'AUDIO');
-    assert.deepEqual(await open('a', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'a-video', covers: false, next: 'b', list: ['both', 'both'] }, 'off: as before');
+    assert.deepEqual(await open('a', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'a-video', covers: false, next: 'b', list: ['a', 'b'] }, 'off: the version you chose, for the next songs too');
     await set('1', 'AUDIO');
     assert.deepEqual(await open('a', 'PL1'), { starts: 'a-video', mode: 'AUDIO_MODE', press: 'a-video', covers: false, next: 'b-video', list: ['a-video', 'b-video'] });
     assert.deepEqual(await open('a-video', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'AUDIO_MODE', covers: true, next: 'b-video', list: ['a-video', 'b-video'] });
@@ -677,7 +677,15 @@ test('with seamless switching, the video keeps playing and only its cover comes 
     await page.evaluate(() => show(false));
     await page.waitForFunction(() => localStorage.getItem('songMode') === 'VIDEO', null, { timeout: 2000 });
     assert.equal(await page.evaluate(() => window.preloaded), 0, 'nothing else to load');
-    assert.deepEqual((await open('a', 'OLAK5uy_x')).list, ['both', 'both'], 'an album keeps its own songs');
+    await set('1', 'AUDIO');
+    assert.deepEqual((await open('a', 'OLAK5uy_x')).list, ['a', 'b'], 'an album keeps its own songs');
+    const asks = (browseId) => page.evaluate((id) => {
+      const body = JSON.parse(JSON.stringify({ context: { client: {} }, browseId: id }));
+      return body.browseRequestSupportedMetadata && body.browseRequestSupportedMetadata.musicBrowseRequestMetadata.musicPlaybackMode;
+    }, browseId);
+    assert.equal(await asks('VLOLAK5uy_x'), 'MUSIC_PLAY_BACK_MODE_AUDIO', 'an album opens in the mode you used last');
+    assert.equal(await asks('VLPL1'), 'MUSIC_PLAY_BACK_MODE_VIDEO');
+    assert.equal(await asks('FEtopics_music'), undefined);
   } finally {
     await browser.close();
   }
