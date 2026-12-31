@@ -492,7 +492,10 @@ test('the queue is a list when only the audio plays', async () => {
     await page.keyboard.up('Enter');
     await page.waitForTimeout(80);
     assert.deepEqual(await page.evaluate(() => window.heard), ['keydown', 'keyup']);
+    // YouTube would turn the click into OK for the song that has the focus.
+    await page.evaluate(() => { window.clicks = 0; document.addEventListener('mousedown', () => window.clicks++, true); });
     await page.click('#queue b >> text=Song c');
+    assert.equal(await page.evaluate(() => window.clicks), 0);
     assert.match(page.url(), /v=c&list=PL1$/);
     // An album has numbers instead of covers.
     await page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, currentVideoEndpoint: { watchEndpoint: { playlistId: 'OLAK5uy_x' } },
@@ -545,14 +548,15 @@ test('the player keeps the version you chose, gets the other ready, and has Shuf
     assert.deepEqual(await open('a'), [undefined, undefined], 'nothing chosen yet');
     await page.waitForFunction(() => window.ready.join() === 'a-video', null, { timeout: 4000 });
     assert.deepEqual(await open('a-video'), ['VIDEO_MODE', undefined], 'chose the video');
-    assert.deepEqual(await open('b'), ['VIDEO_MODE', 'b-video'], 'the next song gets its video');
+    assert.deepEqual(await open('b'), ['VIDEO_MODE', undefined], 'a song that has started is never replaced');
+    assert.deepEqual(await open('c'), [undefined, undefined]);
     assert.deepEqual(await open('b-video'), ['VIDEO_MODE', undefined]);
     assert.deepEqual(await open('c'), [undefined, undefined], 'a song without a video plays as it is');
     await page.reload();
-    assert.deepEqual(await open('a'), ['VIDEO_MODE', 'a-video'], 'remembered after a restart');
+    assert.deepEqual(await open('b'), ['VIDEO_MODE', undefined], 'remembered after a restart');
     assert.deepEqual(await open('a-video'), ['VIDEO_MODE', undefined]);
     assert.deepEqual(await open('a'), ['AUDIO_MODE', undefined], 'chose the song again');
-    assert.deepEqual(await open('b-video'), ['AUDIO_MODE', 'b']);
+    assert.deepEqual(await open('b-video'), ['AUDIO_MODE', undefined], 'gets a cover instead of being replaced');
 
     const controls = await page.evaluate(() => {
       const all = window.reply.transportControls.transportControlsRenderer;
@@ -674,8 +678,9 @@ test('with seamless switching, the video keeps playing and only its cover comes 
     const set = (seamless, mode) => page.evaluate(([a, b]) => { localStorage.setItem('seamless', a); localStorage.setItem('songMode', b); }, [seamless, mode]);
     await set('0', 'AUDIO');
     assert.deepEqual(await open('a', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'a-video', covers: false, next: 'b', list: ['a', 'b'] }, 'off: the version you chose, for the next songs too');
+    assert.deepEqual(await open('b-video', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'AUDIO_MODE', covers: true, next: 'b', list: ['a', 'b'] }, 'off: a video you open gets a cover, without stopping');
     await set('1', 'AUDIO');
-    assert.deepEqual(await open('a', 'PL1'), { starts: 'a-video', mode: 'AUDIO_MODE', press: 'a-video', covers: false, next: 'b-video', list: ['a-video', 'b-video'] });
+    assert.deepEqual(await open('b', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'b-video', covers: false, next: 'b-video', list: ['a-video', 'b-video'] });
     assert.deepEqual(await open('a-video', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'AUDIO_MODE', covers: true, next: 'b-video', list: ['a-video', 'b-video'] });
     await page.evaluate(() => show(true));
     await page.waitForSelector('.is-covered');

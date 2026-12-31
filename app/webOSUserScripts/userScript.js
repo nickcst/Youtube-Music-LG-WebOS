@@ -985,8 +985,6 @@
   // Whether you last chose songs with or without video: AUDIO or VIDEO. YouTube forgets
   // that when the app closes, and after a song that has no video.
   var lastVersion = null;
-  var switchedTo = null;
-  var triedFor = null;
 
   function savedMode() {
     try {
@@ -1006,8 +1004,16 @@
 
   // Whether the cover is over a music video that plays.
   function isCovered() {
-    var versions = isSeamless() && versionsOf(playingId());
+    var versions = isCoverable(playingId()) && versionsOf(playingId());
     return !!versions && versions.VIDEO.id === playingId() && isShown(document.querySelector('ytlr-audio-player-overlay'));
+  }
+
+  // A song you opened can start as its video while you listen without. Loading the other
+  // version would stop the music, so this one gets the cover.
+  var coveredId = null;
+
+  function isCoverable(id) {
+    return isSeamless() || (!!id && id === coveredId);
   }
 
   // YouTube's button plays the other version of the song. This has it show or hide the
@@ -1015,7 +1021,9 @@
   function coverInstead(watch, reply) {
     var id = reply.currentVideoEndpoint && reply.currentVideoEndpoint.watchEndpoint &&
       reply.currentVideoEndpoint.watchEndpoint.videoId;
-    var versions = isSeamless() && versionsOf(id);
+    var both = versionsOf(id);
+    if (id !== coveredId) coveredId = both && both.VIDEO.id === id && savedMode() === 'AUDIO' ? id : null;
+    var versions = isCoverable(id) && both;
     var controls = reply.transportControls && reply.transportControls.transportControlsRenderer;
     if (!versions || !controls) return;
     var isVideo = versions.VIDEO.id === id;
@@ -1106,7 +1114,7 @@
 
   window.addEventListener('keydown', function (event) {
     if (pressing || !event.keyCode) return;
-    var place = isOK(event) && isSeamless() && !isCovered() ? placeInRow() : null;
+    var place = isOK(event) && isCoverable(playingId()) && !isCovered() ? placeInRow() : null;
     staysAt = place === null ? null : { place: place, at: Date.now() };
   }, true);
 
@@ -1128,7 +1136,7 @@
     drawOwnCover();
     if (staysAt) stayAt();
     var id = playingId();
-    var versions = /^#\/watch/.test(window.location.hash) && isSeamless() && versionsOf(id);
+    var versions = /^#\/watch/.test(window.location.hash) && isCoverable(id) && versionsOf(id);
     var player = document.getElementById('ytlr-player__player-container-player');
     var state = player && player.getPlayerState && player.getPlayerState();
     if (!versions || versions.VIDEO.id !== id || change || (state !== 1 && state !== 2)) {
@@ -1233,11 +1241,12 @@
   function hideStart() {
     var id = playingId();
     var versions = versionsOf(id);
-    var isDone = !id || !startedAt || Date.now() - startedAt > 5000 || savedMode() !== 'AUDIO' ||
-      (versions ? (isSeamless() ? isCovered() : versions.AUDIO.id === id) : answeredFor === id);
-    document.documentElement.classList[isDone ? 'remove' : 'add']('is-starting');
-    if (isDone) startedAt = 0;
-    else setTimeout(hideStart, 100);
+    var isOver = !id || !startedAt || Date.now() - startedAt > 5000;
+    var hides = !isOver && savedMode() === 'AUDIO' &&
+      !(versions ? isCovered() || versions.AUDIO.id === id : answeredFor === id);
+    document.documentElement.classList[hides ? 'add' : 'remove']('is-starting');
+    if (hides) setTimeout(hideStart, 100);
+    else startedAt = 0;
   }
 
   window.addEventListener('hashchange', function () {
@@ -1259,12 +1268,11 @@
     var versions = versionsOf(lastVersion);
     var mode = versions && (versions.AUDIO.id === id ? 'AUDIO' : versions.VIDEO.id === id ? 'VIDEO' : null);
     lastVersion = id;
-    var bySelf = id === switchedTo;
-    switchedTo = null;
-    if (!mode) triedFor = null;
-    if (mode && !bySelf && !isSeamless()) saveMode(mode);
+    if (mode) saveMode(mode);
   }
 
+  // A song that has started isn't replaced, as that stops the music. The next ones are in
+  // the version you chose, and without video this one gets a cover.
   function modeCommands(id, versions, first) {
     noteVersion(id);
     var mode = savedMode();
@@ -1276,13 +1284,6 @@
     var version = wantedVersion();
     var commands = first ? [first] : [];
     commands.push({ signalAction: { signal: 'SET_MUSIC_PREFERENCE_' + version + '_MODE' } }, { signalAction: { signal: mode + '_MODE' } });
-    var wanted = versions[version];
-    // Only once for a song, in case the other version can't be played.
-    if (wanted.id !== id && wanted.command && triedFor !== id) {
-      triedFor = id;
-      switchedTo = wanted.id;
-      commands.push(wanted.command);
-    }
     return { commandExecutorCommand: { commands: commands } };
   }
 
@@ -1876,19 +1877,6 @@
       queueBox = document.createElement('div');
       queueBox.id = 'queue';
       queueBox.appendChild(document.createElement('div'));
-      queueBox.addEventListener('click', function (event) {
-        var row = event.target;
-        while (row && row.parentNode !== queueBox.firstChild) row = row.parentNode;
-        var to = row && queue[Array.prototype.indexOf.call(queueBox.firstChild.children, row)];
-        event.stopPropagation();
-        if (!to || !to.id) return;
-        // The song you click is there at once, just like with OK.
-        if (!change && !soon && to !== queued(playingId())) {
-          takePicture();
-          if (picture) showSoon(to);
-        }
-        play(to);
-      });
       queueBox.addEventListener('mousemove', function (event) {
         var row = event.target;
         while (row && row.parentNode !== queueBox.firstChild) row = row.parentNode;
@@ -2102,7 +2090,7 @@
   function stepChange() {
     var now = Date.now();
     var overlay = isShown(document.querySelector('ytlr-audio-player-overlay'));
-    var waits = isSeamless() && savedMode() === 'AUDIO' && versionsOf(change.id);
+    var waits = isCoverable(change.id) && savedMode() === 'AUDIO' && versionsOf(change.id);
     change.hiddenSince = overlay || waits ? 0 : change.hiddenSince || now;
     // Somewhere else, a song with a video, or something YouTube has to say.
     if (!/^#\/watch/.test(window.location.hash) || now - change.at > 6000 || (change.hiddenSince && now - change.hiddenSince > 800)) {
@@ -2151,7 +2139,11 @@
       for (i = 0; i < 4 && chosenSong() < 0; i++) press(DOWN);
       var isRtl = document.body.dir === 'rtl';
       for (i = 0; i < 200 && to >= 0 && chosenSong() >= 0 && chosenSong() !== to; i++) {
-        press((chosenSong() < to) !== isRtl ? RIGHT : LEFT);
+        var from = chosenSong();
+        press((from < to) !== isRtl ? RIGHT : LEFT);
+        // YouTube has to draw the next ones first. The rest of the way comes after that.
+        if (chosenSong() === from) break;
+        if (change) change.tries = 0;
       }
     } else {
       for (i = 0; i < 12; i++) {
@@ -2272,6 +2264,25 @@
     }, true);
   });
 
+  // YouTube turns a click into OK for whatever has the focus, which isn't the song you
+  // point at. So it doesn't get to see clicks on the list.
+  ['mousedown', 'mouseup', 'click'].forEach(function (type) {
+    window.addEventListener(type, function (event) {
+      var row = event.target;
+      while (row && queueBox && row.parentNode !== queueBox.firstChild) row = row.parentNode;
+      if (!queueBox || !queueBox.contains(event.target)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (type !== 'mousedown' || event.button) return;
+      var to = row && queue[Array.prototype.indexOf.call(queueBox.firstChild.children, row)];
+      if (!to || !to.id || to === (soon || queued(playingId()))) return;
+      // The song you click is there at once, just like with OK.
+      if (spot && spot.song) spot = { song: to.id };
+      if (!change && !soon && picture) showSoon(to);
+      play(to);
+    }, true);
+  });
+
   // The list keeps working while a song loads. YouTube's focus follows when it's there.
   function moveMeanwhile(code) {
     var at = wantedSong(spot);
@@ -2353,7 +2364,7 @@
   var sameFor = 0;
 
   function readyOther() {
-    if (isSeamless() || !/^#\/watch/.test(window.location.hash)) return;
+    if (isCoverable(playingId()) || !/^#\/watch/.test(window.location.hash)) return;
     var player = document.getElementById('ytlr-player__player-container-player');
     if (!player || !player.preloadVideoByPlayerVars || !player.getVideoData || player.getPlayerState() !== 1) return;
     var id = (player.getVideoData() || {}).video_id;
@@ -2388,19 +2399,27 @@
       restsAt = item;
       return;
     }
-    if (makeReady(player, item)) return;
-    if (goesTo && goesTo !== queued(playingId())) makeReady(player, goesTo);
+    if (makeReady(player, item)) {
+      restedAt = Date.now();
+      return;
+    }
+    if (Date.now() - restedAt > 1000 && goesTo && goesTo !== queued(playingId())) makeReady(player, goesTo);
   }
 
   // YouTube's player keeps only the last few.
   var goesTo = null;
+  var restedAt = 0;
   var ready = [];
 
   function makeReady(player, item) {
     var version = (item.versions && item.versions[wantedVersion()]) || item;
     if (ready.indexOf(version.id) >= 0) return false;
     ready = ready.concat(version.id).slice(-2);
-    player.preloadVideoByPlayerVars({ video_id: version.id, list: version.list || queueId }, 1);
+    var own = version.command && version.command.watchEndpoint;
+    var about = { video_id: version.id, list: version.list || queueId };
+    // Without these, YouTube may not see that it's the same one.
+    if (own && own.playerParams) about.player_params = own.playerParams;
+    player.preloadVideoByPlayerVars(about, 1);
     return true;
   }
   setInterval(function () {
