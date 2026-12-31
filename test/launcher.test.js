@@ -55,7 +55,7 @@ test('menu script keeps only music entries and opens Music after sign-in', async
     assert.deepEqual(await ids(guide(all, 'SIGN_IN')), full);
     await ids(guide(all, null, '0'));
     await page.waitForTimeout(100);
-    assert.equal(page.url(), 'https://www.youtube.com/tv', 'the sign-in screen is left alone');
+    assert.equal(new URL(page.url()).hash, '', 'the sign-in screen is left alone');
     const charts = await page.evaluate((j) => JSON.parse(j).items[0].guideSectionRenderer.items[2].guideEntryRenderer, guide(all, 'SIGN_IN'));
     assert.deepEqual([charts.title, charts.label], [{ runs: [{ text: 'Library' }] }, 'Library'], "names use YouTube's own format");
     assert.deepEqual(await ids(guide(all, null)), full);
@@ -272,7 +272,7 @@ test('names follow the TV language, with English as the fallback', async () => {
       lines.forEach((l) => assert.equal(l.split('|').length, parts, l));
       return lines.map((l) => l.trim().split(':')[0]);
     };
-    assert.deepEqual(count('webOSUserScripts/userScript.js', 26), count('text.js', 3));
+    assert.deepEqual(count('webOSUserScripts/userScript.js', 28), count('text.js', 3));
   } finally {
     await browser.close();
   }
@@ -309,12 +309,12 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
       event.keyCode = 13;
       document.body.dispatchEvent(event);
     }, at);
-    const off = [3, 'Liquid Glass: Off', 0, false];
-    const on = [3, 'Liquid Glass: Everywhere', 2, true];
+    const off = [4, 'Liquid Glass: Off', 0, false];
+    const on = [4, 'Liquid Glass: Everywhere', 2, true];
     assert.deepEqual(await state(), off);
     await press(1);
     const glass = () => page.evaluate(() => document.documentElement.classList.contains('liquid-glass'));
-    assert.deepEqual(await state(), [3, 'Liquid Glass: Player only', 1, false]);
+    assert.deepEqual(await state(), [4, 'Liquid Glass: Player only', 1, false]);
     assert.equal(await glass(), false, 'not outside the player');
     await page.evaluate(() => { document.body.className = 'WEB_PAGE_TYPE_WATCH'; });
     assert.equal(await glass(), true, 'in the player');
@@ -489,6 +489,12 @@ test('the queue is a list when only the audio plays', async () => {
     });
     await page.waitForFunction(() => document.querySelector('ytlr-progress-bar').textContent === '1:052:10', null, { timeout: 2000 });
     assert.equal(await page.evaluate(() => document.querySelector('ytlr-progress-bar [style]').style.width), '36rem');
+    // With animations, YouTube's bar is stretched instead.
+    await page.evaluate(() => {
+      const line = document.querySelector('ytlr-progress-bar [style]');
+      line.style.cssText = 'transform: translateX(0rem) scaleX(0)';
+    });
+    await page.waitForFunction(() => /scaleX\(0\.50*\)/.test(document.querySelector('ytlr-progress-bar [style]').style.transform), null, { timeout: 2000 });
     await press('ArrowLeft');
     // However long OK is down, YouTube hears one short press. A long one opens its menu.
     await press('ArrowDown');
@@ -890,6 +896,36 @@ test('the music goes on while you browse, with the next songs, and back in the p
     await page.waitForTimeout(400);
     assert.deepEqual(await calls(), ['load four PL1 undefined', 'stop'], 'the list has ended');
     assert.equal(await bar(), null);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('animations are asked for, except on older TVs or when turned off', async () => {
+  const browser = await chromium.launch();
+  try {
+    const opened = async (chrome, chosen) => {
+      const context = await browser.newContext({ userAgent: `Mozilla/5.0 (Web0S; Linux/SmartTV) Chrome/${chrome}.0.0.0 Safari/537.36` });
+      const page = await context.newPage();
+      await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: '<script>window.first = location.href</script>' }));
+      await page.addInitScript((mode) => { if (mode) localStorage.setItem('animations', mode); }, chosen);
+      await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+      await page.goto('https://www.youtube.com/tv?a=1#/browse?c=FEtopics_music');
+      const kept = await page.evaluate(() => {
+        const age = (reply) => JSON.parse(JSON.stringify(Object.assign({ responseContext: { maxAgeSeconds: 60 } }, reply))).responseContext.maxAgeSeconds;
+        return [age({ contents: {} }), age({ contents: { twoColumnRenderer: {} } }), age({ contents: { singleColumnWatchNextResults: {} } })];
+      });
+      assert.deepEqual(kept, [60, undefined, undefined], 'songs and playlists are always asked for again');
+      const url = await page.evaluate(() => window.first);
+      await context.close();
+      return url;
+    };
+    const plain = 'https://www.youtube.com/tv?a=1#/browse?c=FEtopics_music';
+    const animated = 'https://www.youtube.com/tv?a=1&env_forceFullAnimation=true#/browse?c=FEtopics_music';
+    assert.equal(await opened(132), animated, "before YouTube's own script");
+    assert.equal(await opened(68), plain);
+    assert.equal(await opened(68, '1'), animated);
+    assert.equal(await opened(132, '0'), plain);
   } finally {
     await browser.close();
   }

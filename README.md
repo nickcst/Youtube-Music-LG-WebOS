@@ -40,6 +40,9 @@ This project is not affiliated with or endorsed by Google or LG.
   or Up from the top of a page: OK goes back to the player, and Right goes to its pause button.
   You can also click it. The remote's play, pause, next, previous and stop buttons work too.
 - The left menu also opens when you point at it.
+- Settings has Smooth animations: pages and lists glide, and pages you've been to open quicker.
+  YouTube turns this off on every LG TV to save memory. It's on for webOS 22 (Chrome 87) and
+  newer, and off on older TVs until you turn it on. A change applies the next time the app opens.
 - Settings has a Liquid Glass theme: off, only in the player, or everywhere. It's off
   until you choose. Its background comes from the cover you're on.
 - The names it adds are in the TV's language, or English if there's no translation.
@@ -67,7 +70,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.20.0_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.21.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -77,7 +80,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.20.0_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.20.0_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.21.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 
