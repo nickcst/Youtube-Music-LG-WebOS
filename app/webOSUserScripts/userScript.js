@@ -1251,6 +1251,8 @@
 
   window.addEventListener('hashchange', function () {
     if (!/^#\/watch/.test(window.location.hash)) return;
+    // What plays has used up what was ready.
+    ready = ready.filter(function (one) { return one !== playingId(); });
     var wasStarting = startedAt;
     startedAt = Date.now();
     if (!wasStarting) hideStart();
@@ -1611,6 +1613,10 @@
         if (/_SHORT|reelWatchEndpoint/.test(text)) removeShorts(value);
         if (/^#\/search/.test(window.location.hash)) tidySearch(value);
         var watch = value.contents && value.contents.singleColumnWatchNextResults;
+        if (!watch && (value.contents || value.continuationContents || value.onResponseReceivedActions)) {
+          songsHere = value.contents ? [] : songsHere.slice(-400);
+          noteSongs(value);
+        }
         if (watch) {
           removeSuggestions(watch, value);
           readQueue(watch, value);
@@ -2032,6 +2038,49 @@
     if (isShown(buttons)) goBackTo(place);
   }
 
+  // YouTube's progress bar stands still while the list has the focus, as YouTube thinks
+  // it's hidden, and so does the one in the picture. This moves it along.
+  function moveBar() {
+    var isPicture = !!(picture && picture.parentNode);
+    if (!isPicture && !document.documentElement.classList.contains('queue-focus')) return;
+    var root = isPicture ? picture : document;
+    var player = document.getElementById('ytlr-player__player-container-player');
+    var bar = root.querySelector('ytlr-progress-bar');
+    if (!bar || !player || !player.getCurrentTime || !player.getVideoData) return;
+    // The player can still have the previous song.
+    if ((player.getVideoData() || {}).video_id !== playingId() || soon) return;
+    var all = player.getDuration();
+    var now = Math.min(player.getCurrentTime(), all);
+    if (!(all > 0)) return;
+    var times = bar.querySelectorAll('span');
+    if (times.length !== 2) return;
+    setText(times[0], clock(now));
+    setText(times[1], clock(all));
+    var line = bar.firstElementChild && bar.firstElementChild.children[1];
+    if (line && /rem$/.test(line.style.width)) line.style.width = 72 * now / all + 'rem';
+    var knob = bar.querySelector('ytlr-playhead');
+    if (knob && /rem$/.test(knob.style.left)) knob.style.left = 72 * now / all - .75 + 'rem';
+  }
+  setInterval(function () {
+    try {
+      moveBar();
+    } catch (e) { /* it stands still */ }
+  }, 250);
+
+  function clock(seconds) {
+    var s = Math.floor(seconds);
+    var two = function (n) { return (n < 10 ? '0' : '') + n; };
+    var m = Math.floor(s / 60);
+    return (m < 60 ? m : Math.floor(m / 60) + ':' + two(m % 60)) + ':' + two(s % 60);
+  }
+
+  // Changes the text without replacing it, so YouTube can go on with it.
+  function setText(element, text) {
+    var node = element.firstChild;
+    if (!node) element.textContent = text;
+    else if (node.nodeValue !== text) node.nodeValue = text;
+  }
+
   function nameInPicture(item) {
     var title = picture.querySelector('ytlr-video-title-tray yt-formatted-string');
     if (title) title.textContent = item.title;
@@ -2042,7 +2091,7 @@
     if (times[0]) times[0].textContent = '0:00';
     if (times[1] && item.time) times[1].textContent = item.time;
     var bar = picture.querySelector('ytlr-progress-bar > div');
-    if (bar && bar.children[1]) bar.children[1].style.width = '0';
+    if (bar && bar.children[1]) bar.children[1].style.width = '0rem';
     var cover = picture.querySelector('ytlr-audio-player-overlay ytlr-thumbnail-details');
     if (!cover || ALBUM.test(queueId)) return;
     var showIt = function (url) {
@@ -2062,7 +2111,6 @@
     if (!isNew || (!change && (!picture || Date.now() - pictureAt > 3000))) return;
     var last = change;
     if (last) clearInterval(last.timer);
-    ready = ready.filter(function (one) { return one !== id; });
     // On the song that played, it goes along to the next one.
     if (spot && spot.song && queued(spot.song) === queued(spotPlaying)) spot = { song: item.id };
     spotPlaying = id;
@@ -2406,17 +2454,81 @@
     if (Date.now() - restedAt > 1000 && goesTo && goesTo !== queued(playingId())) makeReady(player, goesTo);
   }
 
+  // Opening a song mostly takes as long as YouTube needs to load it. So on the other
+  // pages, too, the song you stop at is loaded beforehand.
+  var songsHere = [];
+  var stopsAt = null;
+  var stoppedAt = 0;
+
+  function noteSongs(part) {
+    if (!part || typeof part !== 'object') return;
+    var tile = part.tileRenderer || part.lockupViewModel;
+    if (tile) {
+      var one = song(part);
+      if (one.id && one.command && one.command.watchEndpoint) {
+        one.texts = [];
+        textsIn(tile.header, one.texts);
+        textsIn(tile.metadata, one.texts);
+        songsHere.push(one);
+      }
+      return;
+    }
+    Object.keys(part).forEach(function (key) { noteSongs(part[key]); });
+  }
+
+  function textsIn(part, texts) {
+    if (!part || typeof part !== 'object') return;
+    var text = !Array.isArray(part) && textOf(part);
+    if (typeof text === 'string' && text) texts.push(text.trim());
+    Object.keys(part).forEach(function (key) { textsIn(part[key], texts); });
+  }
+
+  // Pages don't say which song is where, so this goes by everything a tile says.
+  function songOf(tile) {
+    var texts = [];
+    Array.prototype.forEach.call(tile.querySelectorAll('yt-formatted-string'), function (one) {
+      var text = one.textContent.trim();
+      if (text) texts.push(text);
+    });
+    if (!texts.length) return null;
+    var fits = songsHere.filter(function (one) {
+      return texts.every(function (text) { return one.texts.indexOf(text) >= 0; });
+    });
+    return fits.length && fits.every(function (one) { return one.id === fits[0].id; }) ? fits[0] : null;
+  }
+
+  function readyOnPage() {
+    var tile = /^#\/watch/.test(window.location.hash) ? null : document.querySelector('ytlr-tile-renderer.zylon-focus, ytlr-lockup-view-model.zylon-focus');
+    if (tile !== stopsAt) {
+      stopsAt = tile;
+      stoppedAt = Date.now();
+      return;
+    }
+    if (!tile || !stoppedAt || Date.now() - stoppedAt < 350) return;
+    stoppedAt = 0;
+    var player = document.getElementById('ytlr-player__player-container-player');
+    var item = player && player.preloadVideoByPlayerVars && songOf(tile);
+    if (item) makeReady(player, { id: item.id, list: item.list, command: item.command }, true);
+  }
+  setInterval(function () {
+    try {
+      readyOnPage();
+    } catch (e) { /* it only loads slower */ }
+  }, 150);
+
   // YouTube's player keeps only the last few.
   var goesTo = null;
   var restedAt = 0;
   var ready = [];
 
-  function makeReady(player, item) {
+  function makeReady(player, item, isPage) {
     var version = (item.versions && item.versions[wantedVersion()]) || item;
     if (ready.indexOf(version.id) >= 0) return false;
     ready = ready.concat(version.id).slice(-2);
     var own = version.command && version.command.watchEndpoint;
-    var about = { video_id: version.id, list: version.list || queueId };
+    var about = { video_id: version.id };
+    var list = version.list || (isPage ? null : queueId);
+    if (list) about.list = list;
     // Without these, YouTube may not see that it's the same one.
     if (own && own.playerParams) about.player_params = own.playerParams;
     player.preloadVideoByPlayerVars(about, 1);

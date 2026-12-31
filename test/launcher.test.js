@@ -479,6 +479,17 @@ test('the queue is a list when only the audio plays', async () => {
     assert.ok(await page.evaluate(() => new Promise((seen) => {
       document.querySelector('ytlr-watch-default').addEventListener('mousemove', () => seen(true), true);
     })), 'keeps YouTube from hiding the buttons');
+    // YouTube's progress bar stands still while the list has the focus.
+    await press('ArrowDown');
+    await page.evaluate(() => {
+      document.querySelector('ytlr-progress-bar').innerHTML = '<div><div></div><div style="width: 0rem"></div></div><div><span>0:00</span><span>0:00</span></div>';
+      const player = document.body.appendChild(document.createElement('div'));
+      player.id = 'ytlr-player__player-container-player';
+      Object.assign(player, { getPlayerState: () => 1, getCurrentTime: () => 65.4, getDuration: () => 130.8, getVideoData: () => ({ video_id: 'a' }) });
+    });
+    await page.waitForFunction(() => document.querySelector('ytlr-progress-bar').textContent === '1:052:10', null, { timeout: 2000 });
+    assert.equal(await page.evaluate(() => document.querySelector('ytlr-progress-bar [style]').style.width), '36rem');
+    await press('ArrowLeft');
     // However long OK is down, YouTube hears one short press. A long one opens its menu.
     await press('ArrowDown');
     await page.evaluate(() => {
@@ -704,6 +715,17 @@ test('with seamless switching, the video keeps playing and only its cover comes 
     assert.equal(await asks('VLOLAK5uy_x'), 'MUSIC_PLAY_BACK_MODE_AUDIO', 'an album opens in the mode you used last');
     assert.equal(await asks('VLPL1'), 'MUSIC_PLAY_BACK_MODE_VIDEO');
     assert.equal(await asks('FEtopics_music'), undefined);
+    // The song you stop at on a page is loaded before you open it.
+    await page.evaluate(() => {
+      window.early = [];
+      document.getElementById('ytlr-player__player-container-player').preloadVideoByPlayerVars = (v) => early.push(v.video_id);
+      const tile = (id, name, by) => ({ tileRenderer: { header: { title: { simpleText: name }, by: { runs: [{ text: by }] } }, onSelectCommand: { watchEndpoint: { videoId: id } } } });
+      JSON.parse(JSON.stringify({ responseContext: {}, contents: { list: [tile('x1', 'Same', 'One'), tile('x2', 'Same', 'Two')] } }));
+      location.hash = '#/browse?c=VLx';
+      document.body.insertAdjacentHTML('beforeend', '<ytlr-tile-renderer class="zylon-focus"><yt-formatted-string>Same</yt-formatted-string><yt-formatted-string>Two</yt-formatted-string></ytlr-tile-renderer>');
+    });
+    await page.waitForFunction(() => window.early.length, null, { timeout: 3000 });
+    assert.deepEqual(await page.evaluate(() => window.early), ['x2']);
   } finally {
     await browser.close();
   }
