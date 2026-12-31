@@ -8,7 +8,7 @@ This project is not affiliated with or endorsed by Google or LG.
 ## What it changes
 
 - The first launch opens YouTube's sign-in screen; later launches open Music.
-- The left menu shows only Home (YouTube's Music page), Search, Now playing, YouTube Music's library
+- The left menu shows only Home (YouTube's Music page), Search, YouTube Music's library
   pages, Charts and Podcasts,
   plus your account and Settings. Charts has YouTube Music's own playlists: Top 100
   songs (weekly) and Trending music videos (daily), for your country and worldwide,
@@ -35,9 +35,10 @@ This project is not affiliated with or endorsed by Google or LG.
 - Settings has Seamless switching, off until you turn it on: the next songs then play their
   music video, and turning video off only puts the cover over it, so the music never stops.
   It uses more data. The quality stays as YouTube chooses it. Albums keep their own versions.
-- The music goes on when you leave the player to browse, also with the next songs. A small bar in
-  the corner shows the song; click it, or choose Now playing in the menu, to go back to the
-  player. The remote's play, pause, stop and skip buttons work too, if it has them.
+- The music goes on when you leave the player to browse, also with the next songs. A small bar
+  between the search field and the logo shows the song. Go to it with Right from the search field
+  or Up from the top of a page: OK goes back to the player, and Right goes to its pause button.
+  You can also click it. The remote's play, pause, next, previous and stop buttons work too.
 - The left menu also opens when you point at it.
 - Settings has a Liquid Glass theme: off, only in the player, or everywhere. It's off
   until you choose. Its background comes from the cover you're on.
@@ -66,7 +67,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.19.0_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.20.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -76,7 +77,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.19.0_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.19.0_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.20.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 

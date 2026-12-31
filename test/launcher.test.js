@@ -51,12 +51,12 @@ test('menu script keeps only music entries and opens Music after sign-in', async
       .map((i) => (i.guideEntryRenderer.navigationEndpoint.browseEndpoint || { browseId: 'search' }).browseId), json);
     const all = [search, browse('FEtopics'), browse('FElibrary'), browse('FEtopics_music'), browse('FEtopics_gaming')];
 
-    const full = ['Home', 'search', 'FEmusic_my_playing', 'FEmusic_my_library', 'FEmusic_my_charts', 'FEmusic_my_podcasts', 'FEmusic_my_songs'];
+    const full = ['Home', 'search', 'FEmusic_my_library', 'FEmusic_my_charts', 'FEmusic_my_podcasts', 'FEmusic_my_songs'];
     assert.deepEqual(await ids(guide(all, 'SIGN_IN')), full);
     await ids(guide(all, null, '0'));
     await page.waitForTimeout(100);
     assert.equal(page.url(), 'https://www.youtube.com/tv', 'the sign-in screen is left alone');
-    const charts = await page.evaluate((j) => JSON.parse(j).items[0].guideSectionRenderer.items[3].guideEntryRenderer, guide(all, 'SIGN_IN'));
+    const charts = await page.evaluate((j) => JSON.parse(j).items[0].guideSectionRenderer.items[2].guideEntryRenderer, guide(all, 'SIGN_IN'));
     assert.deepEqual([charts.title, charts.label], [{ runs: [{ text: 'Library' }] }, 'Library'], "names use YouTube's own format");
     assert.deepEqual(await ids(guide(all, null)), full);
     await page.waitForURL(/FEtopics_music/);
@@ -247,7 +247,7 @@ test('names follow the TV language, with English as the fallback', async () => {
     await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: 'tv page' }));
     await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
     await page.goto('https://www.youtube.com/tv');
-    const name = await page.evaluate((j) => JSON.parse(j).items[0].guideSectionRenderer.items.filter((x, i) => i === 0 || i === 2)
+    const name = await page.evaluate((j) => JSON.parse(j).items[0].guideSectionRenderer.items.slice(0, 2)
       .map((i) => i.guideEntryRenderer.formattedTitle.simpleText).join(' '),
       JSON.stringify({ topbar: {}, items: [{ guideSectionRenderer: { items: [{ guideEntryRenderer: {
         navigationEndpoint: { browseEndpoint: { browseId: 'FEtopics_music' } }, formattedTitle: { simpleText: 'Musikk' } } }] } }] }));
@@ -272,7 +272,7 @@ test('names follow the TV language, with English as the fallback', async () => {
       lines.forEach((l) => assert.equal(l.split('|').length, parts, l));
       return lines.map((l) => l.trim().split(':')[0]);
     };
-    assert.deepEqual(count('webOSUserScripts/userScript.js', 27), count('text.js', 3));
+    assert.deepEqual(count('webOSUserScripts/userScript.js', 26), count('text.js', 3));
   } finally {
     await browser.close();
   }
@@ -418,7 +418,7 @@ test('search adds rows of artists, albums, playlists and podcasts', async () => 
     assert.equal((await search('abba spilleliste'))[0], 'Spillelister: Party');
     assert.deepEqual(await search('abba podcast'), ['Podcaster: Abba Calling', '?: Talks']);
     broken = true;
-    assert.deepEqual(await search('abba'), ['?: Waterloo, Abba Calling, Mixed in'], 'the results come without the rows');
+    assert.deepEqual(await search('waterloo'), ['?: Waterloo, Abba Calling, Mixed in'], 'the results come without the rows');
   } finally {
     await browser.close();
   }
@@ -854,11 +854,25 @@ test('the music goes on while you browse, with the next songs, and back in the p
     await key(412);
     assert.deepEqual(await calls(), ['pause', 'play', 'seek 0']);
 
-    // Now playing in the menu goes back, without starting the song again.
+    // Up from the top of a page selects the bar. OK goes back, without starting the song again.
     await page.evaluate(() => {
-      document.body.insertAdjacentHTML('beforeend', '<ytlr-guide-entry-renderer class="zylon-focus">Now playing</ytlr-guide-entry-renderer>');
+      document.body.insertAdjacentHTML('beforeend', '<ytlr-tile-renderer class="zylon-focus">A song</ytlr-tile-renderer>');
       heard.length = 0;
     });
+    const selected = () => page.evaluate(() => document.getElementById('now-playing').className.trim());
+    const up = async () => { await key(38); await page.waitForTimeout(450); };
+    await up();
+    assert.equal(await selected(), 'song');
+    await key(39);
+    assert.equal(await selected(), 'pause');
+    await key(13);
+    assert.deepEqual(await calls(), ['pause']);
+    await page.evaluate(() => { const e = new Event('keyup', { bubbles: true }); e.keyCode = 13; document.body.dispatchEvent(e); });
+    await key(415);
+    await key(40);
+    assert.equal(await selected(), '', 'Down goes back to the page');
+    await up();
+    await calls();
     await key(13);
     assert.match(page.url(), /#\/watch\?v=three&list=PL1$/);
     await page.evaluate(() => app.loadVideoByPlayerVars({ video_id: 'three', list: 'PL1' }));
