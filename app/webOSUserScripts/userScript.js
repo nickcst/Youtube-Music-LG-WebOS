@@ -7,33 +7,33 @@
   // The names this script adds, in the TV's language. YouTube translates the rest.
   var NAMES = ['charts', 'library', 'liked', 'top', 'trending', 'weekly', 'daily',
     'country', 'world', 'globalTop', 'globalTrending', 'podcasts', 'glass',
-    'home', 'playlists', 'songs', 'artists', 'albums', 'glassOff', 'glassPlayer', 'glassAll'];
+    'home', 'playlists', 'songs', 'artists', 'albums', 'glassOff', 'glassPlayer', 'glassAll', 'shuffle', 'repeat'];
   var TRANSLATIONS = {
-    en: 'Charts|Library|Liked songs|Top 100 songs|Trending videos|Updated weekly|Updated daily|Your country|Worldwide|Global Top 100|Global trending|Podcasts|See-through menus and buttons on a colourful background. Turn it off if the app feels slow.|Home|Playlists|Songs|Artists|Albums|Off|Player only|Everywhere',
-    ar: 'القوائم الموسيقية|المكتبة|أغانٍ أعجبتني|أفضل 100 أغنية|الفيديوهات الرائجة|يتم التحديث أسبوعيًا|يتم التحديث يوميًا|بلدك|حول العالم|أفضل 100 عالميًا|الرائج عالميًا|البودكاست|قوائم وأزرار شفافة على خلفية ملوّنة. أوقف الميزة إذا أصبح التطبيق بطيئًا.|الصفحة الرئيسية|قوائم التشغيل|الأغاني|الفنانون|الألبومات|إيقاف|المشغّل فقط|في كل مكان',
-    cs: 'Hitparády|Knihovna|Oblíbené skladby|Top 100 skladeb|Populární videa|Aktualizace každý týden|Aktualizace každý den|Vaše země|Celý svět|Světová Top 100|Populární ve světě|Podcasty|Průhledné nabídky a tlačítka na barevném pozadí. Pokud je aplikace pomalá, vypněte to.|Domů|Playlisty|Skladby|Interpreti|Alba|Vypnuto|Jen v přehrávači|Všude',
-    da: 'Hitlister|Bibliotek|Likede sange|Top 100-sange|Populære videoer|Opdateres ugentligt|Opdateres dagligt|Dit land|Hele verden|Global top 100|Populært globalt|Podcasts|Gennemsigtige menuer og knapper på en farverig baggrund. Slå det fra, hvis appen føles langsom.|Startside|Playlister|Sange|Kunstnere|Album|Fra|Kun i afspilleren|Overalt',
-    de: 'Charts|Mediathek|Lieblingssongs|Top 100 Songs|Angesagte Videos|Wöchentlich aktualisiert|Täglich aktualisiert|Dein Land|Weltweit|Globale Top 100|Weltweit angesagt|Podcasts|Durchsichtige Menüs und Tasten auf farbigem Hintergrund. Schalte es aus, wenn die App langsam wirkt.|Startseite|Playlists|Songs|Künstler|Alben|Aus|Nur im Player|Überall',
-    es: 'Listas de éxitos|Biblioteca|Canciones que te gustan|Top 100 canciones|Vídeos en tendencia|Actualización semanal|Actualización diaria|Tu país|Todo el mundo|Top 100 mundial|Tendencias mundiales|Pódcasts|Menús y botones transparentes sobre un fondo de colores. Desactívalo si la aplicación va lenta.|Inicio|Listas de reproducción|Canciones|Artistas|Álbumes|Desactivado|Solo en el reproductor|En toda la aplicación',
-    fi: 'Listat|Kirjasto|Tykätyt kappaleet|Top 100 -kappaleet|Suositut videot|Päivittyy viikoittain|Päivittyy päivittäin|Oma maasi|Koko maailma|Maailman Top 100|Suosittua maailmalla|Podcastit|Läpikuultavat valikot ja painikkeet värikkäällä taustalla. Poista käytöstä, jos sovellus tuntuu hitaalta.|Etusivu|Soittolistat|Kappaleet|Artistit|Albumit|Pois|Vain soittimessa|Kaikkialla',
-    fr: 'Classements|Bibliothèque|Titres aimés|Top 100 des titres|Vidéos tendance|Mis à jour chaque semaine|Mis à jour chaque jour|Votre pays|Monde entier|Top 100 mondial|Tendances mondiales|Podcasts|Menus et boutons transparents sur un fond coloré. Désactivez cette option si l’application semble lente.|Accueil|Playlists|Titres|Artistes|Albums|Désactivé|Lecteur uniquement|Partout',
-    he: 'מצעדים|הספרייה|שירים שאהבת|100 השירים המובילים|סרטונים פופולריים|מתעדכן מדי שבוע|מתעדכן מדי יום|המדינה שלך|כל העולם|100 המובילים בעולם|פופולרי בעולם|פודקאסטים|תפריטים ולחצנים שקופים על רקע צבעוני. כדאי לכבות אם האפליקציה איטית.|דף הבית|פלייליסטים|שירים|אומנים|אלבומים|כבוי|רק בנגן|בכל מקום',
-    hi: 'चार्ट|लाइब्रेरी|पसंद किए गए गाने|टॉप 100 गाने|ट्रेंडिंग वीडियो|हर हफ़्ते अपडेट|हर दिन अपडेट|आपका देश|दुनिया भर|ग्लोबल टॉप 100|ग्लोबल ट्रेंडिंग|पॉडकास्ट|रंगीन बैकग्राउंड पर पारदर्शी मेन्यू और बटन। ऐप्लिकेशन धीमा लगे तो इसे बंद करें।|होम|प्लेलिस्ट|गाने|कलाकार|एल्बम|बंद|सिर्फ़ प्लेयर में|हर जगह',
-    id: 'Tangga lagu|Koleksi|Lagu yang disukai|100 lagu teratas|Video trending|Diperbarui tiap minggu|Diperbarui tiap hari|Negara Anda|Seluruh dunia|Top 100 global|Trending global|Podcast|Menu dan tombol transparan di latar berwarna. Nonaktifkan jika aplikasi terasa lambat.|Beranda|Playlist|Lagu|Artis|Album|Nonaktif|Hanya di pemutar|Di semua tempat',
-    it: 'Classifiche|Raccolta|Brani che ti piacciono|Top 100 brani|Video di tendenza|Aggiornamento settimanale|Aggiornamento quotidiano|Il tuo paese|Tutto il mondo|Top 100 mondiale|Tendenze mondiali|Podcast|Menu e pulsanti trasparenti su uno sfondo colorato. Disattiva se l’app sembra lenta.|Home|Playlist|Brani|Artisti|Album|Off|Solo nel player|Ovunque',
-    ja: 'チャート|ライブラリ|高く評価した曲|トップ 100 曲|急上昇動画|毎週更新|毎日更新|お住まいの国|全世界|世界トップ 100|世界の急上昇|ポッドキャスト|カラフルな背景に透明なメニューとボタンを表示します。アプリの動作が遅い場合はオフにしてください。|ホーム|再生リスト|曲|アーティスト|アルバム|オフ|プレーヤーのみ|すべての画面',
-    ko: '차트|보관함|좋아요 표시한 노래|인기곡 100|인기 급상승 동영상|매주 업데이트|매일 업데이트|내 국가|전 세계|글로벌 인기곡 100|글로벌 인기 급상승|팟캐스트|다채로운 배경에 투명한 메뉴와 버튼을 표시합니다. 앱이 느려지면 사용 중지하세요.|홈|재생목록|노래|아티스트|앨범|사용 안함|플레이어만|모든 화면',
-    nl: "Hitlijsten|Bibliotheek|Gelikete nummers|Top 100 nummers|Trending video's|Wekelijks bijgewerkt|Dagelijks bijgewerkt|Jouw land|Wereldwijd|Wereldwijde top 100|Wereldwijd trending|Podcasts|Doorzichtige menu’s en knoppen op een kleurrijke achtergrond. Zet dit uit als de app traag aanvoelt.|Startpagina|Afspeellijsten|Nummers|Artiesten|Albums|Uit|Alleen in de speler|Overal",
-    no: 'Topplister|Bibliotek|Likte sanger|Topp 100 sanger|Populære videoer|Oppdateres ukentlig|Oppdateres daglig|Ditt land|Hele verden|Global topp 100|Populært globalt|Podcaster|Gjennomsiktige menyer og knapper på en fargerik bakgrunn. Slå det av hvis appen føles treg.|Startside|Spillelister|Sanger|Artister|Album|Av|Bare i spilleren|Overalt',
-    pl: 'Listy przebojów|Biblioteka|Polubione utwory|Top 100 utworów|Popularne teledyski|Aktualizacja co tydzień|Aktualizacja codziennie|Twój kraj|Cały świat|Światowe Top 100|Popularne na świecie|Podcasty|Przezroczyste menu i przyciski na kolorowym tle. Wyłącz, jeśli aplikacja działa wolno.|Główna|Playlisty|Utwory|Wykonawcy|Albumy|Wyłączone|Tylko w odtwarzaczu|Wszędzie',
-    pt: 'Paradas|Biblioteca|Músicas curtidas|Top 100 músicas|Vídeos em alta|Atualização semanal|Atualização diária|Seu país|Mundo todo|Top 100 global|Em alta no mundo|Podcasts|Menus e botões transparentes sobre um fundo colorido. Desative se o app ficar lento.|Início|Playlists|Músicas|Artistas|Álbuns|Desativado|Só no player|Em todo o app',
-    ru: 'Чарты|Библиотека|Понравившиеся треки|Топ-100 треков|Популярные клипы|Обновляется еженедельно|Обновляется ежедневно|Ваша страна|Весь мир|Мировой топ-100|Популярное в мире|Подкасты|Прозрачные меню и кнопки на цветном фоне. Отключите, если приложение работает медленно.|Главная|Плейлисты|Композиции|Исполнители|Альбомы|Выключено|Только в плеере|Везде',
-    sv: 'Topplistor|Bibliotek|Gillade låtar|Topp 100 låtar|Populära videor|Uppdateras varje vecka|Uppdateras varje dag|Ditt land|Hela världen|Global topp 100|Populärt globalt|Podcaster|Genomskinliga menyer och knappar på en färgglad bakgrund. Stäng av om appen känns långsam.|Startsida|Spellistor|Låtar|Artister|Album|Av|Bara i spelaren|Överallt',
-    tr: 'Listeler|Kitaplık|Beğenilen şarkılar|En iyi 100 şarkı|Trend videolar|Haftalık güncellenir|Günlük güncellenir|Ülken|Dünya geneli|Dünya Top 100|Dünyada trend|Podcast’ler|Renkli arka plan üzerinde saydam menüler ve düğmeler. Uygulama yavaşlarsa kapatın.|Ana Sayfa|Oynatma listeleri|Şarkılar|Sanatçılar|Albümler|Kapalı|Yalnızca oynatıcıda|Her yerde',
-    uk: 'Чарти|Бібліотека|Вподобані треки|Топ-100 треків|Популярні кліпи|Оновлюється щотижня|Оновлюється щодня|Ваша країна|Увесь світ|Світовий топ-100|Популярне у світі|Подкасти|Прозорі меню та кнопки на кольоровому тлі. Вимкніть, якщо застосунок працює повільно.|Головна|Плейлисти|Композиції|Виконавці|Альбоми|Вимкнено|Лише в програвачі|Усюди',
-    vi: 'Bảng xếp hạng|Thư viện|Bài hát đã thích|100 bài hát hàng đầu|Video thịnh hành|Cập nhật hằng tuần|Cập nhật hằng ngày|Quốc gia của bạn|Toàn cầu|Top 100 toàn cầu|Thịnh hành toàn cầu|Podcast|Menu và nút trong suốt trên nền nhiều màu. Hãy tắt nếu ứng dụng chạy chậm.|Trang chủ|Danh sách phát|Bài hát|Nghệ sĩ|Đĩa nhạc|Tắt|Chỉ trong trình phát|Mọi nơi',
-    'zh-Hans': '排行榜|媒体库|赞过的歌曲|热门歌曲 100 首|热门视频|每周更新|每日更新|您所在的国家/地区|全球|全球热门 100 首|全球热门视频|播客|在彩色背景上显示透明的菜单和按钮。如果应用变慢，请将其关闭。|首页|播放列表|歌曲|音乐人|专辑|关闭|仅播放器|全部',
-    'zh-Hant': '排行榜|媒體庫|喜歡的歌曲|熱門歌曲 100 首|發燒影片|每週更新|每日更新|你所在的國家/地區|全球|全球熱門 100 首|全球發燒影片|Podcast|在彩色背景上顯示透明的選單和按鈕。如果應用程式變慢，請將其關閉。|首頁|播放清單|歌曲|藝人|專輯|關閉|僅限播放器|全部'
+    en: 'Charts|Library|Liked songs|Top 100 songs|Trending videos|Updated weekly|Updated daily|Your country|Worldwide|Global Top 100|Global trending|Podcasts|See-through menus and buttons on a colourful background. Turn it off if the app feels slow.|Home|Playlists|Songs|Artists|Albums|Off|Player only|Everywhere|Shuffle|Repeat',
+    ar: 'القوائم الموسيقية|المكتبة|أغانٍ أعجبتني|أفضل 100 أغنية|الفيديوهات الرائجة|يتم التحديث أسبوعيًا|يتم التحديث يوميًا|بلدك|حول العالم|أفضل 100 عالميًا|الرائج عالميًا|البودكاست|قوائم وأزرار شفافة على خلفية ملوّنة. أوقف الميزة إذا أصبح التطبيق بطيئًا.|الصفحة الرئيسية|قوائم التشغيل|الأغاني|الفنانون|الألبومات|إيقاف|المشغّل فقط|في كل مكان|ترتيب عشوائي|تكرار',
+    cs: 'Hitparády|Knihovna|Oblíbené skladby|Top 100 skladeb|Populární videa|Aktualizace každý týden|Aktualizace každý den|Vaše země|Celý svět|Světová Top 100|Populární ve světě|Podcasty|Průhledné nabídky a tlačítka na barevném pozadí. Pokud je aplikace pomalá, vypněte to.|Domů|Playlisty|Skladby|Interpreti|Alba|Vypnuto|Jen v přehrávači|Všude|Náhodně|Opakovat',
+    da: 'Hitlister|Bibliotek|Likede sange|Top 100-sange|Populære videoer|Opdateres ugentligt|Opdateres dagligt|Dit land|Hele verden|Global top 100|Populært globalt|Podcasts|Gennemsigtige menuer og knapper på en farverig baggrund. Slå det fra, hvis appen føles langsom.|Startside|Playlister|Sange|Kunstnere|Album|Fra|Kun i afspilleren|Overalt|Bland|Gentag',
+    de: 'Charts|Mediathek|Lieblingssongs|Top 100 Songs|Angesagte Videos|Wöchentlich aktualisiert|Täglich aktualisiert|Dein Land|Weltweit|Globale Top 100|Weltweit angesagt|Podcasts|Durchsichtige Menüs und Tasten auf farbigem Hintergrund. Schalte es aus, wenn die App langsam wirkt.|Startseite|Playlists|Songs|Künstler|Alben|Aus|Nur im Player|Überall|Zufallsmix|Wiederholen',
+    es: 'Listas de éxitos|Biblioteca|Canciones que te gustan|Top 100 canciones|Vídeos en tendencia|Actualización semanal|Actualización diaria|Tu país|Todo el mundo|Top 100 mundial|Tendencias mundiales|Pódcasts|Menús y botones transparentes sobre un fondo de colores. Desactívalo si la aplicación va lenta.|Inicio|Listas de reproducción|Canciones|Artistas|Álbumes|Desactivado|Solo en el reproductor|En toda la aplicación|Aleatorio|Repetir',
+    fi: 'Listat|Kirjasto|Tykätyt kappaleet|Top 100 -kappaleet|Suositut videot|Päivittyy viikoittain|Päivittyy päivittäin|Oma maasi|Koko maailma|Maailman Top 100|Suosittua maailmalla|Podcastit|Läpikuultavat valikot ja painikkeet värikkäällä taustalla. Poista käytöstä, jos sovellus tuntuu hitaalta.|Etusivu|Soittolistat|Kappaleet|Artistit|Albumit|Pois|Vain soittimessa|Kaikkialla|Satunnaistoisto|Toista uudelleen',
+    fr: 'Classements|Bibliothèque|Titres aimés|Top 100 des titres|Vidéos tendance|Mis à jour chaque semaine|Mis à jour chaque jour|Votre pays|Monde entier|Top 100 mondial|Tendances mondiales|Podcasts|Menus et boutons transparents sur un fond coloré. Désactivez cette option si l’application semble lente.|Accueil|Playlists|Titres|Artistes|Albums|Désactivé|Lecteur uniquement|Partout|Lecture aléatoire|Répéter',
+    he: 'מצעדים|הספרייה|שירים שאהבת|100 השירים המובילים|סרטונים פופולריים|מתעדכן מדי שבוע|מתעדכן מדי יום|המדינה שלך|כל העולם|100 המובילים בעולם|פופולרי בעולם|פודקאסטים|תפריטים ולחצנים שקופים על רקע צבעוני. כדאי לכבות אם האפליקציה איטית.|דף הבית|פלייליסטים|שירים|אומנים|אלבומים|כבוי|רק בנגן|בכל מקום|השמעה אקראית|חזרה',
+    hi: 'चार्ट|लाइब्रेरी|पसंद किए गए गाने|टॉप 100 गाने|ट्रेंडिंग वीडियो|हर हफ़्ते अपडेट|हर दिन अपडेट|आपका देश|दुनिया भर|ग्लोबल टॉप 100|ग्लोबल ट्रेंडिंग|पॉडकास्ट|रंगीन बैकग्राउंड पर पारदर्शी मेन्यू और बटन। ऐप्लिकेशन धीमा लगे तो इसे बंद करें।|होम|प्लेलिस्ट|गाने|कलाकार|एल्बम|बंद|सिर्फ़ प्लेयर में|हर जगह|शफ़ल|दोहराएं',
+    id: 'Tangga lagu|Koleksi|Lagu yang disukai|100 lagu teratas|Video trending|Diperbarui tiap minggu|Diperbarui tiap hari|Negara Anda|Seluruh dunia|Top 100 global|Trending global|Podcast|Menu dan tombol transparan di latar berwarna. Nonaktifkan jika aplikasi terasa lambat.|Beranda|Playlist|Lagu|Artis|Album|Nonaktif|Hanya di pemutar|Di semua tempat|Acak|Ulangi',
+    it: 'Classifiche|Raccolta|Brani che ti piacciono|Top 100 brani|Video di tendenza|Aggiornamento settimanale|Aggiornamento quotidiano|Il tuo paese|Tutto il mondo|Top 100 mondiale|Tendenze mondiali|Podcast|Menu e pulsanti trasparenti su uno sfondo colorato. Disattiva se l’app sembra lenta.|Home|Playlist|Brani|Artisti|Album|Off|Solo nel player|Ovunque|Riproduzione casuale|Ripeti',
+    ja: 'チャート|ライブラリ|高く評価した曲|トップ 100 曲|急上昇動画|毎週更新|毎日更新|お住まいの国|全世界|世界トップ 100|世界の急上昇|ポッドキャスト|カラフルな背景に透明なメニューとボタンを表示します。アプリの動作が遅い場合はオフにしてください。|ホーム|再生リスト|曲|アーティスト|アルバム|オフ|プレーヤーのみ|すべての画面|シャッフル|リピート',
+    ko: '차트|보관함|좋아요 표시한 노래|인기곡 100|인기 급상승 동영상|매주 업데이트|매일 업데이트|내 국가|전 세계|글로벌 인기곡 100|글로벌 인기 급상승|팟캐스트|다채로운 배경에 투명한 메뉴와 버튼을 표시합니다. 앱이 느려지면 사용 중지하세요.|홈|재생목록|노래|아티스트|앨범|사용 안함|플레이어만|모든 화면|셔플|반복',
+    nl: "Hitlijsten|Bibliotheek|Gelikete nummers|Top 100 nummers|Trending video's|Wekelijks bijgewerkt|Dagelijks bijgewerkt|Jouw land|Wereldwijd|Wereldwijde top 100|Wereldwijd trending|Podcasts|Doorzichtige menu’s en knoppen op een kleurrijke achtergrond. Zet dit uit als de app traag aanvoelt.|Startpagina|Afspeellijsten|Nummers|Artiesten|Albums|Uit|Alleen in de speler|Overal|Shuffle|Herhalen",
+    no: 'Topplister|Bibliotek|Likte sanger|Topp 100 sanger|Populære videoer|Oppdateres ukentlig|Oppdateres daglig|Ditt land|Hele verden|Global topp 100|Populært globalt|Podcaster|Gjennomsiktige menyer og knapper på en fargerik bakgrunn. Slå det av hvis appen føles treg.|Startside|Spillelister|Sanger|Artister|Album|Av|Bare i spilleren|Overalt|Tilfeldig rekkefølge|Gjenta',
+    pl: 'Listy przebojów|Biblioteka|Polubione utwory|Top 100 utworów|Popularne teledyski|Aktualizacja co tydzień|Aktualizacja codziennie|Twój kraj|Cały świat|Światowe Top 100|Popularne na świecie|Podcasty|Przezroczyste menu i przyciski na kolorowym tle. Wyłącz, jeśli aplikacja działa wolno.|Główna|Playlisty|Utwory|Wykonawcy|Albumy|Wyłączone|Tylko w odtwarzaczu|Wszędzie|Losowo|Powtarzaj',
+    pt: 'Paradas|Biblioteca|Músicas curtidas|Top 100 músicas|Vídeos em alta|Atualização semanal|Atualização diária|Seu país|Mundo todo|Top 100 global|Em alta no mundo|Podcasts|Menus e botões transparentes sobre um fundo colorido. Desative se o app ficar lento.|Início|Playlists|Músicas|Artistas|Álbuns|Desativado|Só no player|Em todo o app|Ordem aleatória|Repetir',
+    ru: 'Чарты|Библиотека|Понравившиеся треки|Топ-100 треков|Популярные клипы|Обновляется еженедельно|Обновляется ежедневно|Ваша страна|Весь мир|Мировой топ-100|Популярное в мире|Подкасты|Прозрачные меню и кнопки на цветном фоне. Отключите, если приложение работает медленно.|Главная|Плейлисты|Композиции|Исполнители|Альбомы|Выключено|Только в плеере|Везде|Перемешать|Повтор',
+    sv: 'Topplistor|Bibliotek|Gillade låtar|Topp 100 låtar|Populära videor|Uppdateras varje vecka|Uppdateras varje dag|Ditt land|Hela världen|Global topp 100|Populärt globalt|Podcaster|Genomskinliga menyer och knappar på en färgglad bakgrund. Stäng av om appen känns långsam.|Startsida|Spellistor|Låtar|Artister|Album|Av|Bara i spelaren|Överallt|Blanda|Upprepa',
+    tr: 'Listeler|Kitaplık|Beğenilen şarkılar|En iyi 100 şarkı|Trend videolar|Haftalık güncellenir|Günlük güncellenir|Ülken|Dünya geneli|Dünya Top 100|Dünyada trend|Podcast’ler|Renkli arka plan üzerinde saydam menüler ve düğmeler. Uygulama yavaşlarsa kapatın.|Ana Sayfa|Oynatma listeleri|Şarkılar|Sanatçılar|Albümler|Kapalı|Yalnızca oynatıcıda|Her yerde|Karıştır|Tekrarla',
+    uk: 'Чарти|Бібліотека|Вподобані треки|Топ-100 треків|Популярні кліпи|Оновлюється щотижня|Оновлюється щодня|Ваша країна|Увесь світ|Світовий топ-100|Популярне у світі|Подкасти|Прозорі меню та кнопки на кольоровому тлі. Вимкніть, якщо застосунок працює повільно.|Головна|Плейлисти|Композиції|Виконавці|Альбоми|Вимкнено|Лише в програвачі|Усюди|Перемішати|Повторити',
+    vi: 'Bảng xếp hạng|Thư viện|Bài hát đã thích|100 bài hát hàng đầu|Video thịnh hành|Cập nhật hằng tuần|Cập nhật hằng ngày|Quốc gia của bạn|Toàn cầu|Top 100 toàn cầu|Thịnh hành toàn cầu|Podcast|Menu và nút trong suốt trên nền nhiều màu. Hãy tắt nếu ứng dụng chạy chậm.|Trang chủ|Danh sách phát|Bài hát|Nghệ sĩ|Đĩa nhạc|Tắt|Chỉ trong trình phát|Mọi nơi|Phát ngẫu nhiên|Lặp lại',
+    'zh-Hans': '排行榜|媒体库|赞过的歌曲|热门歌曲 100 首|热门视频|每周更新|每日更新|您所在的国家/地区|全球|全球热门 100 首|全球热门视频|播客|在彩色背景上显示透明的菜单和按钮。如果应用变慢，请将其关闭。|首页|播放列表|歌曲|音乐人|专辑|关闭|仅播放器|全部|随机播放|循环播放',
+    'zh-Hant': '排行榜|媒體庫|喜歡的歌曲|熱門歌曲 100 首|發燒影片|每週更新|每日更新|你所在的國家/地區|全球|全球熱門 100 首|全球發燒影片|Podcast|在彩色背景上顯示透明的選單和按鈕。如果應用程式變慢，請將其關閉。|首頁|播放清單|歌曲|藝人|專輯|關閉|僅限播放器|全部|隨機播放|重複播放'
   };
 
   // Same as language() in ../text.js.
@@ -673,7 +673,7 @@
       var tap = context && context.onTap && context.onTap.innertubeCommand;
       var target = (tap && tap.watchEndpoint) || {};
       var badge = /"thumbnailBadgeViewModel":\{[^{}]*"text":"([\d:]+)"/.exec(stringify(view.contentImage || {}));
-      return { command: tap, id: target.videoId || view.contentId, list: target.playlistId, type: musicType(target),
+      return { command: tap, id: target.videoId || view.contentId, list: target.playlistId, index: target.index, type: musicType(target),
         title: parts.name, artist: parts.by, time: badge ? badge[1] : '' };
     }
     var tile = item.tileRenderer;
@@ -687,11 +687,24 @@
       command: tile.onSelectCommand,
       id: to.videoId,
       list: to.playlistId,
+      index: to.index,
       type: musicType(to),
       title: textOf(about.title),
       artist: ((line && line.items) || []).map(function (i) { return textOf(i.lineItemRenderer && i.lineItemRenderer.text); }).join(' ').trim(),
       time: time ? textOf(time.text) : ''
     };
+  }
+
+  var albumName = '';
+
+  function findAlbumName(node) {
+    if (!node || typeof node !== 'object') return null;
+    if (node.albumName) return node.albumName;
+    for (var key in node) {
+      var found = findAlbumName(node[key]);
+      if (found) return found;
+    }
+    return null;
   }
 
   function readQueue(watch, reply) {
@@ -700,6 +713,9 @@
     var row = list && list.contents && rowOf(list.contents[0]);
     queueId = (current && current.playlistId) || null;
     queue = queueId && row ? row.items.map(song) : [];
+    var playlist = watch.playlist && watch.playlist.playlist;
+    var title = playlist && playlist.title;
+    albumName = typeof title === 'string' ? title : textOf(title) || textOf(findAlbumName(watch.results));
     queueChanged = true;
   }
 
@@ -722,6 +738,80 @@
     return states[0];
   }
 
+  // YouTube has no Shuffle for radios, mixes and charts. There, this picks the next
+  // song from the queue instead: one that hasn't played yet, until all have.
+  var mix = { list: null, on: false, past: [], next: null, isOurs: false };
+
+  function playingId() {
+    return (/[?&]v=([^&]*)/.exec(window.location.hash) || [])[1];
+  }
+
+  // A song and its video are the same one here.
+  function queued(id) {
+    return id && queue.filter(function (item) { return item.id === id || item.otherId === id; })[0];
+  }
+
+  function noteSong() {
+    if (mix.list !== queueId) mix = { list: queueId, on: false, past: [], next: null, isOurs: mix.isOurs };
+    var now = queued(playingId());
+    var past = mix.past;
+    if (!now || now.id === past[past.length - 1]) return;
+    // Back to the previous one, or on to another.
+    if (now.id === past[past.length - 2]) past.pop();
+    else past.push(now.id);
+    mix.next = null;
+  }
+  setInterval(noteSong, 500);
+
+  function mixed(isNext) {
+    noteSong();
+    if (!mix.on || !mix.isOurs) return null;
+    var now = queued(playingId());
+    var item;
+    if (isNext) {
+      item = queued(mix.next);
+      if (!item) {
+        var others = queue.filter(function (one) { return one.command && one !== now; });
+        var left = others.filter(function (one) { return mix.past.indexOf(one.id) < 0; });
+        if (!left.length) {
+          mix.past = mix.past.slice(-1);
+          left = others;
+        }
+        item = left[Math.floor(Math.random() * left.length)];
+        mix.next = item && item.id;
+      }
+    } else {
+      item = queued(mix.past[mix.past.length - 2]);
+    }
+    if (!item) return null;
+    var version = item.versions && item.versions[savedMode()];
+    var command = (version && version.command) || item.command;
+    return command && { autoplayEndpointRenderer: { endpoint: command } };
+  }
+
+  // What YouTube plays next, asked when it's needed as you may turn Shuffle on later.
+  function addShuffle(watch) {
+    var auto = watch.autoplay && watch.autoplay.autoplay;
+    ((auto && auto.sets) || []).forEach(function (set) {
+      if (set.mode !== 'NORMAL' && set.mode !== 'LOOP') return;
+      ['autoplayVideoRenderer', 'nextVideoRenderer', 'previousVideoRenderer'].forEach(function (name, i) {
+        var first = set[name];
+        Object.defineProperty(set, name, {
+          configurable: true,
+          enumerable: true,
+          get: function () {
+            var other = mixed(i < 2);
+            if (!other) return first;
+            // What YouTube stores is its own choice, not this one.
+            Object.defineProperty(other, 'toJSON', { value: function () { return first; } });
+            return other;
+          },
+          set: function (value) { first = value; }
+        });
+      });
+    });
+  }
+
   var movedLabels = {};
   var shuffleIsOn = false;
 
@@ -742,28 +832,58 @@
     };
   }
 
+  function repeatStates(loop) {
+    return ((loop && loop.states) || []).map(function (one) { return one.playlistLoopButtonStateRenderer; })
+      .filter(function (one) { return one && one.button && one.button.buttonRenderer && one.button.buttonRenderer.command; });
+  }
+
   // Puts Shuffle and Repeat on each side of Previous and Next, instead of over the queue.
+  // With radios, mixes and charts, YouTube has only Repeat, in the player's settings.
   function moveButtons(watch, reply) {
     var controls = reply.transportControls && reply.transportControls.transportControlsRenderer;
     var list = watch.pivot && watch.pivot.sectionListRenderer;
     var shelf = list && list.contents && list.contents[0] && list.contents[0].shelfRenderer;
-    var header = shelf && shelf.headerRenderer && shelf.headerRenderer.shelfHeaderRenderer;
-    if (!controls || !header || !header.buttons) return;
+    var header = (shelf && shelf.headerRenderer && shelf.headerRenderer.shelfHeaderRenderer) || {};
+    if (!controls) return;
     var video = reply.currentVideoEndpoint && reply.currentVideoEndpoint.watchEndpoint &&
       reply.currentVideoEndpoint.watchEndpoint.videoId;
-    header.buttons = header.buttons.filter(function (entry) {
-      var shuffle = entry.buttonRenderer;
-      var loop = entry.playlistLoopButtonRenderer;
-      if (shuffle && shuffle.icon && /SHUFFLE/.test(shuffle.icon.iconType)) {
-        var command = shuffle.command || shuffle.navigationEndpoint || shuffle.serviceEndpoint;
-        if (!command) return true;
-        shuffleIsOn = !!shuffle.isSelected;
-        controls.promotedActions = (controls.promotedActions || []).concat(transportButton('SHUFFLE', shuffle, command));
-        return false;
+    var shuffle = null;
+    var shuffleCommand = null;
+    var loop = null;
+    var buttons = (header.buttons || []).filter(function (entry) {
+      var button = entry.buttonRenderer;
+      if (!shuffle && button && button.icon && /SHUFFLE/.test(button.icon.iconType)) {
+        shuffleCommand = button.command || button.navigationEndpoint || button.serviceEndpoint;
+        if (shuffleCommand) shuffle = button;
+        return !shuffleCommand;
       }
-      var states = ((loop && loop.states) || []).map(function (one) { return one.playlistLoopButtonStateRenderer; })
-        .filter(function (one) { return one && one.button && one.button.buttonRenderer && one.button.buttonRenderer.command; });
-      if (states.length < 2) return true;
+      if (loop || repeatStates(entry.playlistLoopButtonRenderer).length < 2) return true;
+      loop = entry.playlistLoopButtonRenderer;
+      return false;
+    });
+    if (header.buttons) header.buttons = buttons;
+    // The same one in the player's settings would show another state.
+    controls.settingActions = (controls.settingActions || []).filter(function (one) {
+      var same = one.button && one.button.playlistLoopButtonRenderer;
+      if (repeatStates(same).length < 2) return true;
+      loop = loop || same;
+      return false;
+    });
+
+    mix.isOurs = !shuffle;
+    if (shuffle) {
+      shuffleIsOn = !!shuffle.isSelected;
+    } else if (queue.length > 2) {
+      addShuffle(watch);
+      shuffle = { text: { simpleText: TEXT.shuffle }, icon: { iconType: 'SHUFFLE' } };
+      // Nothing for YouTube to do: see pressShuffle.
+      shuffleCommand = { commandExecutorCommand: { commands: [] } };
+    }
+    if (shuffle) {
+      controls.promotedActions = (controls.promotedActions || []).concat(transportButton('SHUFFLE', shuffle, shuffleCommand));
+    }
+    if (loop) {
+      var states = repeatStates(loop);
       // YouTube forgets it with another list, and Repeat song with another song.
       if (repeat.key !== loop.playlistLoopStateEntityKey || (repeat.video !== video && repeat.state === REPEAT + 'ONE')) {
         repeat.state = loop.currentState || REPEAT + 'NONE';
@@ -779,13 +899,8 @@
       });
       controls.engagementActions = [transportButton('REPEAT', states[0].button.buttonRenderer, { commandExecutorCommand: steps })]
         .concat(controls.engagementActions || []);
-      // The same one in the player's settings would show another state.
-      controls.settingActions = (controls.settingActions || []).filter(function (one) {
-        return one.type !== 'TRANSPORT_CONTROLS_BUTTON_TYPE_LOOP_BUTTON';
-      });
-      return false;
-    });
-    document.documentElement.classList[header.buttons.length ? 'remove' : 'add']('no-queue-buttons');
+    }
+    document.documentElement.classList[buttons.length ? 'remove' : 'add']('no-queue-buttons');
   }
 
   // Marks them for the styles below, which put them there. They stay where YouTube
@@ -797,29 +912,33 @@
     var isRtl = document.body.dir === 'rtl';
     var edges = box.getBoundingClientRect();
     var labels = box.querySelectorAll('[idomkey^="item-"] yt-button-container');
-    var old = box.querySelectorAll('[data-moved], [data-moved-from]');
+    var old = box.querySelectorAll('[data-button], [data-moved-from]');
     var found = {};
+    var fits = {};
     for (var i = 0; i < labels.length; i++) {
       var label = labels[i].getAttribute('aria-label');
       if (!label || (label !== movedLabels.SHUFFLE && label !== movedLabels.REPEAT)) continue;
       var button = labels[i];
       while (!/^item-/.test(button.getAttribute('idomkey') || '')) button = button.parentElement;
       var isShuffle = label === movedLabels.SHUFFLE;
+      var name = isShuffle ? 'shuffle' : 'repeat';
+      found[name] = button;
       var beside = isShuffle ? button.previousElementSibling : button.nextElementSibling;
       var other = beside && beside.lastElementChild ? beside.getBoundingClientRect() : null;
       var end = other && (isShuffle !== isRtl ? other.right - edges.left : edges.right - other.left);
-      if (other && end > 26 * rem) continue;
-      found[isShuffle ? 'shuffle' : 'repeat'] = button;
+      fits[name] = !other || end <= 26 * rem;
     }
     for (i = 0; i < old.length; i++) {
-      if (old[i] === found.shuffle || old[i] === found.repeat || (found.repeat && old[i] === found.repeat.parentNode)) continue;
-      ['data-moved', 'data-moved-from', 'data-on'].forEach(function (name) { old[i].removeAttribute(name); });
+      if (old[i] === found.shuffle || old[i] === found.repeat || (fits.repeat && old[i] === found.repeat.parentNode)) continue;
+      ['data-button', 'data-moved', 'data-moved-from', 'data-on'].forEach(function (name) { old[i].removeAttribute(name); });
     }
     Object.keys(found).forEach(function (name) {
       var button = found[name];
-      if (button.getAttribute('data-moved') !== name) button.setAttribute('data-moved', name);
-      if (name === 'repeat') button.parentNode.setAttribute('data-moved-from', '');
-      var on = name === 'shuffle' ? (shuffleIsOn ? 'yes' : '') :
+      if (button.getAttribute('data-button') !== name) button.setAttribute('data-button', name);
+      if (!fits[name]) button.removeAttribute('data-moved');
+      else if (button.getAttribute('data-moved') !== name) button.setAttribute('data-moved', name);
+      if (name === 'repeat' && fits[name]) button.parentNode.setAttribute('data-moved-from', '');
+      var on = name === 'shuffle' ? ((mix.isOurs ? mix.on : shuffleIsOn) ? 'yes' : '') :
         repeat.state === REPEAT + 'ONE' ? 'one' : repeat.state === REPEAT + 'ALL' ? 'yes' : '';
       if ((button.getAttribute('data-on') || '') !== on) button.setAttribute('data-on', on);
     });
@@ -837,15 +956,26 @@
   function pressRepeat() {
     var next = repeatStep(1);
     if (next) repeat.state = next.state;
+  }
+
+  function pressShuffle() {
+    if (!mix.isOurs) return;
+    mix.on = !mix.on;
+    mix.next = null;
+  }
+
+  function pressMoved(isPressed) {
+    var button = document.querySelectorAll('[data-button]');
+    for (var i = 0; i < button.length; i++) {
+      if (isPressed(button[i])) (button[i].getAttribute('data-button') === 'repeat' ? pressRepeat : pressShuffle)();
+    }
     setTimeout(markButtons, 0);
   }
   window.addEventListener('keydown', function (event) {
-    if (isOK(event) && document.querySelector('[data-moved="repeat"].zylon-focus')) pressRepeat();
-    setTimeout(markButtons, 0);
+    pressMoved(function (button) { return isOK(event) && button.classList.contains('zylon-focus'); });
   }, true);
   window.addEventListener('mousedown', function (event) {
-    var button = document.querySelector('[data-moved="repeat"]');
-    if (button && button.contains(event.target)) pressRepeat();
+    pressMoved(function (button) { return button.contains(event.target); });
   }, true);
 
   // Whether you last chose songs with or without video: AUDIO or VIDEO. YouTube forgets
@@ -1190,8 +1320,8 @@
         var watch = value.contents && value.contents.singleColumnWatchNextResults;
         if (watch) {
           removeSuggestions(watch, value);
-          moveButtons(watch, value);
           readQueue(watch, value);
+          moveButtons(watch, value);
           keepMode(value);
         }
         var moreSongs = value.continuationContents && value.continuationContents.horizontalListContinuation;
@@ -1282,8 +1412,30 @@
     '#queue u { position: absolute; right: 1vw; top: 1.35vw; color: rgba(255, 255, 255, .85); font-size: 1.1vw; text-decoration: none }' +
     '#queue .playing { background: rgba(255, 255, 255, .16) }' +
     '#queue .chosen { background: rgba(24, 24, 30, .5); box-shadow: 0 0 0 .3vw #f1f1f1 }' +
+    // An album: its cover takes the left half, and the title is over the songs.
+    '.has-album ytlr-audio-player-overlay > div:last-child { position: static !important; transform: none !important }' +
+    '.has-album ytlr-audio-player-overlay ytlr-thumbnail-details { position: absolute !important; left: 13.4vw; top: 5vw; margin: 0 !important; width: 29.2vw !important; height: 29.2vw !important; transform: none !important; background-size: cover !important; background-position: center !important; box-shadow: 0 .8vw 3vw rgba(0, 0, 0, .45) }' +
+    '.has-album [dir=rtl] ytlr-audio-player-overlay ytlr-thumbnail-details { left: auto; right: 13.4vw }' +
+    '.has-album ytlr-watch-metadata { position: relative; left: 49.5vw }' +
+    '.has-album [dir=rtl] ytlr-watch-metadata { left: -49.5vw }' +
+    '.has-album ytlr-video-title-tray { max-width: 40vw }' +
+    '.has-album ytlr-video-title-tray > div { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }' +
+    '.has-album ytlr-video-title-tray > div yt-formatted-string { display: inline; white-space: nowrap }' +
+    // Only the album's name; the song is marked in the list.
+    '.has-album ytlr-video-title-tray > div:last-child, .has-album-name ytlr-watch-metadata { visibility: hidden !important }' +
+    '#album { display: none; position: fixed; z-index: 99; left: 54.5vw; top: 5vw; width: 40.5vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;' +
+    ' color: #f1f1f1; font: 700 2.25vw/2.9vw Roboto, "Noto Sans", Arial, sans-serif; text-shadow: 0 0 .1vw #000, 0 0 .2vw #000, 0 0 .4vw rgba(0, 0, 0, .8), 0 0 .8vw rgba(0, 0, 0, .7) }' +
+    '[dir=rtl] #album { left: 5vw }' +
+    '.has-album-name #album { display: block }' +
+    '.has-album #queue { top: 8.6vw; height: 24.7vw }' +
+    '.has-album #queue > div > div { height: 2.6vw; margin-bottom: .5vw; padding: .45vw 5.5vw .4vw 3.6vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }' +
+    '.has-album #queue i { left: 0; top: .45vw; width: 2.9vw; height: auto; background: none; color: rgba(255, 255, 255, .85); font-style: normal; text-align: center }' +
+    '.has-album #queue b, .has-album #queue span { display: inline }' +
+    '.has-album #queue span:not(:empty)::before { content: " \\2022  " }' +
+    '.has-album #queue u { top: .55vw }' +
     // Shuffle and Repeat on each side of Previous and Next, with a dot when they're on.
     'ytlr-player-actions-container { position: relative }' +
+    '[data-button] { position: relative }' +
     '[data-moved-from] { position: static !important }' +
     '[data-moved] { position: absolute !important; top: .625vw; margin: 0 !important }' +
     '[data-moved=shuffle] { left: 33.125vw }' +
@@ -1384,8 +1536,10 @@
 
   // The queue beside the cover, when YouTube plays only the audio. YouTube's own row
   // keeps the focus, unseen, so choosing a song works as usual.
-  var ROW_HEIGHT = 4.6;
+  // An album has one big cover, and its songs with their numbers.
+  var ALBUM = /^OLAK5uy_/;
   var queueBox = null;
+  var albumBox = null;
   var pressing = false;
   var lastRow = -1;
 
@@ -1420,18 +1574,52 @@
         if (to && to.id) window.location.hash = '#/watch?v=' + to.id + '&list=' + (to.list || queueId);
       });
       document.body.appendChild(queueBox);
+      albumBox = document.createElement('div');
+      albumBox.id = 'album';
+      document.body.appendChild(albumBox);
     }
+    albumBox.textContent = albumName;
     var rows = queueBox.firstChild;
     rows.textContent = '';
-    queue.forEach(function (item) {
+    var isAlbum = ALBUM.test(queueId);
+    queue.forEach(function (item, i) {
       var row = document.createElement('div');
-      [['i', ''], ['b', item.title], ['span', item.artist], ['u', item.time]].forEach(function (part) {
+      var number = isAlbum ? (item.index || i) + 1 : '';
+      // On an album, only the songs that aren't just by the same artist need a name.
+      var artist = isAlbum && item.artist === queue[0].artist ? '' : item.artist;
+      [['i', number], ['b', item.title], ['span', artist], ['u', item.time]].forEach(function (part) {
         row.appendChild(document.createElement(part[0])).textContent = part[1];
       });
       rows.appendChild(row);
     });
     queueChanged = false;
     lastRow = -1;
+  }
+
+  // YouTube hides the title and buttons after a while. Not when only the audio plays:
+  // to YouTube, it looks as if a pointer moves over the player.
+  var shownAt = 0;
+  var BACK = [27, 461];
+
+  function audioPlayer() {
+    return isShown(document.querySelector('ytlr-audio-player-overlay')) &&
+      !isShown(document.querySelector('ytlr-lyrics-container')) && document.querySelector('ytlr-watch-default');
+  }
+
+  function keepControls() {
+    var player = /^#\/watch/.test(window.location.hash) && audioPlayer();
+    if (!player) return;
+    var move = document.createEvent('Event');
+    // It doesn't bubble, so it's only for the player itself.
+    move.initEvent('mousemove', false, false);
+    player.dispatchEvent(move);
+    var buttons = document.querySelector('ytlr-player-actions-container');
+    if (!buttons || isShown(buttons) || !playerHasFocus() ||
+      document.querySelector('ytlr-pivot.zylon-focus') || Date.now() - shownAt < 3000) return;
+    shownAt = Date.now();
+    pressing = true;
+    press(DOWN);
+    pressing = false;
   }
 
   function showQueue() {
@@ -1444,7 +1632,11 @@
       !isShown(document.querySelector('ytlr-lyrics-container')) &&
       !isShown(document.querySelector('yt-overlay-toast-renderer')) &&
       playerHasFocus();
+    var isAlbum = ALBUM.test(queueId);
     root[show ? 'add' : 'remove']('has-queue');
+    root[show && isAlbum ? 'add' : 'remove']('has-album');
+    root[show && isAlbum && albumName ? 'add' : 'remove']('has-album-name');
+    keepControls();
     if (!show) return;
     if (queueChanged || !queueBox) fillQueue();
     var chosen = chosenSong();
@@ -1454,22 +1646,22 @@
     if (title) title.parentNode.setAttribute('data-has-title', '');
     root[!inQueue && !isShown(document.querySelector('ytlr-player-actions-container')) ? 'add' : 'remove']('queue-idle');
 
-    var id = (/[?&]v=([^&]*)/.exec(window.location.hash) || [])[1];
+    var id = playingId();
     var playing = -1;
     queue.forEach(function (item, i) { if (playing < 0 && id && (item.id === id || item.otherId === id)) playing = i; });
     var rows = queueBox.firstChild;
-    var fit = 6;
+    var fit = isAlbum ? 8 : 6;
     var at = chosen >= 0 ? chosen : Math.max(playing, 0);
     if (inQueue && chosen < 0) at = 0;
     var first = Math.max(0, Math.min(at - (inQueue ? 2 : 1), queue.length - fit));
-    if (first !== lastRow) rows.style.transform = 'translateY(-' + first * ROW_HEIGHT + 'vw)';
+    if (first !== lastRow) rows.style.transform = 'translateY(-' + first * (isAlbum ? 3.1 : 4.6) + 'vw)';
     lastRow = first;
     for (var i = 0; i < rows.children.length; i++) {
       var name = i === chosen ? 'chosen' : '';
       if (i === playing) name += ' playing';
       if (rows.children[i].className !== name) rows.children[i].className = name;
       var cover = rows.children[i].firstChild;
-      if (i >= first - 4 && i < first + 14 && !cover.style.backgroundImage && queue[i].id) {
+      if (!isAlbum && i >= first - 4 && i < first + 14 && !cover.style.backgroundImage && queue[i].id) {
         cover.style.backgroundImage = 'url(https://i.ytimg.com/vi/' + queue[i].id + '/mqdefault.jpg)';
       }
     }
@@ -1505,6 +1697,21 @@
     } catch (e) { /* it only loads slower */ }
   }, 1000);
 
+  // Back first hides the title and buttons. They'd be back at once, so this goes on to
+  // leave the player.
+  window.addEventListener('keydown', function (event) {
+    if (pressing || BACK.indexOf(event.keyCode) < 0 || !audioPlayer() || document.querySelector('ytlr-pivot.zylon-focus') ||
+      !playerHasFocus() || !isShown(document.querySelector('ytlr-player-actions-container'))) return;
+    var code = event.keyCode;
+    shownAt = Date.now();
+    setTimeout(function () {
+      if (!audioPlayer() || !playerHasFocus() || isShown(document.querySelector('ytlr-player-actions-container'))) return;
+      pressing = true;
+      press(code);
+      pressing = false;
+    }, 150);
+  }, true);
+
   // Up and Down move through the list; YouTube's row has Left and Right for that.
   ['keydown', 'keyup'].forEach(function (type) {
     window.addEventListener(type, function (event) {
@@ -1521,8 +1728,9 @@
         pressing = false;
         return;
       }
-      if (chosen < 0 || event.keyCode < LEFT || event.keyCode > DOWN) return;
-      var leave = event.keyCode === LEFT ||
+      var isBack = BACK.indexOf(event.keyCode) >= 0;
+      if (chosen < 0 || (!isBack && (event.keyCode < LEFT || event.keyCode > DOWN))) return;
+      var leave = isBack || event.keyCode === LEFT ||
         (event.keyCode === UP && chosen === 0 && document.documentElement.classList.contains('no-queue-buttons'));
       if (event.keyCode === UP && chosen === 0 && !leave) return;
       event.preventDefault();

@@ -272,7 +272,7 @@ test('names follow the TV language, with English as the fallback', async () => {
       lines.forEach((l) => assert.equal(l.split('|').length, parts, l));
       return lines.map((l) => l.trim().split(':')[0]);
     };
-    assert.deepEqual(count('webOSUserScripts/userScript.js', 21), count('text.js', 3));
+    assert.deepEqual(count('webOSUserScripts/userScript.js', 23), count('text.js', 3));
   } finally {
     await browser.close();
   }
@@ -474,8 +474,20 @@ test('the queue is a list when only the audio plays', async () => {
     assert.equal(await press('ArrowUp'), undefined, 'the progress bar');
     assert.equal(await press('ArrowUp'), 'Song b', 'the list is above the progress bar too');
     assert.equal(await press('ArrowLeft'), undefined, 'back to the buttons');
+    await press('ArrowDown');
+    assert.equal(await press('Escape'), undefined, 'Back goes to the buttons too');
+    assert.ok(await page.evaluate(() => new Promise((seen) => {
+      document.querySelector('ytlr-watch-default').addEventListener('mousemove', () => seen(true), true);
+    })), 'keeps YouTube from hiding the buttons');
     await page.click('#queue b >> text=Song c');
     assert.match(page.url(), /v=c&list=PL1$/);
+    // An album has numbers instead of covers.
+    await page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, currentVideoEndpoint: { watchEndpoint: { playlistId: 'OLAK5uy_x' } },
+      contents: { singleColumnWatchNextResults: { playlist: { playlist: { title: 'The album' } }, pivot: { sectionListRenderer: { contents: [
+        { shelfRenderer: { content: { horizontalListRenderer: { items: [song('a'), song('b')] } } } }] } } } } }).replace(/PL1/g, 'OLAK5uy_x'));
+    await page.waitForSelector('.has-album #queue');
+    assert.equal(await page.innerText('#album'), 'The album');
+    assert.deepEqual(await page.$$eval('#queue i', (all) => all.map((i) => [i.textContent, i.style.backgroundImage])), [['1', ''], ['2', '']]);
     await page.evaluate(() => { document.querySelector('ytlr-audio-player-overlay').style.display = 'none'; });
     await page.waitForSelector('.has-queue', { state: 'detached' });
   } finally {
@@ -552,6 +564,58 @@ test('the player keeps the version you chose, gets the other ready, and has Shuf
     assert.deepEqual(await repeat(), ['NONE', 'yes']);
     assert.deepEqual(await repeat(), ['ALL', 'one']);
     assert.deepEqual(await repeat(), ['ONE', '']);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a radio gets Shuffle and Repeat too, which YouTube leaves out', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body>
+      <ytlr-player-actions-container style="display:block"><div><div><b idomkey="item-0" class="zylon-focus">
+      <yt-button-container aria-label="Shuffle">x</yt-button-container></b></div></div></ytlr-player-actions-container>` }));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv#/watch?v=a&list=RD1');
+    const result = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+      const song = (videoId) => ({ tileRenderer: { metadata: { tileMetadataRenderer: { title: { simpleText: videoId } } },
+        onSelectCommand: { watchEndpoint: { videoId, playlistId: 'RD1' } } } });
+      const to = (videoId) => ({ autoplayEndpointRenderer: { endpoint: { watchEndpoint: { videoId } } } });
+      const state = (name) => ({ playlistLoopButtonStateRenderer: { state: 'PLAYLIST_LOOP_STATE_' + name,
+        button: { buttonRenderer: { text: { simpleText: 'Repeat' }, icon: { iconType: 'LOOP' }, command: { after: name } } } } });
+      const text = JSON.stringify({ responseContext: {}, currentVideoEndpoint: { watchEndpoint: { videoId: 'a', playlistId: 'RD1' } },
+        transportControls: { transportControlsRenderer: { promotedActions: [], settingActions: [{ type: 'OTHER' },
+          { type: 'LOOP', button: { playlistLoopButtonRenderer: { states: [state('NONE'), state('ONE')], playlistLoopStateEntityKey: 'k' } } }] } },
+        contents: { singleColumnWatchNextResults: {
+          autoplay: { autoplay: { sets: [{ mode: 'NORMAL', autoplayVideoRenderer: to('b'), nextVideoRenderer: to('b') }] } },
+          pivot: { sectionListRenderer: { contents: [{ shelfRenderer: { headerRenderer: { shelfHeaderRenderer: {} },
+            content: { horizontalListRenderer: { items: ['a', 'b', 'c', 'd'].map(song) } } } }] } } } } });
+      const reply = JSON.parse(text);
+      const controls = reply.transportControls.transportControlsRenderer;
+      const set = reply.contents.singleColumnWatchNextResults.autoplay.autoplay.sets[0];
+      const id = (name) => set[name] && set[name].autoplayEndpointRenderer.endpoint.watchEndpoint.videoId;
+      const types = [controls.promotedActions, controls.engagementActions, controls.settingActions].map((all) => all.map((b) => b.type).join());
+      const off = id('nextVideoRenderer');
+      await wait(600);
+      const event = new Event('keydown', { bubbles: true });
+      event.keyCode = 13;
+      document.body.dispatchEvent(event);
+      // Plays through all four, going where Shuffle says each time.
+      const played = ['a'];
+      const same = [];
+      for (let i = 0; i < 3; i++) {
+        same.push(id('nextVideoRenderer') === id('autoplayVideoRenderer'));
+        played.push(id('nextVideoRenderer'));
+        window.location.hash = '#/watch?v=' + played[played.length - 1] + '&list=RD1';
+      }
+      await wait(600);
+      return { types, off, played: played.slice().sort().join(''), same, back: id('previousVideoRenderer') === played[2],
+        stored: JSON.parse(JSON.stringify(set)).nextVideoRenderer.autoplayEndpointRenderer.endpoint.watchEndpoint.videoId,
+        on: document.querySelector('[data-button=shuffle]').getAttribute('data-on') };
+    });
+    assert.deepEqual(result, { types: ['SHUFFLE', 'REPEAT', 'OTHER'], off: 'b', played: 'abcd', same: [true, true, true], back: true, stored: 'b', on: 'yes' });
   } finally {
     await browser.close();
   }
