@@ -2165,33 +2165,42 @@
 
   // YouTube may have the next song already, and then doesn't ask for it.
   window.addEventListener('keydown', function (event) {
-    if (event.keyCode !== 13 || change || soon || pressing) return;
+    if (event.keyCode !== 13 || pressing) return;
+    var now = Date.now();
+    // Held down, a remote sends the key again and again.
+    var isSame = heldAt && now - heldAt < 700;
+    if (isSame || change || soon) heldAt = now;
+    if (isSame) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    if (isSame || change || soon) return;
+    heldAt = 0;
     takePicture();
     var item = queue[chosenSong()];
-    if (!item || !picture || event.repeat || !event.isTrusted || item === queued(playingId())) return;
-    // The song you chose is there at once. YouTube needs a moment for it, so it gets the
-    // press after that's drawn.
-    showSoon(item);
+    if (!item || !event.isTrusted) return;
+    // YouTube opens a menu if it doesn't hear that you've let go. In the list a song should
+    // just play, so YouTube gets a short press however long yours is.
+    heldAt = now;
     event.preventDefault();
     event.stopImmediatePropagation();
-    isLate = true;
-    wasReleased = false;
+    // The song you chose is there at once. YouTube needs a moment for it, so it gets the
+    // press after that's drawn.
+    if (picture && item !== queued(playingId())) showSoon(item);
     window.requestAnimationFrame(function () {
       setTimeout(function () {
-        isLate = false;
         pressing = true;
-        sendKey('keydown', 13);
-        if (wasReleased) sendKey('keyup', 13);
+        press(13);
         pressing = false;
       }, 0);
     });
   }, true);
 
-  var isLate = false;
-  var wasReleased = false;
+  // When OK was last heard, if YouTube doesn't know it's down.
+  var heldAt = 0;
   window.addEventListener('keyup', function (event) {
-    if (!isLate || event.keyCode !== 13) return;
-    wasReleased = true;
+    if (!heldAt || event.keyCode !== 13 || pressing) return;
+    heldAt = 0;
     event.stopImmediatePropagation();
   }, true);
 
@@ -2253,6 +2262,8 @@
         return;
       }
       if (event.keyCode !== 13 && (event.keyCode < LEFT || event.keyCode > DOWN)) return;
+      // YouTube knows that this one is down, so it needs to know that it's up again.
+      if (type === 'keyup' && event.keyCode === 13) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       if (type === 'keyup') return;

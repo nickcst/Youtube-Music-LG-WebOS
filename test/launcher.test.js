@@ -479,6 +479,19 @@ test('the queue is a list when only the audio plays', async () => {
     assert.ok(await page.evaluate(() => new Promise((seen) => {
       document.querySelector('ytlr-watch-default').addEventListener('mousemove', () => seen(true), true);
     })), 'keeps YouTube from hiding the buttons');
+    // However long OK is down, YouTube hears one short press. A long one opens its menu.
+    await press('ArrowDown');
+    await page.evaluate(() => {
+      window.heard = [];
+      ['keydown', 'keyup'].forEach((type) => document.addEventListener(type, (e) => { if (e.keyCode === 13) window.heard.push(type); }));
+    });
+    await page.keyboard.down('Enter');
+    await page.waitForTimeout(300);
+    assert.deepEqual(await page.evaluate(() => window.heard), ['keydown', 'keyup']);
+    for (let i = 0; i < 3; i++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await page.waitForTimeout(80);
+    assert.deepEqual(await page.evaluate(() => window.heard), ['keydown', 'keyup']);
     await page.click('#queue b >> text=Song c');
     assert.match(page.url(), /v=c&list=PL1$/);
     // An album has numbers instead of covers.
