@@ -24,12 +24,16 @@ This project is not affiliated with or endorsed by Google or LG.
   video. Songs from the playlist you're playing stay.
 - When YouTube plays only the audio, the queue is a list beside the cover. Up from the
   progress bar or Down from the buttons goes to it, and Left goes back to the buttons.
-  The title and buttons stay on the screen, and Back leaves the player.
+  The title and buttons stay on the screen, also between songs, and what you had
+  selected stays selected. Back leaves the player.
 - An album gets one big cover beside its name and songs, which have numbers instead of covers.
 - Shuffle and Repeat are beside Previous and Next. YouTube has no Shuffle for radios,
   mixes and charts, so there the app picks the next song from the queue at random.
 - Whether you play songs with or without video is remembered for the next songs and
   the next launch. The other version is loaded while you listen, so switching is quicker.
+- Settings has Seamless switching, off until you turn it on: songs then always play their
+  music video, and turning video off only puts the cover over it, so the music never stops.
+  It uses more data. The quality stays as YouTube chooses it. Albums keep their own versions.
 - The left menu also opens when you point at it.
 - Settings has a Liquid Glass theme: off, only in the player, or everywhere. It's off
   until you choose. Its background comes from the cover you're on.
@@ -58,7 +62,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.17.0_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.18.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -68,7 +72,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.17.0_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.17.0_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.18.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 
