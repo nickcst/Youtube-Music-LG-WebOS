@@ -51,12 +51,12 @@ test('menu script keeps only music entries and opens Music after sign-in', async
       .map((i) => (i.guideEntryRenderer.navigationEndpoint.browseEndpoint || { browseId: 'search' }).browseId), json);
     const all = [search, browse('FEtopics'), browse('FElibrary'), browse('FEtopics_music'), browse('FEtopics_gaming')];
 
-    const full = ['Home', 'search', 'FEmusic_my_library', 'FEmusic_my_charts', 'FEmusic_my_podcasts', 'FEmusic_my_songs'];
+    const full = ['Home', 'search', 'FEmusic_my_playing', 'FEmusic_my_library', 'FEmusic_my_charts', 'FEmusic_my_podcasts', 'FEmusic_my_songs'];
     assert.deepEqual(await ids(guide(all, 'SIGN_IN')), full);
     await ids(guide(all, null, '0'));
     await page.waitForTimeout(100);
     assert.equal(page.url(), 'https://www.youtube.com/tv', 'the sign-in screen is left alone');
-    const charts = await page.evaluate((j) => JSON.parse(j).items[0].guideSectionRenderer.items[2].guideEntryRenderer, guide(all, 'SIGN_IN'));
+    const charts = await page.evaluate((j) => JSON.parse(j).items[0].guideSectionRenderer.items[3].guideEntryRenderer, guide(all, 'SIGN_IN'));
     assert.deepEqual([charts.title, charts.label], [{ runs: [{ text: 'Library' }] }, 'Library'], "names use YouTube's own format");
     assert.deepEqual(await ids(guide(all, null)), full);
     await page.waitForURL(/FEtopics_music/);
@@ -247,7 +247,7 @@ test('names follow the TV language, with English as the fallback', async () => {
     await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: 'tv page' }));
     await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
     await page.goto('https://www.youtube.com/tv');
-    const name = await page.evaluate((j) => JSON.parse(j).items[0].guideSectionRenderer.items.slice(0, 2)
+    const name = await page.evaluate((j) => JSON.parse(j).items[0].guideSectionRenderer.items.filter((x, i) => i === 0 || i === 2)
       .map((i) => i.guideEntryRenderer.formattedTitle.simpleText).join(' '),
       JSON.stringify({ topbar: {}, items: [{ guideSectionRenderer: { items: [{ guideEntryRenderer: {
         navigationEndpoint: { browseEndpoint: { browseId: 'FEtopics_music' } }, formattedTitle: { simpleText: 'Musikk' } } }] } }] }));
@@ -272,7 +272,7 @@ test('names follow the TV language, with English as the fallback', async () => {
       lines.forEach((l) => assert.equal(l.split('|').length, parts, l));
       return lines.map((l) => l.trim().split(':')[0]);
     };
-    assert.deepEqual(count('webOSUserScripts/userScript.js', 26), count('text.js', 3));
+    assert.deepEqual(count('webOSUserScripts/userScript.js', 27), count('text.js', 3));
   } finally {
     await browser.close();
   }
@@ -766,6 +766,116 @@ test('the player without video stays on the screen between songs, with the same 
     assert.equal(await page.textContent('#queue .playing b'), 'Song b');
     await page.waitForSelector('#picture', { state: 'detached', timeout: 4000 });
     assert.equal(await page.evaluate(() => at), 2, 'still on Next');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('the music goes on while you browse, with the next songs, and back in the player', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => {
+      if (!/youtubei/.test(r.request().url())) return r.fulfill({ contentType: 'text/html', body: '<body></body>' });
+      const { videoId } = JSON.parse(r.request().postData());
+      asked.push([videoId, r.request().headers().authorization]);
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify(reply(videoId)) });
+    });
+    const asked = [];
+    const songs = ['one', 'two', 'three', 'four'];
+    const endpoint = (videoId) => ({ watchEndpoint: { videoId, playlistId: 'PL1' } });
+    const reply = (id) => {
+      const next = songs[songs.indexOf(id) + 1];
+      return { responseContext: {}, currentVideoEndpoint: endpoint(id), contents: { singleColumnWatchNextResults: {
+        autoplay: { autoplay: { sets: [Object.assign({ mode: 'NORMAL' }, next && { autoplayVideoRenderer: { autoplayEndpointRenderer: { endpoint: endpoint(next) } } })] } },
+        pivot: { sectionListRenderer: { contents: [{ shelfRenderer: { content: { horizontalListRenderer: { items: songs.map((s) => ({ tileRenderer: {
+          onSelectCommand: endpoint(s), metadata: { tileMetadataRenderer: { title: { simpleText: 'Song ' + s } } } } })) } } } }] } } } } };
+    };
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv#/watch?v=one&list=PL1');
+    await page.evaluate((first) => {
+      window.calls = [];
+      window.heard = [];
+      window.state = 1;
+      window.now = 5;
+      let playing = 'one';
+      const listeners = {};
+      window.setState = (to) => { state = to; (listeners.onStateChange || []).forEach((l) => l(to)); };
+      window.api = {
+        addEventListener: (type, listener) => (listeners[type] = listeners[type] || []).push(listener),
+        getPlayerState: () => state, getVideoData: () => ({ video_id: playing }), getCurrentTime: () => now, getDuration: () => 100,
+        loadVideoByPlayerVars: (v) => { calls.push('load ' + v.video_id + ' ' + v.list + ' ' + v.start); playing = v.video_id; state = 1; },
+        stopVideo: () => { calls.push('stop'); state = -1; }, pauseVideo: () => { calls.push('pause'); state = 2; },
+        playVideo: () => { calls.push('play'); state = 1; }, seekTo: (t) => calls.push('seek ' + t), setInline: () => {}, mute: () => calls.push('mute'),
+      };
+      window.yt = {};
+      yt.player = { instances: {} };
+      yt.player.instances.createFromWebPlayerContextConfig = () => api;
+      window.app = yt.player.instances.createFromWebPlayerContextConfig();
+      ['onStateChange', 'videodatachange'].forEach((type) => app.addEventListener(type, (what) => heard.push(type + ' ' + what)));
+      app.loadVideoByPlayerVars({ video_id: 'one', list: 'PL1', start: 30, oauth_token: 'x' });
+      JSON.parse(first);
+      const request = new XMLHttpRequest();
+      request.open('POST', 'https://www.youtube.com/youtubei/v1/next?x=1');
+      request.setRequestHeader('Authorization', 'mine');
+      request.send('{"videoId":"one","playlistId":"PL1"}');
+    }, JSON.stringify(reply('one')));
+    const calls = () => page.evaluate(() => calls.splice(0));
+    const bar = () => page.evaluate(() => { const b = document.getElementById('now-playing'); return b && b.offsetHeight ? b.children[1].textContent : null; });
+    assert.deepEqual(await calls(), ['load one PL1 30']);
+
+    // Going back, YouTube asks for the stop just before the page changes, and for a pause after.
+    await page.evaluate(() => { app.stopVideo(); setTimeout(() => { location.hash = '#/browse?c=FEtopics_music'; setTimeout(() => app.pauseVideo(), 5); }, 15); });
+    await page.waitForTimeout(700);
+    assert.deepEqual(await calls(), []);
+    assert.equal(await bar(), 'Song one');
+
+    await page.evaluate(() => {
+      app.loadVideoByPlayerVars({ video_id: 'preview', is_inline_playback_no_ad: '1' });
+      app.setInline(true);
+      app.mute();
+      app.stopVideo();
+      app.setInline(false);
+    });
+    assert.deepEqual(await calls(), [], 'previews leave the music alone');
+
+    await page.evaluate(() => setState(0));
+    await page.waitForTimeout(400);
+    assert.deepEqual(await calls(), ['load two PL1 undefined']);
+    assert.equal(await bar(), 'Song two');
+    assert.deepEqual(asked, [['one', 'mine'], ['two', 'mine']], 'YouTube is asked what comes next');
+    await page.evaluate(() => setState(0));
+    await page.waitForTimeout(400);
+    assert.deepEqual(await calls(), ['load three PL1 undefined']);
+
+    const key = (code) => page.evaluate((c) => { const e = new Event('keydown', { bubbles: true }); e.keyCode = c; document.body.dispatchEvent(e); }, code);
+    await key(19);
+    await key(415);
+    await key(412);
+    assert.deepEqual(await calls(), ['pause', 'play', 'seek 0']);
+
+    // Now playing in the menu goes back, without starting the song again.
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<ytlr-guide-entry-renderer class="zylon-focus">Now playing</ytlr-guide-entry-renderer>');
+      heard.length = 0;
+    });
+    await key(13);
+    assert.match(page.url(), /#\/watch\?v=three&list=PL1$/);
+    await page.evaluate(() => app.loadVideoByPlayerVars({ video_id: 'three', list: 'PL1' }));
+    await page.waitForTimeout(50);
+    assert.deepEqual(await calls(), []);
+    assert.deepEqual(await page.evaluate(() => heard), ['videodatachange dataloaded', 'onStateChange 1']);
+    assert.equal(await bar(), null);
+
+    // Anything that isn't leaving the player still stops it, and so does another song.
+    await page.evaluate(() => app.stopVideo());
+    await page.waitForTimeout(400);
+    assert.deepEqual(await calls(), ['stop']);
+    await page.evaluate(() => { app.loadVideoByPlayerVars({ video_id: 'four', list: 'PL1' }); location.hash = '#/browse?c=FEtopics_music'; app.stopVideo(); });
+    await page.evaluate(() => setState(0));
+    await page.waitForTimeout(400);
+    assert.deepEqual(await calls(), ['load four PL1 undefined', 'stop'], 'the list has ended');
+    assert.equal(await bar(), null);
   } finally {
     await browser.close();
   }
