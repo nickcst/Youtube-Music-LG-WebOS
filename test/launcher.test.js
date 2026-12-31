@@ -983,3 +983,19 @@ test('animations are asked for, except on older TVs or when turned off', async (
     await browser.close();
   }
 });
+
+test('choosing On or Off changes only the setting whose list is open', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body>Seamless switching Smooth animations
+      <div><h1>Seamless switching</h1><div><ytlr-compact-link-renderer class="zylon-focus">Off</ytlr-compact-link-renderer>
+      <ytlr-compact-link-renderer>On</ytlr-compact-link-renderer></div></div>` }));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv');
+    await page.keyboard.press('Enter');
+    assert.deepEqual(await page.evaluate(() => ['seamless', 'animations'].map((k) => localStorage.getItem(k))), ['0', null]);
+  } finally {
+    await browser.close();
+  }
+});

@@ -1736,6 +1736,15 @@
     };
   }
 
+  // Several settings have the same choices, so this goes by the name above the list.
+  function isListOf(setting, link) {
+    for (var up = link.parentElement; up && up !== document.body; up = up.parentElement) {
+      var text = up.textContent;
+      if (SETTINGS.some(function (one) { return text.indexOf(one.name) >= 0; })) return text.indexOf(setting.name) >= 0;
+    }
+    return true;
+  }
+
   // YouTube has no command for these settings, so they're changed as you choose.
   function chooseSetting(isChosen) {
     var links = document.querySelectorAll('ytlr-compact-link-renderer');
@@ -1744,6 +1753,7 @@
       for (var i = 0; i < links.length; i++) {
         if (links[i].textContent.trim() !== setting.names[i]) return;
       }
+      if (!isListOf(setting, links[0])) return;
       for (i = 0; i < links.length; i++) {
         if (isChosen(links[i])) setting.set(setting.modes[i]);
       }
