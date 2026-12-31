@@ -1700,6 +1700,8 @@
     '.has-queue:not(.queue-focus) ytlr-pivot, .has-queue.no-queue-buttons ytlr-pivot, .has-queue ytlr-pivot ytlr-horizontal-list-renderer { opacity: 0 !important }' +
     '.has-queue ytlr-video-title-tray { max-width: 44vw }' +
     '.is-covered ytlr-audio-player-overlay ytlr-thumbnail-details { width: 18.75vw !important; height: 18.75vw !important; margin: 0 auto !important; border-radius: .7vw; opacity: 1 !important }' +
+    // How much has loaded; the first of the two on the bar.
+    'ytlr-progress-bar > [dir=ltr] > div:first-child:not(:last-child), ytlr-progress-bar [idomkey=progress-bar] > div:first-child > div:first-child:not(:last-child) { visibility: hidden !important }' +
     '.is-starting video { visibility: hidden !important }' +
     '#picture { position: fixed; z-index: 98; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none }' +
     '#queue { display: none; position: fixed; z-index: 99; left: 54vw; top: 5vw; width: 41vw; height: 27.2vw; overflow: hidden;' +
@@ -1879,8 +1881,20 @@
         while (row && row.parentNode !== queueBox.firstChild) row = row.parentNode;
         var to = row && queue[Array.prototype.indexOf.call(queueBox.firstChild.children, row)];
         event.stopPropagation();
-        if (to && to.id) play(to);
+        if (!to || !to.id) return;
+        // The song you click is there at once, just like with OK.
+        if (!change && !soon && to !== queued(playingId())) {
+          takePicture();
+          if (picture) showSoon(to);
+        }
+        play(to);
       });
+      queueBox.addEventListener('mousemove', function (event) {
+        var row = event.target;
+        while (row && row.parentNode !== queueBox.firstChild) row = row.parentNode;
+        pointsAt = (row && queue[Array.prototype.indexOf.call(queueBox.firstChild.children, row)]) || null;
+      });
+      queueBox.addEventListener('mouseleave', function () { pointsAt = null; });
       document.body.appendChild(queueBox);
       albumBox = document.createElement('div');
       albumBox.id = 'album';
@@ -2060,6 +2074,7 @@
     if (!isNew || (!change && (!picture || Date.now() - pictureAt > 3000))) return;
     var last = change;
     if (last) clearInterval(last.timer);
+    ready = ready.filter(function (one) { return one !== id; });
     // On the song that played, it goes along to the next one.
     if (spot && spot.song && queued(spot.song) === queued(spotPlaying)) spot = { song: item.id };
     spotPlaying = id;
@@ -2196,7 +2211,7 @@
       if (audioPlayer()) goBackTo(spot);
     }, 3000);
   }
-  window.addEventListener('mousedown', takePicture, true);
+  window.addEventListener('mousedown', function () { if (!soon) takePicture(); }, true);
   setInterval(function () {
     var player = document.getElementById('ytlr-player__player-container-player');
     if (!player || !player.getDuration || !/^#\/watch/.test(window.location.hash)) return;
@@ -2340,33 +2355,48 @@
     readyFor = id;
     var item = queue.filter(function (one) { return one.otherId && (one.id === id || one.otherId === id); })[0];
     if (!item) return;
+    ready = [];
     player.preloadVideoByPlayerVars({ video_id: item.id === id ? item.otherId : item.id, list: item.list || queueId }, 1);
   }
-  // The song you stop at in the list is most likely the next one.
+  // The song you stop at or point at in the list is most likely the next one.
   var restsAt = null;
+  var pointsAt = null;
 
   function readyChosen() {
     var player = document.getElementById('ytlr-player__player-container-player');
-    var item = !change && audioPlayer() && queue[chosenSong()];
+    var item = !change && !soon && audioPlayer() && (queue.indexOf(pointsAt) >= 0 ? pointsAt : queue[chosenSong()]);
     if (!item || item === queued(playingId()) || !player || !player.preloadVideoByPlayerVars ||
-      player.getPlayerState() !== 1 || player.getCurrentTime() < 3) {
+      player.getPlayerState() !== 1 || player.getCurrentTime() < 1) {
       restsAt = null;
       return;
     }
     if (restsAt !== item) {
+      // The next one the same way is likely to follow.
+      var way = queue.indexOf(item) < queue.indexOf(restsAt || queued(playingId())) ? -1 : 1;
+      goesTo = item === pointsAt ? null : queue[queue.indexOf(item) + way];
       restsAt = item;
       return;
     }
-    if (readyFor === item.id) return;
-    readyFor = item.id;
+    if (makeReady(player, item)) return;
+    if (goesTo && goesTo !== queued(playingId())) makeReady(player, goesTo);
+  }
+
+  // YouTube's player keeps only the last few.
+  var goesTo = null;
+  var ready = [];
+
+  function makeReady(player, item) {
     var version = (item.versions && item.versions[wantedVersion()]) || item;
+    if (ready.indexOf(version.id) >= 0) return false;
+    ready = ready.concat(version.id).slice(-2);
     player.preloadVideoByPlayerVars({ video_id: version.id, list: version.list || queueId }, 1);
+    return true;
   }
   setInterval(function () {
     try {
       readyChosen();
     } catch (e) { /* it only loads slower */ }
-  }, 400);
+  }, 120);
 
   setInterval(function () {
     try {
