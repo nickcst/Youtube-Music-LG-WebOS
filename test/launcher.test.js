@@ -850,6 +850,10 @@ test('what the player needs is asked for while you are on a song, and the list c
     await page.evaluate(() => { document.querySelector('ytlr-tile-renderer').remove(); location.hash = '#/watch?v=b&list=PL1'; });
     await page.waitForFunction(() => [...document.querySelectorAll('.has-queue #queue b')].map((b) => b.textContent).join() === 'Song a,Song b,Song c', null, { timeout: 1000 });
     assert.equal(await page.textContent('#queue u'), '2:31');
+    // YouTube's messages stay for seconds.
+    await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<yt-overlay-toast-renderer style="display:block;position:fixed;top:20px">Hello</yt-overlay-toast-renderer>'));
+    await page.waitForTimeout(700);
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('has-queue')), true, 'the list stays');
   } finally {
     await browser.close();
   }

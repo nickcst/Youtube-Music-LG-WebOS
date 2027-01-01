@@ -1471,6 +1471,7 @@
   // Until YouTube has said which versions there are, a song can start with its video.
   // It isn't shown if you listen without.
   var startedAt = 0;
+  var openedAt = 0;
   var answeredFor = null;
   var answeredAt = 0;
 
@@ -1524,7 +1525,7 @@
     // What plays has used up what was ready.
     ready = ready.filter(function (one) { return one !== playingId(); });
     var wasStarting = startedAt;
-    startedAt = Date.now();
+    startedAt = openedAt = Date.now();
     if (!wasStarting) hideStart();
   }
 
@@ -2060,6 +2061,8 @@
     '.is-starting video { visibility: hidden !important }' +
     '.is-starting ytlr-player::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: linear-gradient(#212121, #0f0f0f) }' +
     '.is-starting ytlr-pivot { opacity: 0 !important }' +
+    // YouTube's messages stay for seconds, and would be over the list. Below it is room.
+    '.has-queue yt-overlay-toast-renderer { margin-top: 43.2vw }' +
     '#start-cover { display: none; position: fixed; z-index: 97; left: 18.65vw; top: 15.3vw; width: 18.75vw; height: 18.75vw; border-radius: .7vw; background: #222 center / cover; pointer-events: none }' +
     '[dir=rtl] #start-cover { left: auto; right: 18.65vw }' +
     '.is-starting.has-queue #start-cover { display: block }' +
@@ -2334,7 +2337,7 @@
     player.dispatchEvent(move);
     var buttons = document.querySelector('ytlr-player-actions-container');
     if (!buttons || isShown(buttons) || !playerHasFocus() ||
-      document.querySelector('ytlr-pivot.zylon-focus') || Date.now() - shownAt < (change ? 400 : 3000)) return;
+      document.querySelector('ytlr-pivot.zylon-focus') || Date.now() - shownAt < (change || Date.now() - openedAt < 8000 ? 400 : 3000)) return;
     shownAt = Date.now();
     pressing = true;
     press(DOWN);
@@ -2779,10 +2782,9 @@
     var watching = /^#\/watch/.test(window.location.hash) && (isEarly || queue.length > 0) &&
       // YouTube's own row is better than a list without names.
       queue.filter(function (item) { return item.title; }).length * 2 >= queue.length;
-    // Not over lyrics, messages, or anything YouTube opens on top of the player.
+    // Not over lyrics, or anything YouTube opens on top of the player.
     var show = ((change || soon) && queue.length > 0) || watching && (root.contains('is-starting') || isShown(document.querySelector('ytlr-audio-player-overlay'))) &&
       !isShown(document.querySelector('ytlr-lyrics-container')) &&
-      !isShown(document.querySelector('yt-overlay-toast-renderer')) &&
       playerHasFocus();
     var isAlbum = ALBUM.test(queueId);
     root[show ? 'add' : 'remove']('has-queue');
@@ -2938,6 +2940,12 @@
     };
     var fits = songsHere.filter(isIt);
     if (!fits.length) fits = songsBefore.filter(isIt);
+    // YouTube can draw some texts together, or others than it sent.
+    if (!fits.length) {
+      var drawn = tile.innerHTML;
+      fits = songsHere.filter(function (one) { return drawn.indexOf('/vi/' + one.id + '/') >= 0; });
+    }
+    if (!fits.length) fits = songsHere.filter(function (one) { return one.title && texts.indexOf(one.title) >= 0; });
     return fits.length && fits.every(function (one) { return one.id === fits[0].id; }) ? fits[0] : null;
   }
 
@@ -2948,7 +2956,7 @@
       stoppedAt = Date.now();
       return;
     }
-    if (!tile || !stoppedAt || Date.now() - stoppedAt < 350) return;
+    if (!tile || !stoppedAt || Date.now() - stoppedAt < 200) return;
     stoppedAt = 0;
     var player = document.getElementById('ytlr-player__player-container-player');
     var item = player && player.preloadVideoByPlayerVars && songOf(tile);
