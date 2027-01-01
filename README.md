@@ -29,6 +29,8 @@ This project is not affiliated with or endorsed by Google or LG.
   The title and buttons stay on the screen, also between songs, and what you had
   selected stays selected. Back leaves the player.
 - An album gets one big cover beside its name and songs, which have numbers instead of covers.
+- A button beside the thumbs up hides the list: the cover grows, with the song, artist and
+  album beside it. Going down still brings up the list. It stays that way until you change it.
 - Shuffle and Repeat are beside Previous and Next. Shuffle is only on or off: the list keeps
   its order, and the app picks the next song from it at random.
 - Whether you play songs with or without video is remembered for the next songs and
@@ -39,7 +41,7 @@ This project is not affiliated with or endorsed by Google or LG.
   It uses more data. The quality stays as YouTube chooses it. Albums keep their own versions.
 - The music goes on when you leave the player to browse, also with the next songs. A small bar
   between the search field and the logo shows the song. Go to it with Right from the search field
-  or Up from the top of a page: OK goes back to the player, and Right goes to its pause button.
+  Up from the top of a page, or the buttons beside it: OK goes back to the player, and Right goes to its pause button.
   You can also click it. The remote's play, pause, next, previous and stop buttons work too.
 - The left menu also opens when you point at it.
 - Settings has Smooth animations: pages and lists glide, and pages you've been to open quicker.
@@ -74,7 +76,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.23.0_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.24.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -84,7 +86,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.23.0_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.23.0_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.24.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 

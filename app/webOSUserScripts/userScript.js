@@ -8,33 +8,33 @@
   var NAMES = ['charts', 'library', 'top', 'trending', 'weekly', 'daily',
     'country', 'world', 'globalTop', 'globalTrending', 'podcasts', 'glass',
     'home', 'playlists', 'songs', 'artists', 'albums', 'glassOff', 'glassPlayer', 'glassAll', 'shuffle', 'repeat',
-    'seamless', 'seamlessAbout', 'on', 'animations', 'animationsAbout'];
+    'seamless', 'seamlessAbout', 'on', 'animations', 'animationsAbout', 'list'];
   var TRANSLATIONS = {
-    en: 'Charts|Library|Top 100 songs|Trending videos|Updated weekly|Updated daily|Your country|Worldwide|Global Top 100|Global trending|Podcasts|See-through menus and buttons on a colourful background. Turn it off if the app feels slow.|Home|Playlists|Songs|Artists|Albums|Off|Player only|Everywhere|Shuffle|Repeat|Seamless switching|The music keeps playing when you turn video on or off. Songs then always stream their music video, also without video, which uses more data.|On|Smooth animations|Pages and lists glide, and going back is quicker. It applies the next time the app opens. Turn it off if the app feels slow.',
-    ar: 'القوائم الموسيقية|المكتبة|أفضل 100 أغنية|الفيديوهات الرائجة|يتم التحديث أسبوعيًا|يتم التحديث يوميًا|بلدك|حول العالم|أفضل 100 عالميًا|الرائج عالميًا|البودكاست|قوائم وأزرار شفافة على خلفية ملوّنة. أوقف الميزة إذا أصبح التطبيق بطيئًا.|الصفحة الرئيسية|قوائم التشغيل|الأغاني|الفنانون|الألبومات|إيقاف|المشغّل فقط|في كل مكان|ترتيب عشوائي|تكرار|تبديل بلا انقطاع|تستمر الموسيقى عند تشغيل الفيديو أو إيقافه. يتم دائمًا بث الفيديو الموسيقي للأغاني، حتى بدون عرضه، مما يستهلك بيانات أكثر.|تشغيل|حركات سلسة|تنزلق الصفحات والقوائم بسلاسة، والرجوع أسرع. يسري ذلك عند فتح التطبيق في المرة القادمة. أوقِفها إذا بدا التطبيق بطيئًا.',
-    cs: 'Hitparády|Knihovna|Top 100 skladeb|Populární videa|Aktualizace každý týden|Aktualizace každý den|Vaše země|Celý svět|Světová Top 100|Populární ve světě|Podcasty|Průhledné nabídky a tlačítka na barevném pozadí. Pokud je aplikace pomalá, vypněte to.|Domů|Playlisty|Skladby|Interpreti|Alba|Vypnuto|Jen v přehrávači|Všude|Náhodně|Opakovat|Plynulé přepínání|Hudba hraje dál, když zapnete nebo vypnete video. Skladby pak vždy streamují svůj videoklip, i bez obrazu, což spotřebuje více dat.|Zapnuto|Plynulé animace|Stránky a seznamy se posouvají plynule a návrat zpět je rychlejší. Projeví se při příštím otevření aplikace. Pokud je aplikace pomalá, vypněte je.',
-    da: 'Hitlister|Bibliotek|Top 100-sange|Populære videoer|Opdateres ugentligt|Opdateres dagligt|Dit land|Hele verden|Global top 100|Populært globalt|Podcasts|Gennemsigtige menuer og knapper på en farverig baggrund. Slå det fra, hvis appen føles langsom.|Startside|Playlister|Sange|Kunstnere|Album|Fra|Kun i afspilleren|Overalt|Bland|Gentag|Problemfrit skift|Musikken spiller videre, når du slår video til eller fra. Sange streamer så altid deres musikvideo, også uden video, hvilket bruger mere data.|Til|Jævne animationer|Sider og lister glider, og det går hurtigere at gå tilbage. Det gælder, næste gang appen åbnes. Slå det fra, hvis appen føles langsom.',
-    de: 'Charts|Mediathek|Top 100 Songs|Angesagte Videos|Wöchentlich aktualisiert|Täglich aktualisiert|Dein Land|Weltweit|Globale Top 100|Weltweit angesagt|Podcasts|Durchsichtige Menüs und Tasten auf farbigem Hintergrund. Schalte es aus, wenn die App langsam wirkt.|Startseite|Playlists|Songs|Künstler|Alben|Aus|Nur im Player|Überall|Zufallsmix|Wiederholen|Nahtloser Wechsel|Die Musik läuft weiter, wenn du das Video ein- oder ausschaltest. Songs streamen dann immer ihr Musikvideo, auch ohne Bild, was mehr Daten verbraucht.|An|Flüssige Animationen|Seiten und Listen gleiten, und Zurück geht schneller. Gilt ab dem nächsten Öffnen der App. Schalte es aus, wenn die App langsam wirkt.',
-    es: 'Listas de éxitos|Biblioteca|Top 100 canciones|Vídeos en tendencia|Actualización semanal|Actualización diaria|Tu país|Todo el mundo|Top 100 mundial|Tendencias mundiales|Pódcasts|Menús y botones transparentes sobre un fondo de colores. Desactívalo si la aplicación va lenta.|Inicio|Listas de reproducción|Canciones|Artistas|Álbumes|Desactivado|Solo en el reproductor|En toda la aplicación|Aleatorio|Repetir|Cambio sin cortes|La música sigue sonando al activar o desactivar el vídeo. Las canciones siempre transmiten su videoclip, también sin vídeo, lo que consume más datos.|Activado|Animaciones fluidas|Las páginas y listas se deslizan y volver atrás es más rápido. Se aplica la próxima vez que se abra la aplicación. Desactívalo si la aplicación va lenta.',
-    fi: 'Listat|Kirjasto|Top 100 -kappaleet|Suositut videot|Päivittyy viikoittain|Päivittyy päivittäin|Oma maasi|Koko maailma|Maailman Top 100|Suosittua maailmalla|Podcastit|Läpikuultavat valikot ja painikkeet värikkäällä taustalla. Poista käytöstä, jos sovellus tuntuu hitaalta.|Etusivu|Soittolistat|Kappaleet|Artistit|Albumit|Pois|Vain soittimessa|Kaikkialla|Satunnaistoisto|Toista uudelleen|Saumaton vaihto|Musiikki jatkuu, kun laitat videon päälle tai pois. Kappaleet suoratoistavat silloin aina musiikkivideonsa, myös ilman kuvaa, mikä kuluttaa enemmän dataa.|Päällä|Sulavat animaatiot|Sivut ja luettelot liukuvat, ja paluu on nopeampaa. Tulee voimaan, kun sovellus avataan seuraavan kerran. Poista käytöstä, jos sovellus tuntuu hitaalta.',
-    fr: 'Classements|Bibliothèque|Top 100 des titres|Vidéos tendance|Mis à jour chaque semaine|Mis à jour chaque jour|Votre pays|Monde entier|Top 100 mondial|Tendances mondiales|Podcasts|Menus et boutons transparents sur un fond coloré. Désactivez cette option si l’application semble lente.|Accueil|Playlists|Titres|Artistes|Albums|Désactivé|Lecteur uniquement|Partout|Lecture aléatoire|Répéter|Changement sans coupure|La musique continue quand vous activez ou désactivez la vidéo. Les titres diffusent alors toujours leur clip, même sans image, ce qui consomme plus de données.|Activé|Animations fluides|Les pages et les listes glissent et le retour est plus rapide. S’applique à la prochaine ouverture de l’application. Désactivez-les si l’application semble lente.',
-    he: 'מצעדים|הספרייה|100 השירים המובילים|סרטונים פופולריים|מתעדכן מדי שבוע|מתעדכן מדי יום|המדינה שלך|כל העולם|100 המובילים בעולם|פופולרי בעולם|פודקאסטים|תפריטים ולחצנים שקופים על רקע צבעוני. כדאי לכבות אם האפליקציה איטית.|דף הבית|פלייליסטים|שירים|אומנים|אלבומים|כבוי|רק בנגן|בכל מקום|השמעה אקראית|חזרה|מעבר חלק|המוזיקה ממשיכה להתנגן כשמפעילים או מכבים את הווידאו. השירים תמיד מזרימים את הקליפ שלהם, גם בלי תמונה, וזה צורך יותר נתונים.|פועל|הנפשות חלקות|הדפים והרשימות גולשים, והחזרה אחורה מהירה יותר. חל בפתיחה הבאה של האפליקציה. כדאי לכבות אם האפליקציה איטית.',
-    hi: 'चार्ट|लाइब्रेरी|टॉप 100 गाने|ट्रेंडिंग वीडियो|हर हफ़्ते अपडेट|हर दिन अपडेट|आपका देश|दुनिया भर|ग्लोबल टॉप 100|ग्लोबल ट्रेंडिंग|पॉडकास्ट|रंगीन बैकग्राउंड पर पारदर्शी मेन्यू और बटन। ऐप्लिकेशन धीमा लगे तो इसे बंद करें।|होम|प्लेलिस्ट|गाने|कलाकार|एल्बम|बंद|सिर्फ़ प्लेयर में|हर जगह|शफ़ल|दोहराएं|बिना रुके स्विच करना|वीडियो चालू या बंद करने पर संगीत चलता रहता है. गाने हमेशा अपना म्यूज़िक वीडियो स्ट्रीम करते हैं, वीडियो बंद होने पर भी, जिससे ज़्यादा डेटा खर्च होता है.|चालू|स्मूद ऐनिमेशन|पेज और सूचियां आसानी से खिसकती हैं और वापस जाना तेज़ होता है। यह ऐप्लिकेशन अगली बार खुलने पर लागू होगा। ऐप्लिकेशन धीमा लगे, तो इसे बंद करें।',
-    id: 'Tangga lagu|Koleksi|100 lagu teratas|Video trending|Diperbarui tiap minggu|Diperbarui tiap hari|Negara Anda|Seluruh dunia|Top 100 global|Trending global|Podcast|Menu dan tombol transparan di latar berwarna. Nonaktifkan jika aplikasi terasa lambat.|Beranda|Playlist|Lagu|Artis|Album|Nonaktif|Hanya di pemutar|Di semua tempat|Acak|Ulangi|Peralihan tanpa jeda|Musik tetap diputar saat video diaktifkan atau dinonaktifkan. Lagu selalu men-streaming video musiknya, juga tanpa gambar, sehingga memakai lebih banyak data.|Aktif|Animasi halus|Halaman dan daftar bergeser mulus, dan kembali lebih cepat. Berlaku saat aplikasi dibuka lagi. Nonaktifkan jika aplikasi terasa lambat.',
-    it: 'Classifiche|Raccolta|Top 100 brani|Video di tendenza|Aggiornamento settimanale|Aggiornamento quotidiano|Il tuo paese|Tutto il mondo|Top 100 mondiale|Tendenze mondiali|Podcast|Menu e pulsanti trasparenti su uno sfondo colorato. Disattiva se l’app sembra lenta.|Home|Playlist|Brani|Artisti|Album|Off|Solo nel player|Ovunque|Riproduzione casuale|Ripeti|Passaggio senza interruzioni|La musica continua quando attivi o disattivi il video. I brani riproducono sempre in streaming il loro video musicale, anche senza immagini, consumando più dati.|On|Animazioni fluide|Pagine ed elenchi scorrono e tornare indietro è più rapido. Si applica alla prossima apertura dell’app. Disattivale se l’app sembra lenta.',
-    ja: 'チャート|ライブラリ|トップ 100 曲|急上昇動画|毎週更新|毎日更新|お住まいの国|全世界|世界トップ 100|世界の急上昇|ポッドキャスト|カラフルな背景に透明なメニューとボタンを表示します。アプリの動作が遅い場合はオフにしてください。|ホーム|再生リスト|曲|アーティスト|アルバム|オフ|プレーヤーのみ|すべての画面|シャッフル|リピート|シームレス切り替え|動画のオンとオフを切り替えても音楽が止まりません。動画なしのときも常にミュージック ビデオをストリーミングするため、データ使用量が増えます。|オン|なめらかなアニメーション|ページやリストがなめらかに動き、前の画面にも速く戻れます。次にアプリを開いたときに反映されます。動作が遅い場合はオフにしてください。',
-    ko: '차트|보관함|인기곡 100|인기 급상승 동영상|매주 업데이트|매일 업데이트|내 국가|전 세계|글로벌 인기곡 100|글로벌 인기 급상승|팟캐스트|다채로운 배경에 투명한 메뉴와 버튼을 표시합니다. 앱이 느려지면 사용 중지하세요.|홈|재생목록|노래|아티스트|앨범|사용 안함|플레이어만|모든 화면|셔플|반복|끊김 없는 전환|동영상을 켜거나 꺼도 음악이 계속 재생됩니다. 동영상이 꺼져 있어도 항상 뮤직비디오를 스트리밍하므로 데이터를 더 많이 사용합니다.|사용|부드러운 애니메이션|페이지와 목록이 부드럽게 움직이고 뒤로 가기가 빨라집니다. 다음에 앱을 열 때 적용됩니다. 앱이 느리면 끄세요.',
-    nl: "Hitlijsten|Bibliotheek|Top 100 nummers|Trending video's|Wekelijks bijgewerkt|Dagelijks bijgewerkt|Jouw land|Wereldwijd|Wereldwijde top 100|Wereldwijd trending|Podcasts|Doorzichtige menu’s en knoppen op een kleurrijke achtergrond. Zet dit uit als de app traag aanvoelt.|Startpagina|Afspeellijsten|Nummers|Artiesten|Albums|Uit|Alleen in de speler|Overal|Shuffle|Herhalen|Naadloos wisselen|De muziek speelt door als je video aan- of uitzet. Nummers streamen dan altijd hun videoclip, ook zonder beeld, wat meer data verbruikt.|Aan|Vloeiende animaties|Pagina’s en lijsten glijden en teruggaan gaat sneller. Geldt vanaf de volgende keer dat de app opent. Zet dit uit als de app traag aanvoelt.",
-    no: 'Topplister|Bibliotek|Topp 100 sanger|Populære videoer|Oppdateres ukentlig|Oppdateres daglig|Ditt land|Hele verden|Global topp 100|Populært globalt|Podcaster|Gjennomsiktige menyer og knapper på en fargerik bakgrunn. Slå det av hvis appen føles treg.|Startside|Spillelister|Sanger|Artister|Album|Av|Bare i spilleren|Overalt|Tilfeldig rekkefølge|Gjenta|Sømløst bytte|Musikken fortsetter når du slår video av eller på. Sanger strømmer da alltid musikkvideoen, også uten video, og det bruker mer data.|På|Myke animasjoner|Sider og lister glir, og det går raskere å gå tilbake. Gjelder neste gang appen åpnes. Slå det av hvis appen føles treg.',
-    pl: 'Listy przebojów|Biblioteka|Top 100 utworów|Popularne teledyski|Aktualizacja co tydzień|Aktualizacja codziennie|Twój kraj|Cały świat|Światowe Top 100|Popularne na świecie|Podcasty|Przezroczyste menu i przyciski na kolorowym tle. Wyłącz, jeśli aplikacja działa wolno.|Główna|Playlisty|Utwory|Wykonawcy|Albumy|Wyłączone|Tylko w odtwarzaczu|Wszędzie|Losowo|Powtarzaj|Płynne przełączanie|Muzyka gra dalej, gdy włączasz lub wyłączasz wideo. Utwory zawsze strumieniują teledysk, także bez obrazu, co zużywa więcej danych.|Włączone|Płynne animacje|Strony i listy przesuwają się płynnie, a powrót jest szybszy. Zadziała przy następnym otwarciu aplikacji. Wyłącz, jeśli aplikacja działa wolno.',
-    pt: 'Paradas|Biblioteca|Top 100 músicas|Vídeos em alta|Atualização semanal|Atualização diária|Seu país|Mundo todo|Top 100 global|Em alta no mundo|Podcasts|Menus e botões transparentes sobre um fundo colorido. Desative se o app ficar lento.|Início|Playlists|Músicas|Artistas|Álbuns|Desativado|Só no player|Em todo o app|Ordem aleatória|Repetir|Troca sem interrupção|A música continua quando você ativa ou desativa o vídeo. As músicas sempre transmitem o clipe, mesmo sem imagem, o que consome mais dados.|Ativado|Animações suaves|Páginas e listas deslizam, e voltar é mais rápido. Vale na próxima vez que o app for aberto. Desative se o app ficar lento.',
-    ru: 'Чарты|Библиотека|Топ-100 треков|Популярные клипы|Обновляется еженедельно|Обновляется ежедневно|Ваша страна|Весь мир|Мировой топ-100|Популярное в мире|Подкасты|Прозрачные меню и кнопки на цветном фоне. Отключите, если приложение работает медленно.|Главная|Плейлисты|Композиции|Исполнители|Альбомы|Выключено|Только в плеере|Везде|Перемешать|Повтор|Плавное переключение|Музыка не прерывается, когда вы включаете или выключаете видео. Для треков всегда загружается клип, даже без изображения, поэтому расходуется больше трафика.|Включено|Плавная анимация|Страницы и списки двигаются плавно, а возврат назад быстрее. Действует со следующего запуска приложения. Отключите, если приложение работает медленно.',
-    sv: 'Topplistor|Bibliotek|Topp 100 låtar|Populära videor|Uppdateras varje vecka|Uppdateras varje dag|Ditt land|Hela världen|Global topp 100|Populärt globalt|Podcaster|Genomskinliga menyer och knappar på en färgglad bakgrund. Stäng av om appen känns långsam.|Startsida|Spellistor|Låtar|Artister|Album|Av|Bara i spelaren|Överallt|Blanda|Upprepa|Sömlöst byte|Musiken fortsätter när du slår på eller av video. Låtar strömmar då alltid sin musikvideo, även utan bild, vilket använder mer data.|På|Mjuka animationer|Sidor och listor glider och det går snabbare att gå tillbaka. Gäller nästa gång appen öppnas. Stäng av om appen känns långsam.',
-    tr: 'Listeler|Kitaplık|En iyi 100 şarkı|Trend videolar|Haftalık güncellenir|Günlük güncellenir|Ülken|Dünya geneli|Dünya Top 100|Dünyada trend|Podcast’ler|Renkli arka plan üzerinde saydam menüler ve düğmeler. Uygulama yavaşlarsa kapatın.|Ana Sayfa|Oynatma listeleri|Şarkılar|Sanatçılar|Albümler|Kapalı|Yalnızca oynatıcıda|Her yerde|Karıştır|Tekrarla|Kesintisiz geçiş|Videoyu açıp kapattığınızda müzik çalmaya devam eder. Şarkılar, görüntü kapalıyken bile her zaman müzik videosunu yayınlar ve daha fazla veri kullanır.|Açık|Akıcı animasyonlar|Sayfalar ve listeler kayarak geçer, geri dönmek hızlanır. Uygulama bir sonraki açılışında geçerli olur. Uygulama yavaşlarsa kapatın.',
-    uk: 'Чарти|Бібліотека|Топ-100 треків|Популярні кліпи|Оновлюється щотижня|Оновлюється щодня|Ваша країна|Увесь світ|Світовий топ-100|Популярне у світі|Подкасти|Прозорі меню та кнопки на кольоровому тлі. Вимкніть, якщо застосунок працює повільно.|Головна|Плейлисти|Композиції|Виконавці|Альбоми|Вимкнено|Лише в програвачі|Усюди|Перемішати|Повторити|Плавне перемикання|Музика не переривається, коли ви вмикаєте чи вимикаєте відео. Для треків завжди завантажується кліп, навіть без зображення, тому витрачається більше трафіку.|Увімкнено|Плавна анімація|Сторінки й списки рухаються плавно, а повернення назад швидше. Діє з наступного запуску застосунку. Вимкніть, якщо застосунок працює повільно.',
-    vi: 'Bảng xếp hạng|Thư viện|100 bài hát hàng đầu|Video thịnh hành|Cập nhật hằng tuần|Cập nhật hằng ngày|Quốc gia của bạn|Toàn cầu|Top 100 toàn cầu|Thịnh hành toàn cầu|Podcast|Menu và nút trong suốt trên nền nhiều màu. Hãy tắt nếu ứng dụng chạy chậm.|Trang chủ|Danh sách phát|Bài hát|Nghệ sĩ|Đĩa nhạc|Tắt|Chỉ trong trình phát|Mọi nơi|Phát ngẫu nhiên|Lặp lại|Chuyển đổi liền mạch|Nhạc vẫn phát khi bạn bật hoặc tắt video. Bài hát luôn phát trực tuyến video nhạc, kể cả khi không có hình, nên tốn nhiều dữ liệu hơn.|Bật|Hiệu ứng mượt|Trang và danh sách trượt mượt, quay lại nhanh hơn. Áp dụng vào lần mở ứng dụng tiếp theo. Hãy tắt nếu ứng dụng chạy chậm.',
-    'zh-Hans': '排行榜|媒体库|热门歌曲 100 首|热门视频|每周更新|每日更新|您所在的国家/地区|全球|全球热门 100 首|全球热门视频|播客|在彩色背景上显示透明的菜单和按钮。如果应用变慢，请将其关闭。|首页|播放列表|歌曲|音乐人|专辑|关闭|仅播放器|全部|随机播放|循环播放|无缝切换|开启或关闭视频时音乐不会中断。即使关闭视频，歌曲也会始终播放其音乐视频，因此会消耗更多流量。|开启|流畅动画|页面和列表平滑移动，返回更快。下次打开应用时生效。如果应用变慢，请关闭。',
-    'zh-Hant': '排行榜|媒體庫|熱門歌曲 100 首|發燒影片|每週更新|每日更新|你所在的國家/地區|全球|全球熱門 100 首|全球發燒影片|Podcast|在彩色背景上顯示透明的選單和按鈕。如果應用程式變慢，請將其關閉。|首頁|播放清單|歌曲|藝人|專輯|關閉|僅限播放器|全部|隨機播放|重複播放|無縫切換|開啟或關閉影片時音樂不會中斷。即使關閉影片，歌曲也會一律串流音樂影片，因此會使用較多數據。|開啟|流暢動畫|頁面和清單平順移動，返回更快。下次開啟應用程式時生效。如果應用程式變慢，請關閉。'
+    en: 'Charts|Library|Top 100 songs|Trending videos|Updated weekly|Updated daily|Your country|Worldwide|Global Top 100|Global trending|Podcasts|See-through menus and buttons on a colourful background. Turn it off if the app feels slow.|Home|Playlists|Songs|Artists|Albums|Off|Player only|Everywhere|Shuffle|Repeat|Seamless switching|The music keeps playing when you turn video on or off. Songs then always stream their music video, also without video, which uses more data.|On|Smooth animations|Pages and lists glide, and going back is quicker. It applies the next time the app opens. Turn it off if the app feels slow.|Song list',
+    ar: 'القوائم الموسيقية|المكتبة|أفضل 100 أغنية|الفيديوهات الرائجة|يتم التحديث أسبوعيًا|يتم التحديث يوميًا|بلدك|حول العالم|أفضل 100 عالميًا|الرائج عالميًا|البودكاست|قوائم وأزرار شفافة على خلفية ملوّنة. أوقف الميزة إذا أصبح التطبيق بطيئًا.|الصفحة الرئيسية|قوائم التشغيل|الأغاني|الفنانون|الألبومات|إيقاف|المشغّل فقط|في كل مكان|ترتيب عشوائي|تكرار|تبديل بلا انقطاع|تستمر الموسيقى عند تشغيل الفيديو أو إيقافه. يتم دائمًا بث الفيديو الموسيقي للأغاني، حتى بدون عرضه، مما يستهلك بيانات أكثر.|تشغيل|حركات سلسة|تنزلق الصفحات والقوائم بسلاسة، والرجوع أسرع. يسري ذلك عند فتح التطبيق في المرة القادمة. أوقِفها إذا بدا التطبيق بطيئًا.|قائمة الأغاني',
+    cs: 'Hitparády|Knihovna|Top 100 skladeb|Populární videa|Aktualizace každý týden|Aktualizace každý den|Vaše země|Celý svět|Světová Top 100|Populární ve světě|Podcasty|Průhledné nabídky a tlačítka na barevném pozadí. Pokud je aplikace pomalá, vypněte to.|Domů|Playlisty|Skladby|Interpreti|Alba|Vypnuto|Jen v přehrávači|Všude|Náhodně|Opakovat|Plynulé přepínání|Hudba hraje dál, když zapnete nebo vypnete video. Skladby pak vždy streamují svůj videoklip, i bez obrazu, což spotřebuje více dat.|Zapnuto|Plynulé animace|Stránky a seznamy se posouvají plynule a návrat zpět je rychlejší. Projeví se při příštím otevření aplikace. Pokud je aplikace pomalá, vypněte je.|Seznam skladeb',
+    da: 'Hitlister|Bibliotek|Top 100-sange|Populære videoer|Opdateres ugentligt|Opdateres dagligt|Dit land|Hele verden|Global top 100|Populært globalt|Podcasts|Gennemsigtige menuer og knapper på en farverig baggrund. Slå det fra, hvis appen føles langsom.|Startside|Playlister|Sange|Kunstnere|Album|Fra|Kun i afspilleren|Overalt|Bland|Gentag|Problemfrit skift|Musikken spiller videre, når du slår video til eller fra. Sange streamer så altid deres musikvideo, også uden video, hvilket bruger mere data.|Til|Jævne animationer|Sider og lister glider, og det går hurtigere at gå tilbage. Det gælder, næste gang appen åbnes. Slå det fra, hvis appen føles langsom.|Sangliste',
+    de: 'Charts|Mediathek|Top 100 Songs|Angesagte Videos|Wöchentlich aktualisiert|Täglich aktualisiert|Dein Land|Weltweit|Globale Top 100|Weltweit angesagt|Podcasts|Durchsichtige Menüs und Tasten auf farbigem Hintergrund. Schalte es aus, wenn die App langsam wirkt.|Startseite|Playlists|Songs|Künstler|Alben|Aus|Nur im Player|Überall|Zufallsmix|Wiederholen|Nahtloser Wechsel|Die Musik läuft weiter, wenn du das Video ein- oder ausschaltest. Songs streamen dann immer ihr Musikvideo, auch ohne Bild, was mehr Daten verbraucht.|An|Flüssige Animationen|Seiten und Listen gleiten, und Zurück geht schneller. Gilt ab dem nächsten Öffnen der App. Schalte es aus, wenn die App langsam wirkt.|Titelliste',
+    es: 'Listas de éxitos|Biblioteca|Top 100 canciones|Vídeos en tendencia|Actualización semanal|Actualización diaria|Tu país|Todo el mundo|Top 100 mundial|Tendencias mundiales|Pódcasts|Menús y botones transparentes sobre un fondo de colores. Desactívalo si la aplicación va lenta.|Inicio|Listas de reproducción|Canciones|Artistas|Álbumes|Desactivado|Solo en el reproductor|En toda la aplicación|Aleatorio|Repetir|Cambio sin cortes|La música sigue sonando al activar o desactivar el vídeo. Las canciones siempre transmiten su videoclip, también sin vídeo, lo que consume más datos.|Activado|Animaciones fluidas|Las páginas y listas se deslizan y volver atrás es más rápido. Se aplica la próxima vez que se abra la aplicación. Desactívalo si la aplicación va lenta.|Lista de canciones',
+    fi: 'Listat|Kirjasto|Top 100 -kappaleet|Suositut videot|Päivittyy viikoittain|Päivittyy päivittäin|Oma maasi|Koko maailma|Maailman Top 100|Suosittua maailmalla|Podcastit|Läpikuultavat valikot ja painikkeet värikkäällä taustalla. Poista käytöstä, jos sovellus tuntuu hitaalta.|Etusivu|Soittolistat|Kappaleet|Artistit|Albumit|Pois|Vain soittimessa|Kaikkialla|Satunnaistoisto|Toista uudelleen|Saumaton vaihto|Musiikki jatkuu, kun laitat videon päälle tai pois. Kappaleet suoratoistavat silloin aina musiikkivideonsa, myös ilman kuvaa, mikä kuluttaa enemmän dataa.|Päällä|Sulavat animaatiot|Sivut ja luettelot liukuvat, ja paluu on nopeampaa. Tulee voimaan, kun sovellus avataan seuraavan kerran. Poista käytöstä, jos sovellus tuntuu hitaalta.|Kappalelista',
+    fr: 'Classements|Bibliothèque|Top 100 des titres|Vidéos tendance|Mis à jour chaque semaine|Mis à jour chaque jour|Votre pays|Monde entier|Top 100 mondial|Tendances mondiales|Podcasts|Menus et boutons transparents sur un fond coloré. Désactivez cette option si l’application semble lente.|Accueil|Playlists|Titres|Artistes|Albums|Désactivé|Lecteur uniquement|Partout|Lecture aléatoire|Répéter|Changement sans coupure|La musique continue quand vous activez ou désactivez la vidéo. Les titres diffusent alors toujours leur clip, même sans image, ce qui consomme plus de données.|Activé|Animations fluides|Les pages et les listes glissent et le retour est plus rapide. S’applique à la prochaine ouverture de l’application. Désactivez-les si l’application semble lente.|Liste des titres',
+    he: 'מצעדים|הספרייה|100 השירים המובילים|סרטונים פופולריים|מתעדכן מדי שבוע|מתעדכן מדי יום|המדינה שלך|כל העולם|100 המובילים בעולם|פופולרי בעולם|פודקאסטים|תפריטים ולחצנים שקופים על רקע צבעוני. כדאי לכבות אם האפליקציה איטית.|דף הבית|פלייליסטים|שירים|אומנים|אלבומים|כבוי|רק בנגן|בכל מקום|השמעה אקראית|חזרה|מעבר חלק|המוזיקה ממשיכה להתנגן כשמפעילים או מכבים את הווידאו. השירים תמיד מזרימים את הקליפ שלהם, גם בלי תמונה, וזה צורך יותר נתונים.|פועל|הנפשות חלקות|הדפים והרשימות גולשים, והחזרה אחורה מהירה יותר. חל בפתיחה הבאה של האפליקציה. כדאי לכבות אם האפליקציה איטית.|רשימת השירים',
+    hi: 'चार्ट|लाइब्रेरी|टॉप 100 गाने|ट्रेंडिंग वीडियो|हर हफ़्ते अपडेट|हर दिन अपडेट|आपका देश|दुनिया भर|ग्लोबल टॉप 100|ग्लोबल ट्रेंडिंग|पॉडकास्ट|रंगीन बैकग्राउंड पर पारदर्शी मेन्यू और बटन। ऐप्लिकेशन धीमा लगे तो इसे बंद करें।|होम|प्लेलिस्ट|गाने|कलाकार|एल्बम|बंद|सिर्फ़ प्लेयर में|हर जगह|शफ़ल|दोहराएं|बिना रुके स्विच करना|वीडियो चालू या बंद करने पर संगीत चलता रहता है. गाने हमेशा अपना म्यूज़िक वीडियो स्ट्रीम करते हैं, वीडियो बंद होने पर भी, जिससे ज़्यादा डेटा खर्च होता है.|चालू|स्मूद ऐनिमेशन|पेज और सूचियां आसानी से खिसकती हैं और वापस जाना तेज़ होता है। यह ऐप्लिकेशन अगली बार खुलने पर लागू होगा। ऐप्लिकेशन धीमा लगे, तो इसे बंद करें।|गानों की सूची',
+    id: 'Tangga lagu|Koleksi|100 lagu teratas|Video trending|Diperbarui tiap minggu|Diperbarui tiap hari|Negara Anda|Seluruh dunia|Top 100 global|Trending global|Podcast|Menu dan tombol transparan di latar berwarna. Nonaktifkan jika aplikasi terasa lambat.|Beranda|Playlist|Lagu|Artis|Album|Nonaktif|Hanya di pemutar|Di semua tempat|Acak|Ulangi|Peralihan tanpa jeda|Musik tetap diputar saat video diaktifkan atau dinonaktifkan. Lagu selalu men-streaming video musiknya, juga tanpa gambar, sehingga memakai lebih banyak data.|Aktif|Animasi halus|Halaman dan daftar bergeser mulus, dan kembali lebih cepat. Berlaku saat aplikasi dibuka lagi. Nonaktifkan jika aplikasi terasa lambat.|Daftar lagu',
+    it: 'Classifiche|Raccolta|Top 100 brani|Video di tendenza|Aggiornamento settimanale|Aggiornamento quotidiano|Il tuo paese|Tutto il mondo|Top 100 mondiale|Tendenze mondiali|Podcast|Menu e pulsanti trasparenti su uno sfondo colorato. Disattiva se l’app sembra lenta.|Home|Playlist|Brani|Artisti|Album|Off|Solo nel player|Ovunque|Riproduzione casuale|Ripeti|Passaggio senza interruzioni|La musica continua quando attivi o disattivi il video. I brani riproducono sempre in streaming il loro video musicale, anche senza immagini, consumando più dati.|On|Animazioni fluide|Pagine ed elenchi scorrono e tornare indietro è più rapido. Si applica alla prossima apertura dell’app. Disattivale se l’app sembra lenta.|Elenco brani',
+    ja: 'チャート|ライブラリ|トップ 100 曲|急上昇動画|毎週更新|毎日更新|お住まいの国|全世界|世界トップ 100|世界の急上昇|ポッドキャスト|カラフルな背景に透明なメニューとボタンを表示します。アプリの動作が遅い場合はオフにしてください。|ホーム|再生リスト|曲|アーティスト|アルバム|オフ|プレーヤーのみ|すべての画面|シャッフル|リピート|シームレス切り替え|動画のオンとオフを切り替えても音楽が止まりません。動画なしのときも常にミュージック ビデオをストリーミングするため、データ使用量が増えます。|オン|なめらかなアニメーション|ページやリストがなめらかに動き、前の画面にも速く戻れます。次にアプリを開いたときに反映されます。動作が遅い場合はオフにしてください。|曲リスト',
+    ko: '차트|보관함|인기곡 100|인기 급상승 동영상|매주 업데이트|매일 업데이트|내 국가|전 세계|글로벌 인기곡 100|글로벌 인기 급상승|팟캐스트|다채로운 배경에 투명한 메뉴와 버튼을 표시합니다. 앱이 느려지면 사용 중지하세요.|홈|재생목록|노래|아티스트|앨범|사용 안함|플레이어만|모든 화면|셔플|반복|끊김 없는 전환|동영상을 켜거나 꺼도 음악이 계속 재생됩니다. 동영상이 꺼져 있어도 항상 뮤직비디오를 스트리밍하므로 데이터를 더 많이 사용합니다.|사용|부드러운 애니메이션|페이지와 목록이 부드럽게 움직이고 뒤로 가기가 빨라집니다. 다음에 앱을 열 때 적용됩니다. 앱이 느리면 끄세요.|곡 목록',
+    nl: "Hitlijsten|Bibliotheek|Top 100 nummers|Trending video's|Wekelijks bijgewerkt|Dagelijks bijgewerkt|Jouw land|Wereldwijd|Wereldwijde top 100|Wereldwijd trending|Podcasts|Doorzichtige menu’s en knoppen op een kleurrijke achtergrond. Zet dit uit als de app traag aanvoelt.|Startpagina|Afspeellijsten|Nummers|Artiesten|Albums|Uit|Alleen in de speler|Overal|Shuffle|Herhalen|Naadloos wisselen|De muziek speelt door als je video aan- of uitzet. Nummers streamen dan altijd hun videoclip, ook zonder beeld, wat meer data verbruikt.|Aan|Vloeiende animaties|Pagina’s en lijsten glijden en teruggaan gaat sneller. Geldt vanaf de volgende keer dat de app opent. Zet dit uit als de app traag aanvoelt.|Nummerlijst",
+    no: 'Topplister|Bibliotek|Topp 100 sanger|Populære videoer|Oppdateres ukentlig|Oppdateres daglig|Ditt land|Hele verden|Global topp 100|Populært globalt|Podcaster|Gjennomsiktige menyer og knapper på en fargerik bakgrunn. Slå det av hvis appen føles treg.|Startside|Spillelister|Sanger|Artister|Album|Av|Bare i spilleren|Overalt|Tilfeldig rekkefølge|Gjenta|Sømløst bytte|Musikken fortsetter når du slår video av eller på. Sanger strømmer da alltid musikkvideoen, også uten video, og det bruker mer data.|På|Myke animasjoner|Sider og lister glir, og det går raskere å gå tilbake. Gjelder neste gang appen åpnes. Slå det av hvis appen føles treg.|Sangliste',
+    pl: 'Listy przebojów|Biblioteka|Top 100 utworów|Popularne teledyski|Aktualizacja co tydzień|Aktualizacja codziennie|Twój kraj|Cały świat|Światowe Top 100|Popularne na świecie|Podcasty|Przezroczyste menu i przyciski na kolorowym tle. Wyłącz, jeśli aplikacja działa wolno.|Główna|Playlisty|Utwory|Wykonawcy|Albumy|Wyłączone|Tylko w odtwarzaczu|Wszędzie|Losowo|Powtarzaj|Płynne przełączanie|Muzyka gra dalej, gdy włączasz lub wyłączasz wideo. Utwory zawsze strumieniują teledysk, także bez obrazu, co zużywa więcej danych.|Włączone|Płynne animacje|Strony i listy przesuwają się płynnie, a powrót jest szybszy. Zadziała przy następnym otwarciu aplikacji. Wyłącz, jeśli aplikacja działa wolno.|Lista utworów',
+    pt: 'Paradas|Biblioteca|Top 100 músicas|Vídeos em alta|Atualização semanal|Atualização diária|Seu país|Mundo todo|Top 100 global|Em alta no mundo|Podcasts|Menus e botões transparentes sobre um fundo colorido. Desative se o app ficar lento.|Início|Playlists|Músicas|Artistas|Álbuns|Desativado|Só no player|Em todo o app|Ordem aleatória|Repetir|Troca sem interrupção|A música continua quando você ativa ou desativa o vídeo. As músicas sempre transmitem o clipe, mesmo sem imagem, o que consome mais dados.|Ativado|Animações suaves|Páginas e listas deslizam, e voltar é mais rápido. Vale na próxima vez que o app for aberto. Desative se o app ficar lento.|Lista de músicas',
+    ru: 'Чарты|Библиотека|Топ-100 треков|Популярные клипы|Обновляется еженедельно|Обновляется ежедневно|Ваша страна|Весь мир|Мировой топ-100|Популярное в мире|Подкасты|Прозрачные меню и кнопки на цветном фоне. Отключите, если приложение работает медленно.|Главная|Плейлисты|Композиции|Исполнители|Альбомы|Выключено|Только в плеере|Везде|Перемешать|Повтор|Плавное переключение|Музыка не прерывается, когда вы включаете или выключаете видео. Для треков всегда загружается клип, даже без изображения, поэтому расходуется больше трафика.|Включено|Плавная анимация|Страницы и списки двигаются плавно, а возврат назад быстрее. Действует со следующего запуска приложения. Отключите, если приложение работает медленно.|Список треков',
+    sv: 'Topplistor|Bibliotek|Topp 100 låtar|Populära videor|Uppdateras varje vecka|Uppdateras varje dag|Ditt land|Hela världen|Global topp 100|Populärt globalt|Podcaster|Genomskinliga menyer och knappar på en färgglad bakgrund. Stäng av om appen känns långsam.|Startsida|Spellistor|Låtar|Artister|Album|Av|Bara i spelaren|Överallt|Blanda|Upprepa|Sömlöst byte|Musiken fortsätter när du slår på eller av video. Låtar strömmar då alltid sin musikvideo, även utan bild, vilket använder mer data.|På|Mjuka animationer|Sidor och listor glider och det går snabbare att gå tillbaka. Gäller nästa gång appen öppnas. Stäng av om appen känns långsam.|Låtlista',
+    tr: 'Listeler|Kitaplık|En iyi 100 şarkı|Trend videolar|Haftalık güncellenir|Günlük güncellenir|Ülken|Dünya geneli|Dünya Top 100|Dünyada trend|Podcast’ler|Renkli arka plan üzerinde saydam menüler ve düğmeler. Uygulama yavaşlarsa kapatın.|Ana Sayfa|Oynatma listeleri|Şarkılar|Sanatçılar|Albümler|Kapalı|Yalnızca oynatıcıda|Her yerde|Karıştır|Tekrarla|Kesintisiz geçiş|Videoyu açıp kapattığınızda müzik çalmaya devam eder. Şarkılar, görüntü kapalıyken bile her zaman müzik videosunu yayınlar ve daha fazla veri kullanır.|Açık|Akıcı animasyonlar|Sayfalar ve listeler kayarak geçer, geri dönmek hızlanır. Uygulama bir sonraki açılışında geçerli olur. Uygulama yavaşlarsa kapatın.|Şarkı listesi',
+    uk: 'Чарти|Бібліотека|Топ-100 треків|Популярні кліпи|Оновлюється щотижня|Оновлюється щодня|Ваша країна|Увесь світ|Світовий топ-100|Популярне у світі|Подкасти|Прозорі меню та кнопки на кольоровому тлі. Вимкніть, якщо застосунок працює повільно.|Головна|Плейлисти|Композиції|Виконавці|Альбоми|Вимкнено|Лише в програвачі|Усюди|Перемішати|Повторити|Плавне перемикання|Музика не переривається, коли ви вмикаєте чи вимикаєте відео. Для треків завжди завантажується кліп, навіть без зображення, тому витрачається більше трафіку.|Увімкнено|Плавна анімація|Сторінки й списки рухаються плавно, а повернення назад швидше. Діє з наступного запуску застосунку. Вимкніть, якщо застосунок працює повільно.|Список треків',
+    vi: 'Bảng xếp hạng|Thư viện|100 bài hát hàng đầu|Video thịnh hành|Cập nhật hằng tuần|Cập nhật hằng ngày|Quốc gia của bạn|Toàn cầu|Top 100 toàn cầu|Thịnh hành toàn cầu|Podcast|Menu và nút trong suốt trên nền nhiều màu. Hãy tắt nếu ứng dụng chạy chậm.|Trang chủ|Danh sách phát|Bài hát|Nghệ sĩ|Đĩa nhạc|Tắt|Chỉ trong trình phát|Mọi nơi|Phát ngẫu nhiên|Lặp lại|Chuyển đổi liền mạch|Nhạc vẫn phát khi bạn bật hoặc tắt video. Bài hát luôn phát trực tuyến video nhạc, kể cả khi không có hình, nên tốn nhiều dữ liệu hơn.|Bật|Hiệu ứng mượt|Trang và danh sách trượt mượt, quay lại nhanh hơn. Áp dụng vào lần mở ứng dụng tiếp theo. Hãy tắt nếu ứng dụng chạy chậm.|Danh sách bài hát',
+    'zh-Hans': '排行榜|媒体库|热门歌曲 100 首|热门视频|每周更新|每日更新|您所在的国家/地区|全球|全球热门 100 首|全球热门视频|播客|在彩色背景上显示透明的菜单和按钮。如果应用变慢，请将其关闭。|首页|播放列表|歌曲|音乐人|专辑|关闭|仅播放器|全部|随机播放|循环播放|无缝切换|开启或关闭视频时音乐不会中断。即使关闭视频，歌曲也会始终播放其音乐视频，因此会消耗更多流量。|开启|流畅动画|页面和列表平滑移动，返回更快。下次打开应用时生效。如果应用变慢，请关闭。|歌曲列表',
+    'zh-Hant': '排行榜|媒體庫|熱門歌曲 100 首|發燒影片|每週更新|每日更新|你所在的國家/地區|全球|全球熱門 100 首|全球發燒影片|Podcast|在彩色背景上顯示透明的選單和按鈕。如果應用程式變慢，請將其關閉。|首頁|播放清單|歌曲|藝人|專輯|關閉|僅限播放器|全部|隨機播放|重複播放|無縫切換|開啟或關閉影片時音樂不會中斷。即使關閉影片，歌曲也會一律串流音樂影片，因此會使用較多數據。|開啟|流暢動畫|頁面和清單平順移動，返回更快。下次開啟應用程式時生效。如果應用程式變慢，請關閉。|歌曲清單'
   };
 
   // Same as language() in ../text.js.
@@ -756,7 +756,7 @@
     request.onloadend = function () {
       if (request.status === 200 && /"singleColumnWatchNextResults"/.test(request.responseText)) {
         asked.text = request.responseText;
-        readPair(asked.text, to.videoId);
+        readEarly(asked.text, to.videoId);
       }
       else early = early.filter(function (one) { return one !== asked; });
       if (asked.waiting) asked.waiting();
@@ -1012,20 +1012,88 @@
     return (pairs.hasOwnProperty(id) && pairs[id]) || id || null;
   }
 
+  // The object or list that starts here in a text.
+  function partAt(text, from) {
+    var depth = 0;
+    var start = -1;
+    var isText = false;
+    for (var i = from; i < text.length; i++) {
+      var code = text.charCodeAt(i);
+      if (isText) {
+        if (code === 92) i++;
+        else if (code === 34) isText = false;
+      } else if (code === 34) isText = true;
+      else if (code === 123 || code === 91) {
+        if (!depth++) start = i;
+      } else if ((code === 125 || code === 93) && --depth <= 0) return start < 0 ? null : parse(text.slice(start, i + 1));
+    }
+    return null;
+  }
+
   // The same from YouTube's answer about a song that isn't open yet.
-  function readPair(text, id) {
-    text.split('"playlistPanelVideoWrapperRenderer":').slice(1).some(function (part) {
-      if (part.indexOf('"' + id + '"') < 0) return false;
-      var video = null;
-      var audio = null;
-      var song = /"watchEndpoint":\{"videoId":"([\w-]{11})"[\s\S]*?"musicVideoType":"(\w+)"/g;
-      for (var i = 0, found; i < 2 && (found = song.exec(part)); i++) {
-        if (AUDIO_ONLY.test(found[2])) audio = audio || found[1];
-        else video = video || found[1];
-      }
-      if (video === id) notePair(video, audio);
-      return true;
+  function readEarly(text, id) {
+    var mark = '"playlistPanelVideoWrapperRenderer":';
+    var at = text.indexOf('"' + id + '"', text.indexOf(mark));
+    var from = at < 0 ? -1 : text.lastIndexOf(mark, at);
+    // The song itself has to be in there, not in what comes after it.
+    if (from >= 0) song({ playlistPanelVideoWrapperRenderer: partAt(text, from + mark.length) || {} });
+    from = text.indexOf(CARDS);
+    if (from >= 0) noteAlbum(id, partAt(text, from + CARDS.length), text.indexOf('"musicWatchMetadataRenderer"') < 0);
+  }
+
+  // What YouTube says about the album of a song, also with music videos: its name and cover.
+  var CARDS = '"horizontalCardListRenderer":';
+  var albums = {};
+  var albumCount = 0;
+
+  function noteAlbum(id, list, isVideo) {
+    var card = list && list.cards && list.cards.length === 1 && list.cards[0].lockupViewModel;
+    if (!card || !id || !/_SQUARE$/.test(card.contentImageAspectRatio || (card.styling || {}).contentImageAspectRatio || '')) return;
+    var thumbnail = card.contentImage && card.contentImage.thumbnailViewModel;
+    var sources = (thumbnail && thumbnail.image && thumbnail.image.sources) || [];
+    var art = sources.length ? String(sources[sources.length - 1].url).replace(/^\/\//, 'https://') : '';
+    if (++albumCount > 500) albums = {}, albumCount = 1;
+    albums[id] = { name: lockup({ lockupViewModel: card }).name, art: isVideo && /^https:\/\/[\w.-]+\.(googleusercontent|ggpht)\.com\/[^"'()\\\s]+$/.test(art) ? art : null };
+  }
+
+  function readAlbum(reply, id) {
+    (reply.engagementPanels || []).forEach(function (panel) {
+      var content = ((panel.engagementPanelSectionListRenderer || {}).content || {}).structuredDescriptionContentRenderer;
+      ((content && content.items) || []).forEach(function (item) {
+        if (item.horizontalCardListRenderer) noteAlbum(id, item.horizontalCardListRenderer, !isSongPage(reply));
+      });
     });
+  }
+
+  function albumOf(id) {
+    var both = versionsOf(id);
+    var about = [id, both && both.AUDIO.id, both && both.VIDEO.id].filter(function (one) { return one && albums.hasOwnProperty(one); })[0];
+    return about ? albums[about].name : '';
+  }
+
+  // YouTube describes a song in another way than a video.
+  function isSongPage(reply) {
+    var watch = reply.contents && reply.contents.singleColumnWatchNextResults;
+    return !!findWith(watch && watch.results, 'musicWatchMetadataRenderer');
+  }
+
+  // The cover of a song: of a video, that's the song's own or the album's, if it's known.
+  function artOf(id) {
+    return !pairs.hasOwnProperty(id) && albums.hasOwnProperty(id) ? albums[id].art : null;
+  }
+
+  function sized(art, size) {
+    return art.replace(/=[^=\/]*$/, '') + '=w' + size + '-h' + size + '-l90-rj';
+  }
+
+  function smallCover(id) {
+    var art = artOf(id);
+    return art ? sized(art, 226) : coverId(id) ? 'https://i.ytimg.com/vi/' + coverId(id) + '/mqdefault.jpg' : null;
+  }
+
+  // These two sizes have black bars above and below.
+  function coverStyle(url) {
+    return 'url(' + url + ') center / ' + (/\/(sd|hq)default\.jpg/.test(url) ? 'auto 134%' : 'cover');
   }
 
   function musicType(watch) {
@@ -1041,10 +1109,10 @@
       var main = song(both.primaryRenderer || {});
       var other = both.counterpart && both.counterpart[0] && both.counterpart[0].counterpartRenderer;
       other = other ? song(other) : null;
-      var use = other && other.title && main.type && !AUDIO_ONLY.test(main.type) ? other : main;
+      var use = other && other.title && main.type && !AUDIO_ONLY.test(main.type) && (!other.type || AUDIO_ONLY.test(other.type)) ? other : main;
       use.otherId = other && (use === main ? other : main).id;
-      if (other && main.type) {
-        var isAudio = AUDIO_ONLY.test(main.type);
+      var isAudio = AUDIO_ONLY.test(main.type);
+      if (other && main.type && !(other.type && AUDIO_ONLY.test(other.type) === isAudio)) {
         use.versions = { AUDIO: isAudio ? main : other, VIDEO: isAudio ? other : main };
         notePair(use.versions.VIDEO.id, use.versions.AUDIO.id);
       }
@@ -1293,7 +1361,36 @@
       controls.engagementActions = [transportButton('REPEAT', states[0].button.buttonRenderer, { commandExecutorCommand: steps })]
         .concat(controls.engagementActions || []);
     }
+    controls.engagementActions = withListButton(reply, controls.engagementActions || []);
     document.documentElement.classList[buttons.length ? 'remove' : 'add']('no-queue-buttons');
+  }
+
+  // Hides the list, so the cover has the screen to itself, or brings it back. It comes after
+  // Repeat, and only where there is a cover: with a video, YouTube finds no button in it.
+  var listIsHidden = false;
+  try {
+    listIsHidden = localStorage.getItem('listHidden') === '1';
+  } catch (e) { /* the list is there */ }
+
+  function withListButton(reply, actions) {
+    var to = (reply.currentVideoEndpoint || {}).watchEndpoint || {};
+    var isSong = AUDIO_ONLY.test(musicType(to)) || isSongPage(reply);
+    var made = transportButton('LIST', { text: { simpleText: TEXT.list }, icon: { iconType: 'QUEUE_MUSIC' } }, { commandExecutorCommand: { commands: [] } });
+    var button = made.button;
+    Object.defineProperty(made, 'button', {
+      enumerable: true,
+      get: function () { return isSong || (versionsOf(to.videoId) && savedMode() === 'AUDIO') ? button : undefined; }
+    });
+    var at = actions.length && actions[0].type === 'REPEAT' ? 1 : 0;
+    return actions.slice(0, at).concat(made, actions.slice(at));
+  }
+
+  function pressList() {
+    listIsHidden = !listIsHidden;
+    try {
+      localStorage.setItem('listHidden', listIsHidden ? '1' : '0');
+    } catch (e) { /* only until the app closes */ }
+    showQueue();
   }
 
   // Marks them for the styles below, which put them there. They stay where YouTube
@@ -1310,9 +1407,13 @@
     var fits = {};
     for (var i = 0; i < labels.length; i++) {
       var label = labels[i].getAttribute('aria-label');
-      if (!label || (label !== movedLabels.SHUFFLE && label !== movedLabels.REPEAT)) continue;
+      if (!label || (label !== movedLabels.SHUFFLE && label !== movedLabels.REPEAT && label !== movedLabels.LIST)) continue;
       var button = labels[i];
       while (!/^item-/.test(button.getAttribute('idomkey') || '')) button = button.parentElement;
+      if (label === movedLabels.LIST) {
+        found.list = button;
+        continue;
+      }
       var isShuffle = label === movedLabels.SHUFFLE;
       var name = isShuffle ? 'shuffle' : 'repeat';
       found[name] = button;
@@ -1322,7 +1423,7 @@
       fits[name] = !other || end <= 26 * rem;
     }
     for (i = 0; i < old.length; i++) {
-      if (old[i] === found.shuffle || old[i] === found.repeat || (fits.repeat && old[i] === found.repeat.parentNode)) continue;
+      if (old[i] === found.shuffle || old[i] === found.repeat || old[i] === found.list || (fits.repeat && old[i] === found.repeat.parentNode)) continue;
       ['data-button', 'data-moved', 'data-moved-from', 'data-on'].forEach(function (name) { old[i].removeAttribute(name); });
     }
     Object.keys(found).forEach(function (name) {
@@ -1331,7 +1432,7 @@
       if (!fits[name]) button.removeAttribute('data-moved');
       else if (button.getAttribute('data-moved') !== name) button.setAttribute('data-moved', name);
       if (name === 'repeat' && fits[name]) button.parentNode.setAttribute('data-moved-from', '');
-      var on = name === 'shuffle' ? ((mix.isOurs ? mix.on : shuffleIsOn) ? 'yes' : '') :
+      var on = name === 'list' ? (listIsHidden ? '' : 'yes') : name === 'shuffle' ? ((mix.isOurs ? mix.on : shuffleIsOn) ? 'yes' : '') :
         repeat.state === REPEAT + 'ONE' ? 'one' : repeat.state === REPEAT + 'ALL' ? 'yes' : '';
       if ((button.getAttribute('data-on') || '') !== on) button.setAttribute('data-on', on);
     });
@@ -1360,7 +1461,7 @@
   function pressMoved(isPressed) {
     var button = document.querySelectorAll('[data-button]');
     for (var i = 0; i < button.length; i++) {
-      if (isPressed(button[i])) (button[i].getAttribute('data-button') === 'repeat' ? pressRepeat : pressShuffle)();
+      if (isPressed(button[i])) ({ repeat: pressRepeat, shuffle: pressShuffle, list: pressList })[button[i].getAttribute('data-button')]();
     }
     setTimeout(markButtons, 0);
   }
@@ -1416,16 +1517,21 @@
     var controls = reply.transportControls && reply.transportControls.transportControlsRenderer;
     if (!versions || !controls) return;
     var isVideo = versions.VIDEO.id === id;
-    (controls.promotedActions || []).concat(controls.settingActions || [], controls.engagementActions || []).forEach(function (one) {
+    var hasButton = false;
+    buttonsIn(reply).forEach(function (one) {
       if (one.type !== AV_TOGGLE) return;
       var button = one.button && one.button.buttonRenderer;
       if (button) {
-        faces[isVideo ? 'VIDEO' : 'AUDIO'] = { text: button.text, icon: button.icon };
+        noteFace(isVideo ? 'VIDEO' : 'AUDIO', button);
         if (isVideo) ['text', 'icon'].forEach(function (name) { showFace(button, name); });
       }
-      if (isVideo) coverCommands(one, versions.AUDIO.id);
+      if (isVideo) hasButton = coverCommands(one, versions.AUDIO.id) || hasButton;
     });
     if (!isVideo) return;
+    // YouTube has none for a video without a song, but it can be covered all the same.
+    if (!hasButton) {
+      controls.promotedActions = [videoButton()].concat((controls.promotedActions || []).filter(function (one) { return one.type !== AV_TOGGLE; }));
+    }
     var hasIt = (controls.settingActions || []).some(function (one) { return one.type === MUSIC_DISPLAY; });
     // Without a button, YouTube doesn't draw it.
     if (!hasIt) controls.settingActions = (controls.settingActions || []).concat({ type: MUSIC_DISPLAY });
@@ -1465,36 +1571,59 @@
 
   var AV_TOGGLE = 'TRANSPORT_CONTROLS_BUTTON_TYPE_AV_TOGGLE';
   var MUSIC_DISPLAY = 'TRANSPORT_CONTROLS_BUTTON_TYPE_MUSIC_DISPLAY';
-  // How YouTube draws its button for each version.
-  var faces = {};
+  // How YouTube draws its button for each version, as last seen.
+  var faces = { AUDIO: { text: { simpleText: 'Video' }, icon: { iconType: 'VIDEO_YOUTUBE' } }, VIDEO: { text: { simpleText: 'Audio' }, icon: { iconType: 'AUDIOTRACK' } } };
+  try {
+    var seenFaces = JSON.parse(localStorage.getItem('videoButton'));
+    if (seenFaces && seenFaces.AUDIO && seenFaces.VIDEO) faces = seenFaces;
+  } catch (e) { /* until YouTube's own is there */ }
+
+  function noteFace(version, button) {
+    if (!button.text || !button.icon || stringify([button.text, button.icon]) === stringify([faces[version].text, faces[version].icon])) return;
+    faces[version] = { text: button.text, icon: button.icon };
+    try {
+      localStorage.setItem('videoButton', stringify(faces));
+    } catch (e) { /* only until the app closes */ }
+  }
 
   function showFace(button, name) {
     var own = button[name];
     Object.defineProperty(button, name, {
       configurable: true,
       enumerable: true,
-      get: function () { return isCovered() && faces.AUDIO && faces.AUDIO[name] || own; },
+      get: function () { return isCovered() ? faces.AUDIO[name] : own; },
       set: function (value) { own = value; }
     });
   }
 
+  function videoButton() {
+    var made = transportButton(AV_TOGGLE, faces.VIDEO, { commandExecutorCommand: coverSteps() });
+    ['text', 'icon'].forEach(function (name) { showFace(made.button.buttonRenderer, name); });
+    return made;
+  }
+
+  // Shows or hides the cover, whichever it is when you press.
+  function coverSteps() {
+    var steps = {};
+    Object.defineProperty(steps, 'commands', {
+      enumerable: true,
+      get: function () {
+        // The song doesn't change, so no picture is needed.
+        if (!change) picture = null;
+        return [{ signalAction: { signal: (isCovered() ? 'VIDEO' : 'AUDIO') + '_MODE' } }];
+      }
+    });
+    return steps;
+  }
+
   function coverCommands(part, otherId) {
-    if (!part || typeof part !== 'object') return;
+    if (!part || typeof part !== 'object') return false;
     if (part.watchEndpoint && part.watchEndpoint.videoId === otherId) {
       delete part.watchEndpoint;
-      var steps = {};
-      Object.defineProperty(steps, 'commands', {
-        enumerable: true,
-        get: function () {
-          // The song doesn't change, so no picture is needed.
-          if (!change) picture = null;
-          return [{ signalAction: { signal: (isCovered() ? 'VIDEO' : 'AUDIO') + '_MODE' } }];
-        }
-      });
-      part.commandExecutorCommand = steps;
-      return;
+      part.commandExecutorCommand = coverSteps();
+      return true;
     }
-    Object.keys(part).forEach(function (key) { coverCommands(part[key], otherId); });
+    return Object.keys(part).filter(function (key) { return coverCommands(part[key], otherId); }).length > 0;
   }
 
   // YouTube moves the focus to Pause when the cover appears. This puts it back on the
@@ -1545,44 +1674,64 @@
 
   function hurry() {
     hurryUntil = Date.now() + 2500;
-    if (!hurryTimer) hurryTimer = setInterval(lookNow, 50);
+    pageChanged = true;
+    if (hurryTimer) return;
+    pageWatcher.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    hurryTimer = setInterval(lookNow, 50);
   }
+
+  // Only looks when there's something new to see. The slower timers look anyway.
+  var pageChanged = true;
+  var pageWatcher = new MutationObserver(function () { pageChanged = true; });
 
   function lookNow() {
     if (Date.now() > hurryUntil || !/^#\/watch/.test(window.location.hash)) {
       clearInterval(hurryTimer);
       hurryTimer = null;
+      pageWatcher.disconnect();
       return;
     }
+    if (!pageChanged) return;
     try {
       noteCover();
       if (!change) showQueue();
       showInfo();
       markButtons();
     } catch (e) { /* the slower timers go on */ }
+    // What this changed itself doesn't count.
+    pageWatcher.takeRecords();
+    pageChanged = false;
   }
   window.addEventListener('keydown', function (event) { if (!pressing && isOK(event)) hurry(); }, true);
   window.addEventListener('mousedown', hurry, true);
   window.addEventListener('hashchange', hurry);
 
-  // The song's own cover, as the video's is only a frame of it.
+  // The song's own cover, as the video's is only a frame of it. It's large, as YouTube's
+  // can be a small one: for a song, that's replaced once the large one is there.
   var drawnCover = null;
+  var drawnList = null;
+  var coverRules = document.createElement('style');
+  coverRules.id = 'own-cover';
 
   function drawOwnCover() {
     var isOn = isCovered();
-    document.documentElement.classList[isOn ? 'add' : 'remove']('is-covered');
-    var id = isOn && versionsOf(playingId()).AUDIO.id;
-    if (!id || id === drawnCover) return;
-    drawnCover = id;
+    var root = document.documentElement.classList;
+    root[isOn ? 'add' : 'remove']('is-covered');
+    var id = isOn || isShown(document.querySelector('ytlr-audio-player-overlay')) ? playingId() : null;
+    var picture = id ? smallCover(id) : null;
+    if (!picture || picture === drawnCover) return;
+    drawnCover = picture;
+    // The songs of an album have the same cover, so that one stays.
+    var stays = ALBUM.test(shownList()) && shownList() === drawnList;
+    drawnList = shownList();
+    if (!stays) coverRules.textContent = '';
     var draw = function (url) {
-      if (id !== drawnCover) return;
-      var style = document.getElementById('own-cover') || document.createElement('style');
-      style.id = 'own-cover';
-      style.textContent = '.is-covered ytlr-audio-player-overlay ytlr-thumbnail-details { background: #222 url(' + url + ') center / cover !important }';
-      if (!style.parentNode) document.head.appendChild(style);
+      if (picture !== drawnCover) return;
+      coverRules.textContent = 'html ytlr-audio-player-overlay ytlr-thumbnail-details { background: #222 ' + coverStyle(url) + ' !important }';
+      if (!coverRules.parentNode) document.head.appendChild(coverRules);
     };
     // The one from the list is there already.
-    draw('https://i.ytimg.com/vi/' + id + '/mqdefault.jpg');
+    if (isOn && !coverRules.textContent) draw(picture);
     loadCover(id, draw);
   }
 
@@ -1613,7 +1762,8 @@
     var colour = about && about.darkColorPalette && about.darkColorPalette.raisedBackground;
     var rules = '';
     if (pictures && pictures.length && typeof colour === 'number') {
-      var tint = 'rgba(' + [colour >> 16 & 255, colour >> 8 & 255, colour & 255].join() + ', .5)';
+      // Darker than YouTube's, as the text on it is white.
+      var tint = 'rgba(' + [colour >> 16 & 255, colour >> 8 & 255, colour & 255].map(function (part) { return Math.round(part * 0.5); }).join() + ', .68)';
       var small = pictures.filter(function (one) { return one.width >= 80; })[0] || pictures[0];
       rules = '.is-covered ytlr-audio-player-overlay > div:first-child { background-image: linear-gradient(' + tint + ', ' + tint +
         '), url("' + String(small.url).replace(/^\/\//, 'https://').replace(/["\\]/g, '') + '") !important; background-size: 100% !important }';
@@ -1631,12 +1781,20 @@
     return found;
   }
 
-  // Not every song has the large one; YouTube then sends a tiny grey picture.
+  // Not the cover of the song before, on the page of the next one.
+  window.addEventListener('hashchange', function () {
+    if (isWatching()) drawOwnCover();
+  });
+
+  // Not every song has the largest one; YouTube then sends a tiny grey picture.
   function loadCover(id, done) {
-    var sizes = ['hq720', 'hqdefault'];
+    var art = artOf(id);
+    var urls = (art ? [sized(art, 720), sized(art, 544)] : []).concat(['hq720', 'maxresdefault', 'sddefault', 'hqdefault'].map(function (size) {
+      return 'https://i.ytimg.com/vi/' + coverId(id) + '/' + size + '.jpg';
+    }));
     var image = new Image();
     var next = function () {
-      if (sizes.length) image.src = 'https://i.ytimg.com/vi/' + id + '/' + sizes.shift() + '.jpg';
+      if (urls.length) image.src = urls.shift();
     };
     image.onload = function () {
       if (image.naturalWidth > 200) done(image.src);
@@ -1734,18 +1892,18 @@
     if (!startBox.parentNode && document.body) document.body.appendChild(startBox);
     var opened = songsHere.concat(songsBefore).filter(function (one) { return one.id === id; })[0];
     var isSong = (opened && AUDIO_ONLY.test(opened.type)) || /[?&]list=OLAK5uy_/.test(window.location.hash);
-    var picture = coverId(id);
+    var picture = smallCover(id);
     // YouTube may have drawn the cover already.
     startBox.style.display = !versions && !isSong && isShown(document.querySelector('ytlr-audio-player-overlay ytlr-thumbnail-details')) ? 'none' : '';
     if (picture === startId) return;
     startId = picture;
-    startBox.style.backgroundImage = '';
+    startBox.style.background = '';
     var draw = function (url) {
-      if (startId === picture) startBox.style.backgroundImage = 'url(' + url + ')';
+      if (startId === picture) startBox.style.background = '#222 ' + coverStyle(url);
     };
     if (!picture) return;
-    draw('https://i.ytimg.com/vi/' + picture + '/mqdefault.jpg');
-    loadCover(picture, draw);
+    draw(picture);
+    loadCover(id, draw);
   }
 
   // The title, bar and buttons too, where YouTube will draw its own.
@@ -1793,9 +1951,59 @@
   }
 
   function versionsOf(id) {
-    return id && queue.filter(function (item) {
-      return item.versions && (item.versions.AUDIO.id === id || item.versions.VIDEO.id === id);
-    }).map(function (item) { return item.versions; })[0];
+    if (!id) return undefined;
+    for (var i = 0; i < queue.length; i++) {
+      var both = queue[i].versions;
+      if (both && (both.AUDIO.id === id || both.VIDEO.id === id)) return both;
+    }
+    return learned.hasOwnProperty(id) ? learned[id] : undefined;
+  }
+
+  // Only YouTube Music's own lists come with both versions of a song. For other lists, it's
+  // YouTube's button that tells which the other one is. A music video without a song gets
+  // the cover as well: then both versions are the video.
+  var learned = {};
+  var learnedCount = 0;
+
+  function readVersions(reply) {
+    var to = reply.currentVideoEndpoint && reply.currentVideoEndpoint.watchEndpoint;
+    var id = to && to.videoId;
+    if (!id || (versionsOf(id) && !versionsOf(id).isAlone)) return;
+    var item = queued(id);
+    var type = musicType(to) || (item && item.id === id && item.type) || '';
+    var other = null;
+    buttonsIn(reply).forEach(function (one) {
+      if (one.type === AV_TOGGLE) other = other || otherSong(one.button, id);
+    });
+    var isAudio = type ? AUDIO_ONLY.test(type) : other && musicType(other) ? !AUDIO_ONLY.test(musicType(other)) : isSongPage(reply);
+    var own = { id: id, command: { watchEndpoint: to } };
+    var versions;
+    if (other) {
+      other = { id: other.videoId, command: { watchEndpoint: other } };
+      versions = { AUDIO: isAudio ? own : other, VIDEO: isAudio ? other : own };
+      notePair(versions.VIDEO.id, versions.AUDIO.id);
+      if (item && !item.versions) {
+        item.versions = versions;
+        item.otherId = item.id === id ? other.id : id;
+      }
+    } else if (!isAudio && (/_(OMV|UGC|OFFICIAL_SOURCE_MUSIC)$/.test(type) || (!type && albums.hasOwnProperty(id)))) {
+      versions = { AUDIO: own, VIDEO: own, isAlone: true };
+    } else return;
+    if (++learnedCount > 300) learned = {}, learnedCount = 1;
+    learned[versions.AUDIO.id] = learned[versions.VIDEO.id] = versions;
+  }
+
+  function buttonsIn(reply) {
+    var controls = (reply.transportControls && reply.transportControls.transportControlsRenderer) || {};
+    return (controls.promotedActions || []).concat(controls.settingActions || [], controls.engagementActions || []);
+  }
+
+  function otherSong(part, id) {
+    if (!part || typeof part !== 'object') return null;
+    if (part.watchEndpoint && part.watchEndpoint.videoId && part.watchEndpoint.videoId !== id) return part.watchEndpoint;
+    var found = null;
+    Object.keys(part).some(function (key) { return (found = otherSong(part[key], id)); });
+    return found;
   }
 
   // Going from a song straight to its other version means you pressed the button for it.
@@ -1968,8 +2176,7 @@
   function playerCover() {
     var named = /[?&]v=([\w-]{11})/.exec(window.location.hash);
     var id = change ? change.id : soon ? soon.id : startedAt && named ? named[1] : playingId();
-    id = coverId(id);
-    return id ? 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg' : null;
+    return smallCover(id);
   }
 
   var around = [];
@@ -2047,6 +2254,11 @@
     context.filter = 'blur(' + WIDTH * 0.1 + 'px) saturate(180%)';
     context.drawImage(mixCanvas, -WIDTH * 0.15, -HEIGHT * 0.15, WIDTH * 1.3, HEIGHT * 1.3);
     context.restore();
+    // White text has to stay readable on the brightest covers too.
+    context.globalCompositeOperation = 'darken';
+    context.fillStyle = 'rgb(165, 165, 165)';
+    context.fillRect(0, 0, WIDTH, HEIGHT);
+    context.globalCompositeOperation = 'source-over';
     var dim = context.createLinearGradient(0, 0, 0, HEIGHT);
     dim.addColorStop(0, 'rgba(8, 8, 12, .66)');
     dim.addColorStop(1, 'rgba(8, 8, 12, .82)');
@@ -2105,8 +2317,10 @@
       litPage = page;
       new MutationObserver(lightPlayer).observe(page, { childList: true });
     }
-    var isLit = root.contains('liquid-glass') && !!coverBox && /^#\/watch/.test(window.location.hash) &&
+    var noVideo = isWatching() &&
       (root.contains('is-starting') || !!(picture && picture.parentNode) || isShown(document.querySelector('ytlr-audio-player-overlay')));
+    if (root.contains('no-video') !== noVideo) root[noVideo ? 'add' : 'remove']('no-video');
+    var isLit = noVideo && root.contains('liquid-glass') && !!coverBox;
     if (root.contains('is-lit') !== isLit) root[isLit ? 'add' : 'remove']('is-lit');
     if (isLit) followCover();
   }
@@ -2260,6 +2474,15 @@
     };
   }
 
+  // Several settings have the same choices, so it's the title above them that tells.
+  function isListOf(link, setting) {
+    for (var up = link.parentElement; up; up = up.parentElement) {
+      var text = up.textContent.trim();
+      if (text.indexOf(setting.names[0]) !== 0) return text.indexOf(setting.name) === 0;
+    }
+    return false;
+  }
+
   // YouTube has no command for these settings, so they're changed as you choose.
   function chooseSetting(isChosen) {
     var links = document.querySelectorAll('ytlr-compact-link-renderer');
@@ -2268,6 +2491,7 @@
       for (var i = 0; i < links.length; i++) {
         if (links[i].textContent.trim() !== setting.names[i]) return;
       }
+      if (!isListOf(links[0], setting)) return;
       for (i = 0; i < links.length; i++) {
         if (isChosen(links[i])) setting.set(setting.modes[i]);
       }
@@ -2353,6 +2577,9 @@
         if (watch) {
           removeSuggestions(watch, value);
           readQueue(watch, value);
+          var opened = ((value.currentVideoEndpoint || {}).watchEndpoint || {}).videoId;
+          readAlbum(value, opened);
+          readVersions(value);
           startWithVersion(value);
           answeredAt = Date.now();
           // YouTube draws the buttons again now, and may hide them.
@@ -2428,6 +2655,17 @@
   }
   window.addEventListener('hashchange', markMenu);
 
+  // The cover moves and grows as a picture, which takes the TV the least work.
+  function bigCover(where, move, size) {
+    var name = '.big-cover.big-cover.big-cover' + where;
+    return ['', '[dir=rtl] '].map(function (side) {
+      var to = side ? move.replace('(-', '(') : move;
+      var cover = side + 'ytlr-audio-player-overlay ytlr-thumbnail-details';
+      return name + ' ' + cover + ', ' + name + ' ' + side + '#start-cover { transform: ' + to + ' scale(' + size + ') !important }' +
+        name + '.is-lively.is-paused ' + cover + ' { transform: ' + to + ' scale(' + (size * 0.92).toFixed(3) + ') !important }';
+    }).join('');
+  }
+
   var style = document.createElement('style');
   style.textContent =
     PAGE + ', ytlr-classic-search-page { margin-left: 2.5vw }' +
@@ -2490,10 +2728,13 @@
     '.queue-focus ytlr-watch-metadata, .queue-focus [data-has-title] { display: block !important }' +
     '.has-queue:not(.queue-focus) ytlr-pivot, .has-queue.no-queue-buttons ytlr-pivot, .has-queue ytlr-pivot ytlr-horizontal-list-renderer { opacity: 0 !important }' +
     '.has-queue ytlr-video-title-tray { max-width: 44vw }' +
+    '.has-queue ytlr-audio-player-overlay ytlr-thumbnail-details, #start-cover { box-shadow: 0 .6vw 2.2vw rgba(0, 0, 0, .4) }' +
     '.is-covered ytlr-audio-player-overlay ytlr-thumbnail-details { width: 18.75vw !important; height: 18.75vw !important; margin: 0 auto !important; border-radius: .7vw; opacity: 1 !important }' +
     // How much has loaded; the first of the two on the bar.
     'ytlr-progress-bar > [dir=ltr] > div:first-child:not(:last-child), ytlr-progress-bar [idomkey=progress-bar] > div:first-child > div:first-child:not(:last-child) { visibility: hidden !important }' +
     '.is-starting video { visibility: hidden !important }' +
+    // The video under the cover can have subtitles.
+    '.no-video .ytp-caption-window-container, .no-video .caption-window, .plays-behind .ytp-caption-window-container, .plays-behind .caption-window { display: none !important }' +
     '.is-starting ytlr-player::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: linear-gradient(#212121, #0f0f0f) }' +
     '.is-starting ytlr-pivot { opacity: 0 !important }' +
     // YouTube's messages stay for seconds, and would be over the list. Below it is room.
@@ -2555,6 +2796,18 @@
     '.has-album #queue b, .has-album #queue span { display: inline }' +
     '.has-album #queue span:not(:empty)::before { content: " \\2022  " }' +
     '.has-album #queue u { top: .55vw }' +
+    // With the list hidden, the cover grows and the song's name is beside it.
+    bigCover('', 'translate(-.13vw, -5.78vw)', 1.632) + bigCover('.has-album', 'translate(-.1vw, -.7vw)', 1.048) +
+    '#big-info { position: fixed; z-index: 99; left: 48.6vw; top: 3.6vw; width: 45vw; height: 30.6vw; display: -webkit-box; -webkit-box-orient: vertical; -webkit-box-pack: center;' +
+    ' pointer-events: none; color: #fff; font: 400 1.9vw/2.5vw Roboto, "Noto Sans", Arial, sans-serif; text-shadow: 0 0 .1vw rgba(0, 0, 0, .8), 0 .1vw .8vw rgba(0, 0, 0, .55);' +
+    ' opacity: 0; visibility: hidden; transform: translateX(2.4vw); transition: opacity .2s, transform .34s ' + EASE + ', visibility .2s }' +
+    '.big-cover #big-info { opacity: 1; visibility: visible; transform: none }' +
+    '[dir=rtl] #big-info { left: 6.4vw }' +
+    '#big-info > * { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; font-style: normal }' +
+    '#big-info > b { -webkit-line-clamp: 3; font-size: 3.5vw; line-height: 4.3vw; font-weight: 700; margin-bottom: 1.1vw }' +
+    '#big-info > i { margin-top: .5vw; font-size: 1.45vw; line-height: 2vw; color: rgba(255, 255, 255, .75) }' +
+    '.big-cover.big-cover.big-cover #queue, .big-cover.big-cover.big-cover #album { opacity: 0; visibility: hidden; transform: translateX(2.4vw); transition: opacity .15s, transform .3s, visibility .15s }' +
+    '.big-cover.big-cover ytlr-watch-metadata, .big-cover #start-info > b, .big-cover #start-info > span { visibility: hidden !important }' +
     // Shuffle and Repeat on each side of Previous and Next, with a dot when they're on.
     'ytlr-player-actions-container { position: relative }' +
     '[data-button] { position: relative }' +
@@ -2593,6 +2846,8 @@
     '.is-lit.is-switching #cover-background { animation: comes .25s ease-out }' +
     '.liquid-glass.is-lit.is-held body #cover-background { z-index: 97 }' +
     glass('ytlr-audio-player-overlay', 'background: none').replace('.liquid-glass', '.liquid-glass.is-lit') +
+    // YouTube's own, which comes a moment later and is light with a light cover.
+    glass('ytlr-audio-player-overlay > div:first-child:not(:last-child)', 'visibility: hidden').replace('.liquid-glass', '.liquid-glass.is-lit') +
     '.liquid-glass body:not(.WEB_PAGE_TYPE_WATCH) #cover-background { display: block }' +
     glass('body:not(.WEB_PAGE_TYPE_WATCH) #container', 'background: none') +
     glass('ytlr-surface-page::before', 'background: none') +
@@ -2705,6 +2960,7 @@
   var albumBox = null;
   var pressing = false;
   var lastRow = -1;
+  var markedRows = [];
   var shownSongs = null;
 
   function chosenSong() {
@@ -2887,6 +3143,12 @@
       if (!chosen[i].classList.contains('zylon-focus')) continue;
       copies[i].style.setProperty('background', window.getComputedStyle(chosen[i]).backgroundColor, 'important');
     }
+    var cover = page.querySelector('ytlr-audio-player-overlay ytlr-thumbnail-details');
+    if (cover) {
+      var looks = window.getComputedStyle(cover);
+      copy.querySelector('ytlr-audio-player-overlay ytlr-thumbnail-details').style.setProperty('background',
+        '#222 ' + looks.backgroundImage + ' ' + looks.backgroundPosition + ' / ' + looks.backgroundSize + ' no-repeat', 'important');
+    }
     Array.prototype.forEach.call(copy.querySelectorAll('ytlr-pivot, video, canvas'), function (one) { one.parentNode.removeChild(one); });
     Array.prototype.forEach.call(copy.querySelectorAll('[id], .zylon-focus'), function (one) {
       one.removeAttribute('id');
@@ -2995,11 +3257,12 @@
     if (!cover || ALBUM.test(queueId)) return;
     var showIt = function (url) {
       // Over the cover that's drawn on a video.
-      cover.style.setProperty('background', '#222 url(' + url + ') center / cover', 'important');
+      cover.style.setProperty('background', '#222 ' + coverStyle(url), 'important');
     };
     // The one from the list is there already.
-    showIt('https://i.ytimg.com/vi/' + coverId(item.id) + '/mqdefault.jpg');
-    loadCover(coverId(item.id), showIt);
+    if (!item.id) return;
+    showIt(smallCover(item.id));
+    loadCover(item.id, showIt);
   }
 
   function startChange() {
@@ -3259,6 +3522,30 @@
     return coming ? coming.list : queueId;
   }
 
+  // What's beside the cover when the list is hidden: the song, the artist and the album.
+  var bigInfo = null;
+
+  function showBigInfo(isEarly) {
+    if (!bigInfo) {
+      bigInfo = document.createElement('div');
+      bigInfo.id = 'big-info';
+      bigInfo.innerHTML = '<b></b><span></span><i></i>';
+      document.body.appendChild(bigInfo);
+      // So it comes in with the cover the first time too.
+      if (bigInfo.offsetHeight < 0) return;
+    }
+    var id = playingId();
+    var song = soon || shownQueue().concat(songsHere, songsBefore).filter(function (one) { return one.title && (one.id === id || one.otherId === id); })[0];
+    var page = document.querySelector('ytlr-watch-metadata');
+    var texts = song ? [song.title, song.artist] : ['ytlr-video-title-tray yt-formatted-string', 'ytlr-video-metadata-line yt-formatted-string'].map(function (name) {
+      var from = page && page.querySelector(name);
+      return from ? from.textContent : '';
+    });
+    var album = (ALBUM.test(shownList()) && !isEarly && albumName) || albumOf(song ? song.id : id);
+    texts.push(album === texts[0] ? '' : album);
+    texts.forEach(function (text, i) { if (bigInfo.children[i].textContent !== (text || '')) bigInfo.children[i].textContent = text || ''; });
+  }
+
   function showQueue() {
     var root = document.documentElement.classList;
     var isEarly = isComing();
@@ -3277,7 +3564,10 @@
     root[show && isAlbum ? 'add' : 'remove']('has-album');
     root[show && isAlbum && (isEarly || albumName) ? 'add' : 'remove']('has-album-name');
     keepControls();
-    if (!show) return;
+    if (!show) {
+      root.remove('big-cover');
+      return;
+    }
     if (document.querySelector('ytlr-player-actions-container')) watchButtons();
     var isNew = queueChanged || !queueBox;
     if (isNew) fillQueue();
@@ -3287,6 +3577,9 @@
     if ((change || soon || leftListAt) && spot && spot.song) chosen = queue.indexOf(queued(spot.song));
     var inQueue = !!((change || soon || leftListAt) && spot && spot.song) || !!document.querySelector('ytlr-pivot.zylon-focus');
     root[inQueue ? 'add' : 'remove']('queue-focus');
+    // You can still go down to the list. Then it's there for as long as you're in it.
+    if (listIsHidden) showBigInfo(isEarly);
+    root[listIsHidden && !inQueue ? 'add' : 'remove']('big-cover');
     var title = document.querySelector('ytlr-watch-metadata');
     if (title) title.parentNode.setAttribute('data-has-title', '');
     root[!inQueue && !isShown(document.querySelector('ytlr-player-actions-container')) ? 'add' : 'remove']('queue-idle');
@@ -3316,15 +3609,20 @@
     }
     if (chosen < 0) ring.className = '';
     else if (!ring.className) ring.className = 'is-on';
-    for (var i = 0; i < rows.children.length; i++) {
-      var name = i === chosen ? 'chosen' : '';
-      if (i === playing) name += ' playing';
-      if (rows.children[i].className !== name) rows.children[i].className = name;
-      var cover = rows.children[i].firstChild;
-      if (!isAlbum && i >= first - 4 && i < first + 14 && !cover.style.backgroundImage && queue[i].id) {
-        cover.style.backgroundImage = 'url(https://i.ytimg.com/vi/' + coverId(queue[i].id) + '/mqdefault.jpg)';
+    // Only the rows around the ones you see, and the ones that were marked.
+    var look = function (i) {
+      var row = rows.children[i];
+      if (!row) return;
+      var name = (i === chosen ? 'chosen' : '') + (i === playing ? ' playing' : '');
+      if (row.className !== name) row.className = name;
+      var cover = row.firstChild;
+      if (!isAlbum && i >= first - 4 && i < first + 14 && !cover.style.backgroundImage && queue[i] && queue[i].id) {
+        cover.style.backgroundImage = 'url(' + smallCover(queue[i].id) + ')';
       }
-    }
+    };
+    markedRows.concat(chosen, playing).forEach(look);
+    for (var i = Math.max(0, first - 4); i < first + 14; i++) look(i);
+    markedRows = [chosen, playing];
   }
   setInterval(function () {
     showQueue();
@@ -3695,8 +3993,15 @@
     ready = ready.filter(function (one) { return one !== had; });
     if (chosenTiming() !== '1') return;
     var now = Date.now();
-    timing = { id: id, asked: now, from: now - pressedAt < 5000 ? pressedAt : now, had: had && now - had.at, other: !!vars.oauth_token };
+    timing = { id: id, asked: now, from: now - pressedAt < 5000 ? pressedAt : now, had: had && now - had.at, other: !!vars.oauth_token, steps: {} };
   }
+
+  // What the TV's own player does in the meantime.
+  [['emptied', 'Old song gone'], ['loadstart', 'New song set'], ['loadedmetadata', 'First data in'], ['canplay', 'Can play']].forEach(function (step) {
+    document.addEventListener(step[0], function () {
+      if (timing) timing.steps[step[1]] = Date.now() - timing.from;
+    }, true);
+  });
 
   // Shows how long a song took to start, and on what, if that's turned on in the settings.
   // For finding out on a TV what can't be seen elsewhere.
@@ -3738,11 +4043,20 @@
       'Ready beforehand: ' + (one.had === undefined ? 'no' : 'yes, for ' + seconds(one.had)),
       'Song details: ' + first(/youtubei\/v1\/player/),
       'First music data: ' + first(/videoplayback|initplayback/),
-      'Channel sign-in: ' + (one.other ? 'yes' : 'no')].join('\n');
+      'Channel sign-in: ' + (one.other ? 'yes' : 'no'),
+      'Kind: ' + kindOf(one.id)].concat(Object.keys(one.steps).map(function (name) {
+        return name + ': ' + seconds(one.steps[name]);
+      })).join('\n');
     timingBox.style.display = 'block';
     clearTimeout(timingBox.timer);
     timingBox.timer = setTimeout(function () { timingBox.style.display = 'none'; }, 15000);
     performance.clearResourceTimings();
+  }
+
+  function kindOf(id) {
+    var both = versionsOf(id);
+    var video = document.querySelector('#ytlr-player__player-container-player video');
+    return (both && both.AUDIO.id !== id ? 'video' : both ? 'song' : 'other') + (video && video.videoHeight ? ', ' + video.videoWidth + 'x' + video.videoHeight : '');
   }
 
   function isOn(state) {
@@ -3960,9 +4274,9 @@
     setText(parts[1], item.title || (isNew && data.title) || '');
     setText(parts[2], item.artist || (isNew && data.author) || '');
     // Which song a video is of can become known while it plays.
-    if (barCover !== coverId(behind.id)) {
-      barCover = coverId(behind.id);
-      parts[0].style.backgroundImage = 'url(https://i.ytimg.com/vi/' + barCover + '/mqdefault.jpg)';
+    if (barCover !== smallCover(behind.id)) {
+      barCover = smallCover(behind.id);
+      parts[0].style.backgroundImage = 'url(' + barCover + ')';
     }
     // Not in the middle of a movement.
     if (selected !== 'song' && selected !== 'pause' && Date.now() - movedAt > 300) placeBar();
@@ -4121,6 +4435,34 @@
     else if (bar) bar.className = bar.className.replace(/\b(song|pause)\b/, '');
   }
 
+  function middleOf(place) {
+    return place.left + place.width / 2;
+  }
+
+  // Whether what has YouTube's focus is on that side of the bar.
+  function isThatWay(code) {
+    var focused = focusNow();
+    return !!focused && (middleOf(focused.element.getBoundingClientRect()) - middleOf(bar.getBoundingClientRect())) * (code === LEFT ? -1 : 1) > 0;
+  }
+
+  // Whether the bar is the next thing on that side, in a row of buttons. YouTube would pass it:
+  // from the library's first button, for example, it goes on to the menu.
+  function isBeside(code) {
+    var before = focusNow();
+    if (!before || !bar || barIsAway || /GUIDE|OVERLAY|POPUP|DIALOG/.test(before.path)) return false;
+    if (!/^(YT-BUTTON-CONTAINER|YTLR-BUTTON)$/.test(before.element.nodeName) && !/SEARCH-BAR/.test(before.path)) return false;
+    var to = bar.getBoundingClientRect();
+    var from = before.element.getBoundingClientRect();
+    var side = code === LEFT ? -1 : 1;
+    var isLevel = function (place) { return place.width > 0 && place.top < to.bottom && place.bottom > to.top; };
+    if (!isLevel(from) || !to.width || (middleOf(to) - middleOf(from)) * side <= 0) return false;
+    return !Array.prototype.some.call(document.querySelectorAll('body #container yt-button-container, body #container ytlr-tile-renderer, body #container ytlr-text-box'), function (one) {
+      var place = one.getBoundingClientRect();
+      return !one.contains(before.element) && !before.element.contains(one) && isLevel(place) && isShown(one) &&
+        (middleOf(place) - middleOf(from)) * side > 0 && (middleOf(to) - middleOf(place)) * side > 0;
+    });
+  }
+
   function focusNow() {
     var focused = document.querySelectorAll('.zylon-focus');
     var element = focused[focused.length - 1];
@@ -4152,13 +4494,26 @@
           okIsDown = true;
           if (selected === 'pause') remote(179);
           else openPlayer();
-        } else if (code === forward) selectBar('pause');
+        } else if (code === forward && selected === 'song') selectBar('pause');
         else if (selected === 'pause' && code === LEFT + RIGHT - forward) selectBar('song');
-        else if (code !== UP) selectBar(null);
+        else if (code === LEFT || code === RIGHT) {
+          // On to what's beside it, or back to where you came from.
+          var isBack = isThatWay(code);
+          if (!isBack && code === forward) return;
+          selectBar(null);
+          if (!isBack) press(code);
+        } else if (code !== UP) selectBar(null);
         showBar();
         return;
       }
-      if (type !== 'keydown' || event.repeat || (code !== UP && code !== forward)) return;
+      if (type !== 'keydown' || event.repeat || code < LEFT || code > RIGHT) return;
+      if (code !== UP && isBeside(code)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        selectBar('song');
+        return;
+      }
+      if (code !== UP && code !== forward) return;
       var before = focusNow();
       if (!before || /GUIDE|OVERLAY|POPUP|DIALOG/.test(before.path) || (code === forward && !/SEARCH-BAR/.test(before.path))) return;
       // It's the bar's turn if YouTube has nowhere to go.
