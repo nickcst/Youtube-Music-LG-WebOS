@@ -1486,6 +1486,7 @@
     var hides = !isOver && savedMode() === 'AUDIO' && !isReady;
     if (hides) showStart(id, versions);
     document.documentElement.classList[hides ? 'add' : 'remove']('is-starting');
+    lightPlayer();
     if (hides) setTimeout(hideStart, 50);
     else startedAt = 0;
   }
@@ -1609,7 +1610,7 @@
 
   function showGlass() {
     var on = chosenGlass() === '1' ||
-      (chosenGlass() === 'player' && !!document.body && /\bWEB_PAGE_TYPE_WATCH\b/.test(document.body.className));
+      (chosenGlass() === 'player' && !!document.body && IN_PLAYER.test(document.body.className));
     var root = document.documentElement.classList;
     if (root.contains('liquid-glass') !== on) root[on ? 'add' : 'remove']('liquid-glass');
   }
@@ -1621,110 +1622,253 @@
     } catch (e) { /* lasts until the app closes */ }
     showGlass();
     clearInterval(coverTimer);
-    if (mode === '1') coverTimer = setInterval(followCover, 120);
+    if (mode !== '0') coverTimer = setInterval(function () { followCover(); lightPlayer(); }, 200);
+    else lightPlayer();
   }
 
-  // The background is the cover you're on, blurred. Without one, such as in the
-  // menu, it's the first cover on the page.
+  // The background is the cover you're on, with light from the covers around it. In the
+  // player without video it's the cover of the song. Without one, such as in the menu,
+  // it's the first cover on the page.
   var coverTimer;
   var cover = null;
+  var IN_PLAYER = /\bWEB_PAGE_TYPE_WATCH\b/;
+
+  function coverOn(element) {
+    var url = /url\(["']?(https:[^"')]+)/.exec(element.style.backgroundImage);
+    // Profile pictures are small.
+    return url && element.offsetWidth > window.innerWidth / 20 ? url[1] : null;
+  }
 
   function currentCover() {
     var focused = document.querySelectorAll('.zylon-focus');
     for (var i = focused.length - 1; i >= 0; i--) {
       var pictures = focused[i].querySelectorAll('[style*="ytimg.com"], [style*="googleusercontent.com"]');
       for (var j = 0; j < pictures.length; j++) {
-        var url = /url\(["']?(https:[^"')]+)/.exec(pictures[j].style.backgroundImage);
-        // Profile pictures are small.
-        if (url && pictures[j].offsetWidth > window.innerWidth / 20) return url[1];
+        var url = coverOn(pictures[j]);
+        if (url) return { url: url, element: pictures[j] };
       }
     }
     return null;
   }
 
-  function followCover() {
-    if (/\bWEB_PAGE_TYPE_WATCH\b/.test(document.body.className)) return;
-    var url = currentCover();
-    if (!url || url === cover) return;
-    cover = url;
-    var picture = new Image();
-    picture.onload = function () {
-      if (url === cover) showCover(picture);
-    };
-    picture.src = url;
+  // Only the colours matter, so this loads the smallest picture there is, and keeps it
+  // smaller still. What's on the page is loaded before you get to it.
+  var lights = {};
+  var lightUrls = [];
+
+  function smallest(url) {
+    var video = /ytimg\.com\/vi(?:_webp)?\/([\w-]{11})\//.exec(url);
+    if (video) return 'https://i.ytimg.com/vi/' + video[1] + '/default.jpg';
+    return /(googleusercontent|ggpht)\.com\//.test(url) ? url.replace(/=[^=\/]*$/, '=w64-h64-l80-rj') : url;
   }
 
-  // Blurs the cover once, into a tiny picture that the TV then stretches. Leaving
-  // it to CSS would blur it again for every frame while something moves.
+  function lightOf(url) {
+    if (lights[url]) return lights[url];
+    var light = lights[url] = { picture: null };
+    lightUrls.push(url);
+    if (lightUrls.length > 120) delete lights[lightUrls.shift()];
+    var small = smallest(url);
+    var image = new Image();
+    image.onload = function () {
+      var picture = newCanvas(16, 9);
+      // This size has black bars.
+      var bars = /\/default\.jpg$/.test(small) && image.naturalWidth < image.naturalHeight * 1.5 ? image.naturalHeight / 8 : 0;
+      picture.getContext('2d').drawImage(image, 0, bars, image.naturalWidth, image.naturalHeight - 2 * bars, 0, 0, 16, 9);
+      light.picture = picture;
+      followCover();
+    };
+    image.onerror = function () {
+      if (image.src !== url) image.src = small = url;
+    };
+    image.src = small;
+    return light;
+  }
+
+  // The covers on the screen and just outside it, nearest first.
+  function coversAround(from) {
+    var middle = from.getBoundingClientRect();
+    var width = window.innerWidth;
+    var height = window.innerHeight;
+    var around = [];
+    Array.prototype.forEach.call(document.querySelectorAll('ytlr-thumbnail-details'), function (one) {
+      var url = one !== from && one.style.backgroundImage && coverOn(one);
+      if (!url) return;
+      var place = one.getBoundingClientRect();
+      if (place.right < -width / 2 || place.left > width * 1.5 || place.bottom < -height / 2 || place.top > height * 1.5) return;
+      var x = place.left - middle.left;
+      var y = place.top - middle.top;
+      around.push({ url: url, place: place, far: x * x + y * y });
+    });
+    return around.sort(function (one, other) { return one.far - other.far; }).slice(0, 14);
+  }
+
+  // The song in the player, or the one that's opening.
+  function playerCover() {
+    var named = /[?&]v=([\w-]{11})/.exec(window.location.hash);
+    var id = change ? change.id : soon ? soon.id : startedAt && named ? named[1] : playingId();
+    var versions = versionsOf(id);
+    if (versions) id = versions.AUDIO.id;
+    return id ? 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg' : null;
+  }
+
+  var around = [];
+  var drawnLights = 0;
+
+  function followCover() {
+    if (!document.body || !document.documentElement.classList.contains('liquid-glass')) return;
+    var isPlayer = IN_PLAYER.test(document.body.className) || (startedAt && savedMode() === 'AUDIO');
+    var found = isPlayer ? { url: playerCover() } : currentCover();
+    if (!found || !found.url) return;
+    var isNew = found.url !== cover;
+    var light = lightOf(found.url);
+    if (isNew) {
+      cover = found.url;
+      around = isPlayer ? [] : coversAround(found.element);
+      if (found.element) found.place = found.element.getBoundingClientRect();
+      around.place = found.place;
+      around.forEach(function (one) { lightOf(one.url); });
+      drawnLights = -1;
+    }
+    if (!light.picture) return;
+    var lit = around.slice(0, 7).filter(function (one) { return lightOf(one.url).picture; });
+    // Once at first, and again when the light from the others is there.
+    if (drawnLights >= 0 && (drawnLights === lit.length || lit.length < Math.min(around.length, 7))) return;
+    drawnLights = lit.length;
+    showCover(light.picture, lit);
+  }
+
+  // Blurred once, into a tiny picture that the TV then stretches. Leaving it to CSS
+  // would blur it again for every frame while something moves.
   var WIDTH = 96;
   var HEIGHT = 54;
+  var mixCanvas;
 
-  function drawCover(canvas, picture) {
+  function newCanvas(width, height) {
+    var canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+
+  function drawCover(canvas, picture, lit) {
+    mixCanvas = mixCanvas || newCanvas(32, 18);
+    var mix = mixCanvas.getContext('2d');
+    mix.globalAlpha = 1;
+    mix.drawImage(picture, 0, 0, 32, 18);
+    // The cover again, turned and larger, so its colours are all over the screen.
+    mix.globalAlpha = 0.5;
+    mix.save();
+    mix.translate(32, 18);
+    mix.rotate(Math.PI);
+    mix.drawImage(picture, 2, 1, 14, 8, 0, 0, 20, 18);
+    mix.restore();
+    mix.drawImage(picture, 0, 0, 9, 9, 17, -3, 18, 12);
+    var place = function (one, rect, size, strength) {
+      var x = 32 / window.innerWidth;
+      var y = 18 / window.innerHeight;
+      var width = rect.width * x * size;
+      var height = rect.height * y * size;
+      mix.globalAlpha = strength;
+      mix.drawImage(one, (rect.left + rect.width / 2) * x - width / 2, (rect.top + rect.height / 2) * y - height / 2, width, height);
+    };
+    lit.slice().reverse().forEach(function (one) { place(lightOf(one.url).picture, one.place, 1.5, 0.6); });
+    if (around.place) place(picture, around.place, 2, 0.85);
+
     var context = canvas.getContext('2d');
-    context.filter = 'none';
+    context.save();
+    context.globalAlpha = 1;
     context.fillStyle = '#0f0f0f';
     context.fillRect(0, 0, WIDTH, HEIGHT);
     // Larger than the screen, so its soft edges are outside it.
-    var scale = 1.3 * Math.max(WIDTH / picture.naturalWidth, HEIGHT / picture.naturalHeight);
-    var width = picture.naturalWidth * scale;
-    var height = picture.naturalHeight * scale;
-    context.save();
     context.beginPath();
     context.rect(-WIDTH, -HEIGHT, WIDTH * 3, HEIGHT * 3);
     context.clip();
-    context.filter = 'blur(' + WIDTH * 0.13 + 'px) saturate(150%)';
-    context.drawImage(picture, (WIDTH - width) / 2, (HEIGHT - height) / 2, width, height);
+    context.filter = 'blur(' + WIDTH * 0.1 + 'px) saturate(160%)';
+    context.drawImage(mixCanvas, -WIDTH * 0.15, -HEIGHT * 0.15, WIDTH * 1.3, HEIGHT * 1.3);
     context.restore();
     var dim = context.createLinearGradient(0, 0, 0, HEIGHT);
-    dim.addColorStop(0, 'rgba(10, 10, 14, .55)');
-    dim.addColorStop(1, 'rgba(10, 10, 14, .7)');
+    dim.addColorStop(0, 'rgba(10, 10, 14, .46)');
+    dim.addColorStop(1, 'rgba(10, 10, 14, .66)');
     context.fillStyle = dim;
     context.fillRect(0, 0, WIDTH, HEIGHT);
   }
 
-  function newCanvas() {
-    var canvas = document.createElement('canvas');
-    canvas.width = WIDTH;
-    canvas.height = HEIGHT;
-    return canvas;
-  }
+  var FADE_TIME = 240;
+  var coverBox = null;
+  var fadeStart = 0;
 
-  var FADE_TIME = 400;
-  var coverStyle = document.createElement('style');
-  var coverCanvas = null;
-  var fadeTimer;
-
-  // Fades inside the tiny picture too, so the TV never blends two large ones.
-  function showCover(picture) {
-    if (!coverCanvas) {
-      coverCanvas = newCanvas();
-      coverCanvas.id = 'cover-background';
-      var first = coverCanvas.getContext('2d', { alpha: false });
+  // The new colours fade in over the old ones. The TV's graphics chip does that by
+  // itself, so it's even while YouTube is busy.
+  function showCover(picture, lit) {
+    if (!coverBox) {
+      coverBox = document.createElement('div');
+      coverBox.id = 'cover-background';
+      [0, 1].forEach(function () { coverBox.appendChild(newCanvas(WIDTH, HEIGHT)); });
+      var first = coverBox.firstChild.getContext('2d', { alpha: false });
       first.fillStyle = '#0f0f0f';
       first.fillRect(0, 0, WIDTH, HEIGHT);
-      document.body.appendChild(coverCanvas);
-      document.documentElement.appendChild(coverStyle);
     }
-    var context = coverCanvas.getContext('2d');
-    var before = newCanvas();
-    var after = newCanvas();
-    before.getContext('2d').drawImage(coverCanvas, 0, 0);
-    drawCover(after, picture);
-    var start = Date.now();
-    window.cancelAnimationFrame(fadeTimer);
-    var step = function () {
-      var at = Math.min(1, (Date.now() - start) / FADE_TIME);
-      context.globalAlpha = 1;
-      context.drawImage(before, 0, 0);
-      context.globalAlpha = 1 - Math.pow(1 - at, 3);
-      context.drawImage(after, 0, 0);
-      if (at < 1) fadeTimer = window.requestAnimationFrame(step);
-    };
-    step();
-    // Not a CSS variable: changing one makes the browser restyle the whole page.
-    coverStyle.textContent = glass('ytlr-surface-page::before',
-      'background: ' + DIM + ', url("' + picture.src + '") center / cover #0f0f0f');
+    var page = document.getElementById('container');
+    // After the page, to be over its video.
+    if (!coverBox.parentNode || (page && coverBox.compareDocumentPosition(page) & 4)) document.body.appendChild(coverBox);
+    var top = coverBox.lastChild;
+    var below = coverBox.firstChild.getContext('2d');
+    below.globalAlpha = Math.min(1, (Date.now() - fadeStart) / FADE_TIME);
+    if (fadeStart) below.drawImage(top, 0, 0);
+    drawCover(top, picture, lit);
+    fadeStart = Date.now();
+    if (top.animate) top.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_TIME });
+    coverBox.setAttribute('data-from', cover);
   }
+
+  // In the player the colours are between the video and YouTube's player without video,
+  // so they have to go at the moment that does.
+  var litPage;
+
+  function lightPlayer() {
+    var root = document.documentElement.classList;
+    var page = document.querySelector('ytlr-watch-default');
+    if (page && page !== litPage) {
+      litPage = page;
+      new MutationObserver(lightPlayer).observe(page, { childList: true });
+    }
+    var isLit = root.contains('liquid-glass') && !!coverBox && /^#\/watch/.test(window.location.hash) &&
+      (root.contains('is-starting') || !!(picture && picture.parentNode) || isShown(document.querySelector('ytlr-audio-player-overlay')));
+    if (root.contains('is-lit') !== isLit) root[isLit ? 'add' : 'remove']('is-lit');
+    if (isLit) followCover();
+  }
+
+  // YouTube moves the highlight a moment after the key.
+  window.addEventListener('keydown', function () {
+    if (chosenGlass() === '0') return;
+    [0, 40, 100, 180].forEach(function (time) { setTimeout(followCover, time); });
+  }, true);
+
+  // What you press gives way, and the cover steps back while the song is paused.
+  var pressTimer;
+  function letGo() {
+    clearTimeout(pressTimer);
+    document.documentElement.classList.remove('is-pressed');
+  }
+  window.addEventListener('keydown', function (event) {
+    if (!isOK(event)) return;
+    document.documentElement.classList.add('is-pressed');
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(letGo, 160);
+  }, true);
+
+  var pauseTimer;
+  ['pause', 'play', 'playing'].forEach(function (type) {
+    document.addEventListener(type, function (event) {
+      if (!event.target || event.target.nodeName !== 'VIDEO') return;
+      var video = event.target;
+      clearTimeout(pauseTimer);
+      // YouTube also pauses between songs.
+      pauseTimer = setTimeout(function () {
+        document.documentElement.classList[video.paused && !video.ended && !change && !soon && !startedAt ? 'add' : 'remove']('is-paused');
+      }, type === 'pause' ? 200 : 0);
+    }, true);
+  });
 
   // With this on, a song always plays its music video, and turning video off only puts
   // the cover over it. So the sound never stops. Nothing here changes the quality.
@@ -1762,6 +1906,7 @@
     try {
       localStorage.setItem('animations', mode);
     } catch (e) { /* stays as it was */ }
+    document.documentElement.classList[mode === '1' ? 'add' : 'remove']('is-lively');
   }
 
   // YouTube reads the address when its own script starts, which is after this one.
@@ -1967,15 +2112,17 @@
   });
 
   // More room between the menu and the page. Playlist pages have no menu.
-  var RIM = 'inset 0 1px rgba(255, 255, 255, .45), inset 0 0 0 1px rgba(255, 255, 255, .14)';
+  // Light on the edge of the glass: most at the top left, some at the bottom right.
+  var RIM = 'inset .07vw .07vw .04vw rgba(255, 255, 255, .5), inset -.06vw -.06vw .04vw rgba(255, 255, 255, .26), ' +
+    'inset 0 0 .8vw rgba(255, 255, 255, .1)';
+  var SHINE = 'linear-gradient(135deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .06) 45%, rgba(255, 255, 255, .13))';
   var PAGE = 'ytlr-tv-browse-renderer > ytlr-tv-surface-content-renderer';
-  var DIM = 'linear-gradient(rgba(10, 10, 14, .55), rgba(10, 10, 14, .7))';
-  var PANEL = 'background: rgba(38, 38, 46, .92); box-shadow: ' + RIM;
-  var BUTTON = 'background: rgba(255, 255, 255, .13)';
-  var FOCUSED = 'background: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, .24)); box-shadow: ' +
-    RIM + ', 0 .4vw 1.6vw rgba(0, 0, 0, .35)';
+  var PANEL = 'background: ' + SHINE + ', rgba(38, 38, 46, .9); box-shadow: ' + RIM + ', 0 .6vw 2.4vw rgba(0, 0, 0, .35)';
+  var BUTTON = 'background: ' + SHINE;
+  var FOCUSED = 'background: linear-gradient(135deg, rgba(255, 255, 255, .58), rgba(255, 255, 255, .26) 50%, rgba(255, 255, 255, .42)); box-shadow: ' +
+    RIM + ', 0 .5vw 1.8vw rgba(0, 0, 0, .35)';
   // Over a video, which can be white.
-  var ON_VIDEO = 'background: rgba(24, 24, 30, .5); box-shadow: ' + RIM;
+  var ON_VIDEO = 'background: linear-gradient(135deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .02) 45%, rgba(255, 255, 255, .07)), rgba(24, 24, 30, .5); box-shadow: ' + RIM;
   // YouTube draws black boxes behind these on slower devices.
   var TEXT_ON_VIDEO = [
     'ytlr-pivot ytlr-shelf-header ytlr-avatar-lockup', 'ytlr-pivot ytlr-shelf-header ytlr-avatar-lockup-renderer',
@@ -1989,7 +2136,9 @@
   var GROUPS = ['ytlr-player-actions-container > div:last-child > div', 'ytlr-segmented-buttons-view-model'];
   // Quick at first, then settling.
   var EASE = 'cubic-bezier(.2, 0, 0, 1)';
-  var BLUR = 'backdrop-filter: blur(24px) saturate(130%)';
+  // A little too far, and back.
+  var SPRING = 'cubic-bezier(.3, 1.5, .5, 1)';
+  var BLUR = 'backdrop-filter: blur(24px) saturate(160%)';
 
   function glass(selector, rules) {
     return '.liquid-glass ' + selector + ' { ' + rules.replace(/;|$/g, ' !important;') + ' }';
@@ -2122,12 +2271,34 @@
     'ytlr-guide-entry-renderer:hover ytlr-button:not(.zylon-focus) { background: rgba(255, 255, 255, .1) !important }'
     // Liquid Glass. YouTube's class names change, so this goes by element names.
     // The player page has no background, as the TV shows the video behind it.
-    + '#cover-background { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1 }' +
+    // Movement, all of it done by the TV's graphics chip. Off with Animations.
+    + '.is-lively ytlr-tile-renderer > ytlr-tile-header-renderer, .is-lively yt-button-container, .is-lively ytlr-text-box { transition: transform .28s ' + SPRING + ' }' +
+    '.is-lively ytlr-tile-renderer.zylon-focus > ytlr-tile-header-renderer { transform: scale(1.045) }' +
+    // The edge of a playlist's songs is right beside them.
+    'ytlr-two-column-renderer ytlr-tile-header-renderer { transform-origin: 0 50% } [dir=rtl] ytlr-two-column-renderer ytlr-tile-header-renderer { transform-origin: 100% 50% }' +
+    '.is-lively ytlr-two-column-renderer ytlr-tile-renderer.zylon-focus > ytlr-tile-header-renderer { transform: scale(1.015) }' +
+    '.is-lively.is-pressed.is-pressed ytlr-tile-renderer.zylon-focus > ytlr-tile-header-renderer { transform: scale(.97); transition-duration: .09s }' +
+    '.is-lively ytlr-audio-player-overlay ytlr-thumbnail-details { transition: transform .45s ' + SPRING + ' }' +
+    '.is-lively.is-paused ytlr-audio-player-overlay ytlr-thumbnail-details { transform: scale(.9) !important }' +
+    '@keyframes page-comes { from { opacity: 0; transform: translateY(1.6vw) } }' +
+    '.is-lively ytlr-tv-browse-renderer { animation: page-comes .32s ' + EASE + ' }' +
+    '@keyframes list-comes { from { opacity: 0; transform: translateX(2.4vw) } }' +
+    '.is-lively #queue, .is-lively #album { animation: list-comes .34s ' + EASE + ' }' +
+    '@keyframes cover-comes { from { opacity: 0; transform: scale(.86) } }' +
+    '.is-lively #start-cover { animation: cover-comes .34s ' + SPRING + ' }'
+    // Liquid Glass' layer of colour.
+    + '#cover-background { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none }' +
+    '#cover-background > canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100% }' +
+    // In the player: over the video, and under YouTube's player without video.
+    '.liquid-glass.is-lit body #cover-background { display: block; z-index: 1 }' +
+    '.is-lit.is-switching #cover-background { animation: comes .25s ease-out }' +
+    '.liquid-glass.is-lit.is-held body #cover-background { z-index: 97 }' +
+    glass('ytlr-audio-player-overlay', 'background: none').replace('.liquid-glass', '.liquid-glass.is-lit') +
     '.liquid-glass body:not(.WEB_PAGE_TYPE_WATCH) #cover-background { display: block }' +
     glass('body:not(.WEB_PAGE_TYPE_WATCH) #container', 'background: none') +
-    // These pages have the player behind them, so they need their own.
-    // YouTube decides where on the page it goes, usually along the bottom.
-    glass('ytlr-surface-page::before', 'background: #0f0f0f; filter: blur(5vw) saturate(150%); transform: scale(1.3)') +
+    glass('ytlr-surface-page::before', 'background: none') +
+    // Some pages have their cover here, over the whole screen.
+    glass('ytlr-surface-page', 'background: none') +
     glass('ytlr-welcome-immersive-value-prop', 'background: none') +
     glass('ytlr-tv-secondary-nav-renderer > div > div', 'background: none') +
     glass('ytlr-guide-response > div', 'background: rgba(26, 26, 32, .88); box-shadow: inset -1px 0 rgba(255, 255, 255, .22)') +
@@ -2158,7 +2329,10 @@
     glass('ytlr-player-actions-container > div:last-child > div [data-moved=repeat] yt-button-container:not(.zylon-focus)', ON_VIDEO) +
     glass('ytlr-button.zylon-focus', FOCUSED) +
     // The left menu draws the highlight in its own element, behind the button.
-    glass('ytlr-guide-entry-renderer.zylon-focus > div > div', FOCUSED) +
+    glass('ytlr-guide-entry-renderer.zylon-focus > div > div', FOCUSED + '; border-radius: 1.4vw') +
+    // YouTube's grey is for a black background.
+    glass('ytlr-tile-renderer:not(.zylon-focus) ytlr-tile-metadata-renderer yt-formatted-string', 'color: rgba(255, 255, 255, .78)') +
+    glass('ytlr-tile-renderer.zylon-focus ytlr-tile-metadata-renderer ytlr-line yt-formatted-string', 'color: rgba(255, 255, 255, .85)') +
     glass('ytlr-guide-entry-renderer ytlr-button.zylon-focus', 'background: none; box-shadow: none') +
     glass('ytlr-button.zylon-focus *', 'color: #fff') +
     glass('yt-button-container.zylon-focus', FOCUSED) + glass('yt-button-container.zylon-focus *', 'color: #fff') +
@@ -2166,7 +2340,15 @@
     glass('.WEB_PAGE_TYPE_WATCH yt-button-container.zylon-focus *', 'color: #0f0f0f') +
     // No blur of its own: the background behind it is blurred already, and blurring
     // it here slows down everything that moves.
-    glass('body:not(.WEB_PAGE_TYPE_WATCH) ytlr-guide-response > div', 'background: rgba(40, 40, 50, .4)') +
+    glass('body:not(.WEB_PAGE_TYPE_WATCH) ytlr-guide-response > div', 'background: none; box-shadow: none') +
+    // The menu floats over the page, with room around it: one glass for the icons, and
+    // YouTube's sliding one for the open menu.
+    '.liquid-glass ytlr-guide-response > div[idomkey]:first-of-type::before, .liquid-glass ytlr-guide-response > div:nth-last-of-type(2)::before { content: ""; position: absolute; top: 1.2vw; bottom: 1.2vw; left: .8vw; right: -.35vw;' +
+    ' border-radius: 2vw; background: ' + SHINE + ', rgba(30, 30, 38, .34); box-shadow: ' + RIM + ', 0 .6vw 2.4vw rgba(0, 0, 0, .25); transition: opacity .2s }' +
+    '.liquid-glass ytlr-guide-response.zylon-focus > div[idomkey]:first-of-type::before, .liquid-glass ytlr-guide-response:not(.zylon-focus) > div:nth-last-of-type(2)::before { opacity: 0 }' +
+    glass('#now-playing', 'background: ' + SHINE + ', rgba(44, 44, 54, .82); box-shadow: ' + RIM + ', 0 .4vw 1.6vw rgba(0, 0, 0, .3)') +
+    glass('#now-playing.song', 'box-shadow: 0 0 0 .25vw #fff') +
+    glass('#queue .playing', 'background: ' + SHINE + ', rgba(255, 255, 255, .06); box-shadow: ' + RIM) +
     // With animations there's a wider one behind it, for a soft edge.
     glass('body ytlr-guide-response > div[idomkey]:first-of-type', 'background: none; box-shadow: none') +
     // So covers scrolled out of the way don't show through it. It's 8.125vw wide.
@@ -2181,7 +2363,13 @@
     document.documentElement.appendChild(style);
     markMenu();
     setGlass(chosenGlass());
-    if (document.body) new MutationObserver(showGlass).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    if (chosenAnimations() === '1') document.documentElement.classList.add('is-lively');
+    if (!document.body) return;
+    new MutationObserver(showGlass).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    // The held picture of the player needs the colours right behind it.
+    new MutationObserver(function () {
+      document.documentElement.classList[document.getElementById('picture') ? 'add' : 'remove']('is-held');
+    }).observe(document.body, { childList: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addStyle);
   else addStyle();
@@ -2788,6 +2976,7 @@
       playerHasFocus();
     var isAlbum = ALBUM.test(queueId);
     root[show ? 'add' : 'remove']('has-queue');
+    lightPlayer();
     root[show && isAlbum ? 'add' : 'remove']('has-album');
     root[show && isAlbum && (isEarly || albumName) ? 'add' : 'remove']('has-album-name');
     keepControls();

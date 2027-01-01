@@ -292,7 +292,7 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
     await page.goto('https://www.youtube.com/tv');
     const shows = (n) => page.waitForFunction((i) => {
       return !!document.querySelector('#cover-background') &&
-        [...document.querySelectorAll('style')].some((s) => s.textContent.includes(`/${i}.svg`));
+        document.querySelector('#cover-background').getAttribute('data-from').includes(`/${i}.svg`);
     }, n, { timeout: 5000 });
     const state = () => page.evaluate(() => {
       const reply = { responseContext: {}, items: [{ settingCategoryCollectionRenderer: { items: [{ other: 1 }] } }] };
@@ -330,6 +330,14 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
     assert.deepEqual(await state(), on, 'remembered');
     await page.evaluate(() => { document.body.className = 'WEB_PAGE_TYPE_WATCH'; });
     assert.equal((await state())[3], false, 'nothing covers the video');
+    await page.evaluate(() => {
+      window.location.hash = '#/watch?list=x';
+      document.body.insertAdjacentHTML('beforeend', '<ytlr-watch-default><ytlr-audio-player-overlay style="display:block;height:9px"></ytlr-audio-player-overlay></ytlr-watch-default>');
+    });
+    await page.waitForFunction(() => document.documentElement.classList.contains('is-lit'), null, { timeout: 3000 });
+    assert.equal((await state())[3], true, 'the player without video has the colours');
+    await page.evaluate(() => document.querySelector('ytlr-audio-player-overlay').remove());
+    assert.equal((await state())[3], false, 'and they are gone as soon as there is a video');
     const player = await page.evaluate(() => {
       const box = document.createElement('div');
       const add = (parent, name) => parent.appendChild(document.createElement(name));
