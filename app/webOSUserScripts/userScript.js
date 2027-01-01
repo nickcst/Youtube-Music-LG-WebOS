@@ -516,7 +516,10 @@
   XMLHttpRequest.prototype.send = function (body) {
     try {
       if (this.searchUrl && typeof body === 'string') askForMore(this, this.searchUrl, this.searchHeaders, body);
-      if (this.nextUrl && /"videoId"/.test(body)) lastNext = { url: this.nextUrl, headers: this.searchHeaders, body: body };
+      if (this.nextUrl && /"videoId"/.test(body)) {
+        lastNext = { url: this.nextUrl, headers: this.searchHeaders, body: body };
+        noteAutoplay(body);
+      }
       if (this.pageUrl && typeof body === 'string') lastPage = { url: this.pageUrl.replace('/browse', '/next'), headers: this.searchHeaders, body: body };
       if (this.nextUrl && typeof body === 'string' && answerEarly(this, body)) return;
     } catch (e) { /* as YouTube does it */ }
@@ -534,12 +537,29 @@
   var early = [];
   var lastPage = null;
   var canAnswer = false;
-  var NOT_THE_QUESTION = ['context', 'playbackContext', 'mdxContext'];
 
+  // What the answer is about. The rest, such as your settings for autoplay, can differ
+  // without it being about another song or queue.
   function questionIn(body) {
-    return stringify(Object.keys(body).filter(function (key) {
-      return NOT_THE_QUESTION.indexOf(key) < 0;
-    }).sort().map(function (key) { return [key, body[key]]; }));
+    return stringify([body.videoId, body.playlistId, body.playlistIndex || 0, body.params, body.continuation].map(function (part) {
+      return part === undefined ? null : part;
+    }));
+  }
+
+  // YouTube sends along whether autoplay is on, which is only known once it has.
+  function noteAutoplay(body) {
+    var state = (/"autonavState":"(\w+)"/.exec(body) || [])[1];
+    try {
+      if (state && localStorage.getItem('autonavState') !== state) localStorage.setItem('autonavState', state);
+    } catch (e) { /* asked without */ }
+  }
+
+  function autoplayState() {
+    try {
+      return localStorage.getItem('autonavState') || 'STATE_NONE';
+    } catch (e) {
+      return 'STATE_NONE';
+    }
   }
 
   function askEarly(item) {
@@ -553,7 +573,7 @@
     if (to.playerParams) body.playerParams = to.playerParams;
     body.racyCheckOk = body.contentCheckOk = true;
     body.playbackContext = { lactMilliseconds: '0', isLyricsMode: false };
-    body.autonavState = (lastNext && parse(lastNext.body).autonavState) || 'STATE_NONE';
+    body.autonavState = autoplayState();
     if (body.context) body.context.clickTracking = { clickTrackingParams: item.command.clickTrackingParams };
     var question = questionIn(body);
     early = early.filter(function (one) { return Date.now() - one.at < EARLY_AGE; });
@@ -592,7 +612,8 @@
       send();
     } else {
       asked.waiting = send;
-      setTimeout(send, 1500);
+      // It was asked first, so its answer is the first to come.
+      setTimeout(send, 3500);
     }
     return true;
   }
@@ -1329,6 +1350,7 @@
     try {
       noteCover();
       if (!change) showQueue();
+      showInfo();
       markButtons();
     } catch (e) { /* the slower timers go on */ }
   }
@@ -1487,12 +1509,13 @@
     if (hides) showStart(id, versions);
     document.documentElement.classList[hides ? 'add' : 'remove']('is-starting');
     lightPlayer();
+    showInfo();
     if (hides) setTimeout(hideStart, 50);
     else startedAt = 0;
   }
 
-  // The player without video is there from the start, with the cover once it's known. A
-  // music video's own picture isn't its cover.
+  // The player without video is there from the start, with the song's picture until its
+  // cover is known.
   var startBox = null;
   var startId = null;
 
@@ -1504,9 +1527,9 @@
     if (!startBox.parentNode && document.body) document.body.appendChild(startBox);
     var opened = songsHere.concat(songsBefore).filter(function (one) { return one.id === id; })[0];
     var isSong = (opened && AUDIO_ONLY.test(opened.type)) || /[?&]list=OLAK5uy_/.test(window.location.hash);
-    var coverId = versions ? versions.AUDIO.id : isSong ? id : null;
+    var coverId = versions ? versions.AUDIO.id : id || null;
     // YouTube may have drawn the cover already.
-    startBox.style.display = !coverId && isShown(document.querySelector('ytlr-audio-player-overlay ytlr-thumbnail-details')) ? 'none' : '';
+    startBox.style.display = !versions && !isSong && isShown(document.querySelector('ytlr-audio-player-overlay ytlr-thumbnail-details')) ? 'none' : '';
     if (coverId === startId) return;
     startId = coverId;
     startBox.style.backgroundImage = '';
@@ -1518,7 +1541,41 @@
     loadCover(coverId, draw);
   }
 
+  // The title, bar and buttons too, where YouTube will draw its own.
+  var startInfo = null;
+
+  function showInfo() {
+    var root = document.documentElement.classList;
+    var isOpening = Date.now() - openedAt < 8000 && /^#\/watch/.test(window.location.hash) && root.contains('has-queue') && !change && !soon;
+    var id = playingId();
+    var song = isOpening && shownQueue().concat(songsHere, songsBefore).filter(function (one) { return one.title && (one.id === id || one.otherId === id); })[0];
+    var title = document.querySelector('ytlr-watch-metadata');
+    // Grey boxes, until YouTube has its answer. An album has its name there.
+    var noTitle = !!song && !root.contains('has-album') && !(isShown(title) && title.textContent.trim());
+    var noButtons = isOpening && !isShown(document.querySelector('ytlr-player-actions-container'));
+    if (root.contains('no-title') !== noTitle) root[noTitle ? 'add' : 'remove']('no-title');
+    if (!noTitle && !noButtons) {
+      if (startInfo && startInfo.parentNode) startInfo.parentNode.removeChild(startInfo);
+      return;
+    }
+    if (!startInfo) {
+      startInfo = document.createElement('div');
+      startInfo.id = 'start-info';
+      startInfo.innerHTML = '<b></b><span></span><s></s>' + [6.8, 39.9, 44.6, 50, 55.3, 60, 93.2].map(function (at) {
+        return '<i style="left: ' + at + 'vw"' + (at === 50 ? ' class="main"' : '') + '></i>';
+      }).join('');
+    }
+    var texts = [(song && song.title) || '', (song && song.artist) || ''];
+    [0, 1].forEach(function (i) {
+      if (startInfo.children[i].textContent !== texts[i]) startInfo.children[i].textContent = texts[i];
+    });
+    var name = (noTitle ? 'title' : '') + (noButtons ? ' buttons' : '');
+    if (startInfo.className !== name) startInfo.className = name;
+    if (!startInfo.parentNode) document.body.appendChild(startInfo);
+  }
+
   window.addEventListener('hashchange', noteStart);
+  window.addEventListener('hashchange', showInfo);
   window.addEventListener('DOMContentLoaded', noteStart);
 
   function noteStart() {
@@ -1783,12 +1840,12 @@
     context.beginPath();
     context.rect(-WIDTH, -HEIGHT, WIDTH * 3, HEIGHT * 3);
     context.clip();
-    context.filter = 'blur(' + WIDTH * 0.1 + 'px) saturate(160%)';
+    context.filter = 'blur(' + WIDTH * 0.1 + 'px) saturate(180%)';
     context.drawImage(mixCanvas, -WIDTH * 0.15, -HEIGHT * 0.15, WIDTH * 1.3, HEIGHT * 1.3);
     context.restore();
     var dim = context.createLinearGradient(0, 0, 0, HEIGHT);
-    dim.addColorStop(0, 'rgba(10, 10, 14, .46)');
-    dim.addColorStop(1, 'rgba(10, 10, 14, .66)');
+    dim.addColorStop(0, 'rgba(8, 8, 12, .66)');
+    dim.addColorStop(1, 'rgba(8, 8, 12, .82)');
     context.fillStyle = dim;
     context.fillRect(0, 0, WIDTH, HEIGHT);
   }
@@ -2217,6 +2274,18 @@
     '.is-starting.has-queue #start-cover { display: block }' +
     '.has-album #start-cover { left: 13.4vw; top: 5vw; width: 29.2vw; height: 29.2vw }' +
     '.has-album [dir=rtl] #start-cover { left: auto; right: 13.4vw }' +
+    '#start-info { position: fixed; z-index: 97; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; color: #f1f1f1; font-family: Roboto, "Noto Sans", Arial, sans-serif; text-shadow: 0 0 .1vw #000, 0 0 .4vw rgba(0, 0, 0, .6) }' +
+    '#start-info > b, #start-info > span { position: absolute; left: 5vw; width: 44vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }' +
+    '#start-info > b { top: 5vw; font: 700 2.25vw/2.9vw Roboto, "Noto Sans", Arial, sans-serif } #start-info > span { top: 8.5vw; font-size: 1.25vw; line-height: 1.8vw }' +
+    '[dir=rtl] #start-info > b, [dir=rtl] #start-info > span { left: auto; right: 5vw }' +
+    '.has-album #start-info > b, .has-album #start-info > span { display: none }' +
+    '#start-info:not(.title) > b, #start-info:not(.title) > span, #start-info:not(.buttons) > s, #start-info:not(.buttons) > i { display: none }' +
+    '.no-title ytlr-watch-metadata { opacity: 0 !important }' +
+    '.has-queue.no-title #queue { opacity: 1 } html:not(.has-queue) #start-info { display: none }' +
+    '#start-info > .main::before { content: ""; position: absolute; left: 1.9vw; top: 1.75vw; width: .35vw; height: 1.5vw; border: solid #0f0f0f; border-width: 0 .42vw }' +
+    '#start-info > s { position: absolute; left: 5vw; right: 5vw; top: 36.9vw; height: .42vw; border-radius: .2vw; background: rgba(255, 255, 255, .3) }' +
+    '#start-info > i { position: absolute; top: 41vw; width: 3.75vw; height: 3.75vw; margin: -1.875vw 0 0 -1.875vw; border-radius: 50%; background: rgba(255, 255, 255, .1) }' +
+    '#start-info > .main { width: 5vw; height: 5vw; margin: -2.5vw 0 0 -2.5vw; background: #f1f1f1 }' +
     '#picture { position: fixed; z-index: 98; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none }' +
     '#queue { display: none; position: fixed; z-index: 99; left: 54vw; top: 5vw; width: 41vw; height: 27.2vw; overflow: hidden;' +
     ' color: #fff; font: 1.25vw/1.3 Roboto, "Noto Sans", Arial, sans-serif; transition: opacity .4s; padding: .5vw;' +
@@ -2348,6 +2417,7 @@
     '.liquid-glass ytlr-guide-response.zylon-focus > div[idomkey]:first-of-type::before, .liquid-glass ytlr-guide-response:not(.zylon-focus) > div:nth-last-of-type(2)::before { opacity: 0 }' +
     glass('#now-playing', 'background: ' + SHINE + ', rgba(44, 44, 54, .82); box-shadow: ' + RIM + ', 0 .4vw 1.6vw rgba(0, 0, 0, .3)') +
     glass('#now-playing.song', 'box-shadow: 0 0 0 .25vw #fff') +
+    glass('#start-info > i:not(.main)', ON_VIDEO) +
     glass('#queue .playing', 'background: ' + SHINE + ', rgba(255, 255, 255, .06); box-shadow: ' + RIM) +
     // With animations there's a wider one behind it, for a soft edge.
     glass('body ytlr-guide-response > div[idomkey]:first-of-type', 'background: none; box-shadow: none') +
@@ -2517,7 +2587,8 @@
   }
 
   function keepControls() {
-    var player = /^#\/watch/.test(window.location.hash) && audioPlayer();
+    var player = /^#\/watch/.test(window.location.hash) && (audioPlayer() ||
+      (startedAt && savedMode() === 'AUDIO' && document.querySelector('ytlr-watch-default')));
     if (!player) return;
     var move = document.createEvent('Event');
     // It doesn't bubble, so it's only for the player itself.
@@ -3029,7 +3100,10 @@
       }
     }
   }
-  setInterval(showQueue, 500);
+  setInterval(function () {
+    showQueue();
+    if (startInfo && startInfo.parentNode) showInfo();
+  }, 500);
 
   // A song and its video are two separate videos to YouTube, so switching between them
   // loads the other one. This has YouTube's player get it ready while the first plays.
@@ -3158,6 +3232,18 @@
       readyOnPage();
     } catch (e) { /* it only loads slower */ }
   }, 150);
+
+  // You can press OK before you've been on it for a moment. YouTube opens it when you let go.
+  function askNow(event) {
+    if (pressing || /^#\/watch/.test(window.location.hash) || (event.type === 'keydown' && !isOK(event))) return;
+    try {
+      var tile = document.querySelector('ytlr-tile-renderer.zylon-focus, ytlr-lockup-view-model.zylon-focus');
+      var item = tile && songOf(tile);
+      if (item) askEarly(item);
+    } catch (e) { /* YouTube asks as usual */ }
+  }
+  window.addEventListener('keydown', askNow, true);
+  window.addEventListener('mousedown', askNow, true);
 
   // YouTube's player keeps only the last few.
   var goesTo = null;

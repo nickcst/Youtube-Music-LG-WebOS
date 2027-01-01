@@ -775,7 +775,7 @@ test('without video, a song opens as the list and keeps its cover when the next 
     const video = () => page.evaluate(() => getComputedStyle(document.querySelector('video')).visibility);
     await page.waitForSelector('.is-starting.has-queue #start-cover', { state: 'attached', timeout: 1000 });
     assert.equal(await video(), 'hidden', 'no video before the list');
-    assert.equal(await page.evaluate(() => document.getElementById('start-cover').style.backgroundImage), '', "a video's picture isn't the cover");
+    assert.match(await page.evaluate(() => document.getElementById('start-cover').style.backgroundImage), /vi\/a-video\//, 'the song has a picture until its cover is known');
     await page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, currentVideoEndpoint: { watchEndpoint: { videoId: 'a-video', playlistId: 'PL1' } },
       transportControls: { transportControlsRenderer: { promotedActions: [] } },
       contents: { singleColumnWatchNextResults: { pivot: { sectionListRenderer: { contents: [
@@ -845,7 +845,7 @@ test('what the player needs is asked for while you are on a song, and the list c
       playbackContext: { lactMilliseconds: '7' }, autonavState: 'STATE_NONE', ...more });
     await stop('a');
     assert.deepEqual(asked, ['a']);
-    let [status, text] = await ask('next', question('a'));
+    let [status, text] = await ask('next', question('a', { autonavState: 'STATE_ON' }));
     assert.deepEqual([status, JSON.parse(text).nr, asked.length], [200, 1, 1], 'answered with what was asked before');
     assert.equal(JSON.parse((await ask('next', question('a')))[1]).nr, 2, 'only once');
     await stop('b');
@@ -858,6 +858,14 @@ test('what the player needs is asked for while you are on a song, and the list c
     await page.evaluate(() => { document.querySelector('ytlr-tile-renderer').remove(); location.hash = '#/watch?v=b&list=PL1'; });
     await page.waitForFunction(() => [...document.querySelectorAll('.has-queue #queue b')].map((b) => b.textContent).join() === 'Song a,Song b,Song c', null, { timeout: 1000 });
     assert.equal(await page.textContent('#queue u'), '2:31');
+    assert.deepEqual(await page.evaluate(() => [document.querySelector('#start-info b').textContent, document.querySelector('#start-info').className,
+      document.querySelector('#start-cover').style.backgroundImage.includes('/vi/b/')]), ['Song b', 'title buttons', true], 'and so are the title, buttons and cover');
+    const info = () => page.evaluate(() => !!document.querySelector('#start-info'));
+    await page.evaluate(() => { location.hash = '#/browse?c=VLPL1'; });
+    await page.waitForTimeout(50);
+    assert.equal(await info(), false, 'gone when you go back');
+    await page.evaluate(() => { location.hash = '#/watch?v=b&list=PL1'; });
+    await page.waitForFunction(() => document.querySelector('#start-info') && document.documentElement.classList.contains('has-queue'), null, { timeout: 1000 });
     // YouTube's messages stay for seconds.
     await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<yt-overlay-toast-renderer style="display:block;position:fixed;top:20px">Hello</yt-overlay-toast-renderer>'));
     await page.waitForTimeout(700);
