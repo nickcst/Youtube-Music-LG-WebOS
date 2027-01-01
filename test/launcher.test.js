@@ -51,7 +51,7 @@ test('menu script keeps only music entries and opens Music after sign-in', async
       .map((i) => (i.guideEntryRenderer.navigationEndpoint.browseEndpoint || { browseId: 'search' }).browseId), json);
     const all = [search, browse('FEtopics'), browse('FElibrary'), browse('FEtopics_music'), browse('FEtopics_gaming')];
 
-    const full = ['Home', 'search', 'FEmusic_my_library', 'FEmusic_my_charts', 'FEmusic_my_podcasts', 'FEmusic_my_songs'];
+    const full = ['Home', 'search', 'FEmusic_my_library', 'FEmusic_my_charts', 'FEmusic_my_podcasts'];
     assert.deepEqual(await ids(guide(all, 'SIGN_IN')), full);
     await ids(guide(all, null, '0'));
     await page.waitForTimeout(100);
@@ -272,7 +272,7 @@ test('names follow the TV language, with English as the fallback', async () => {
       lines.forEach((l) => assert.equal(l.split('|').length, parts, l));
       return lines.map((l) => l.trim().split(':')[0]);
     };
-    assert.deepEqual(count('webOSUserScripts/userScript.js', 28), count('text.js', 3));
+    assert.deepEqual(count('webOSUserScripts/userScript.js', 27), count('text.js', 3));
   } finally {
     await browser.close();
   }
@@ -309,12 +309,12 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
       event.keyCode = 13;
       document.body.dispatchEvent(event);
     }, at);
-    const off = [4, 'Liquid Glass: Off', 0, false];
-    const on = [4, 'Liquid Glass: Everywhere', 2, true];
+    const off = [5, 'Liquid Glass: Off', 0, false];
+    const on = [5, 'Liquid Glass: Everywhere', 2, true];
     assert.deepEqual(await state(), off);
     await press(1);
     const glass = () => page.evaluate(() => document.documentElement.classList.contains('liquid-glass'));
-    assert.deepEqual(await state(), [4, 'Liquid Glass: Player only', 1, false]);
+    assert.deepEqual(await state(), [5, 'Liquid Glass: Player only', 1, false]);
     assert.equal(await glass(), false, 'not outside the player');
     await page.evaluate(() => { document.body.className = 'WEB_PAGE_TYPE_WATCH'; });
     assert.equal(await glass(), true, 'in the player');
@@ -992,6 +992,29 @@ test('the music goes on while you browse, with the next songs, and back in the p
     await page.waitForTimeout(400);
     assert.deepEqual(await calls(), ['load three PL1 undefined']);
 
+    // The next song is made ready the way it will be opened: with the same sign-in, and as one that follows.
+    await page.evaluate(() => {
+      window.prepared = [];
+      document.body.insertAdjacentHTML('beforeend', '<div id="ytlr-player__player-container-player"></div>');
+      document.getElementById('ytlr-player__player-container-player').preloadVideoByPlayerVars = (vars) => prepared.push(vars);
+      now = 9;
+    });
+    await page.waitForFunction(() => prepared.length > 0, null, { timeout: 2000 });
+    assert.deepEqual(await page.evaluate(() => { now = 5; return prepared; }), [{ video_id: 'four', list: 'PL1', oauth_token: 'x', autoplay: '1', autonav: '1' }]);
+
+    // Which song a video is of can become known later. Then its own cover is shown.
+    const cover = () => page.evaluate(() => /vi\/(.*?)\//.exec(document.querySelector('#now-playing > i').style.backgroundImage)[1]);
+    assert.equal(await cover(), 'three');
+    await page.evaluate(() => {
+      const one = (id, type) => ({ playlistPanelVideoRenderer: {}, tileRenderer: { metadata: { tileMetadataRenderer: { title: { simpleText: 'Song three' } } }, onSelectCommand: { watchEndpoint: { videoId: id, playlistId: 'PL1',
+        watchEndpointMusicSupportedConfigs: { watchEndpointMusicConfig: { musicVideoType: 'MUSIC_VIDEO_TYPE_' + type } } } } } });
+      JSON.parse(JSON.stringify({ responseContext: {}, continuationContents: { horizontalListContinuation: { items: [
+        { playlistPanelVideoWrapperRenderer: { primaryRenderer: one('three', 'OMV'), counterpart: [{ counterpartRenderer: one('three-song', 'ATV') }] } }] } } }));
+    });
+    await page.waitForTimeout(600);
+    assert.equal(await cover(), 'three-song');
+    await page.evaluate((r) => JSON.parse(r), JSON.stringify(reply('three')));
+
     const key = (code) => page.evaluate((c) => { const e = new Event('keydown', { bubbles: true }); e.keyCode = c; document.body.dispatchEvent(e); }, code);
     await key(19);
     await key(415);
@@ -1007,19 +1030,21 @@ test('the music goes on while you browse, with the next songs, and back in the p
       await page.waitForTimeout(900);
       return page.evaluate(() => {
         const b = document.getElementById('now-playing');
+        window.barTop = b.offsetTop;
         const title = document.querySelector('.title');
         return [Math.round(b.offsetLeft), Math.round(b.offsetLeft + b.offsetWidth), b.className.trim(), !!title && getComputedStyle(title).opacity === '0'];
       });
     };
     const at = (name, left, width, extra = '', top = 50, height = 48) =>
       `<${name} ${extra} style="position:fixed;display:block;left:${left}px;top:${top}px;width:${width}px;height:${height}px">x</${name}>`;
-    const chips = [470, 650, 800, 930, 1100].map((left) => at('yt-button-container', left, 120)).join('');
+    const chips = [470, 650, 800, 930, 1100].map((left) => at('yt-button-container', left, 120, '', 56)).join('');
     const logo = at('ytlr-logo-entity', 1120, 100);
     let [from, to, name] = await placed(at('ytlr-text-box', 400, 400) + logo);
     assert.ok(from >= 800 && to <= 1120 && name === '', 'between the search field and the logo');
     let hidden;
     [from, to, name, hidden] = await placed(`<ytlr-tv-secondary-nav-renderer>${at('yt-formatted-string', 140, 250, 'class="title"')}${chips}</ytlr-tv-secondary-nav-renderer>`);
     assert.ok(to <= 470 && to > 440 && to - from > 280 && hidden, "left of the library's first button, in place of its title");
+    assert.equal(await page.evaluate(() => barTop), 56, 'at the same height as the buttons');
     [from, to, name, hidden] = await placed(`<ytlr-two-column-renderer>${at('ytlr-playlist-video-list-renderer', 640, 600, '', 0, 700)}</ytlr-two-column-renderer>`);
     assert.ok(to <= 640 && name === '', "not over a playlist's songs");
     [, , name] = await placed([100, 400, 700, 1000].map((left) => at('ytlr-tile-renderer', left, 280, '', -40, 300)).join(''));
@@ -1092,6 +1117,57 @@ test('animations are asked for, except on older TVs or when turned off', async (
     assert.equal(await opened(68), plain);
     assert.equal(await opened(68, '1'), animated);
     assert.equal(await opened(132, '0'), plain);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("searching uses the TV's own keyboard instead of YouTube's", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: '<body></body>' }));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv#/browse?c=FEtopics_music');
+    await page.evaluate(() => {
+      document.body.innerHTML = `<ytlr-search-text-box><ytlr-text-box style="display:block;position:fixed;left:100px;top:40px;width:600px;height:48px">Search</ytlr-text-box></ytlr-search-text-box>
+        <ytlr-search-suggestions><div tabindex="-1">adele</div></ytlr-search-suggestions>
+        <ytlr-search-keyboard style="display:block"><yt-keyboard-key tabindex="-1" class="zylon-focus">A</yt-keyboard-key></ytlr-search-keyboard>`;
+      window.heard = [];
+      window.addEventListener('keydown', (e) => heard.push(e.keyCode));
+      location.hash = '#/search?';
+    });
+    const state = () => page.evaluate(() => [document.activeElement.id, location.hash, heard.splice(0).join()]);
+    await page.waitForFunction(() => document.activeElement.id === 'search-field', null, { timeout: 2000 });
+    assert.deepEqual(await page.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return [r.left, r.top, r.width]; }), [100, 40, 600]);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('ytlr-search-keyboard')).opacity), '0');
+    // YouTube moving its focus, as when suggestions arrive, doesn't close the keyboard.
+    await page.evaluate(() => document.querySelector('yt-keyboard-key').focus());
+    await page.waitForTimeout(450);
+    await page.keyboard.type('blåbær & co');
+    assert.deepEqual(await state(), ['search-field', '#/search?', ''], "YouTube doesn't hear the letters");
+    await page.keyboard.press('Enter');
+    assert.deepEqual(await state(), ['', '#/search?q=' + encodeURIComponent('blåbær & co'), '']);
+
+    // OK on the field opens it again, with the words. Back closes it, and only that.
+    const press = (code) => page.evaluate((c) => ['keydown', 'keyup'].forEach((t) => {
+      const e = new Event(t, { bubbles: true, cancelable: true });
+      e.keyCode = c;
+      document.activeElement.dispatchEvent(e);
+    }), code);
+    await press(13);
+    assert.deepEqual(await page.evaluate(() => [document.activeElement.value, heard.length]), ['blåbær & co', 0]);
+    await press(461);
+    assert.deepEqual(await state(), ['', '#/search?q=' + encodeURIComponent('blåbær & co'), '']);
+    await press(461);
+    assert.equal((await state())[2], '461', 'the next one is for YouTube');
+    // The same when the TV says its keyboard has closed.
+    await press(13);
+    await page.evaluate(() => document.dispatchEvent(new CustomEvent('keyboardStateVisibilityChange', { detail: { visibility: false } })));
+    await page.waitForTimeout(600);
+    assert.equal((await state())[0], '');
+    await page.click('ytlr-text-box');
+    assert.equal((await state())[0], 'search-field', 'with the pointer, too');
   } finally {
     await browser.close();
   }

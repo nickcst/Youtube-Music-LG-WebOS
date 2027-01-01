@@ -8,18 +8,20 @@ This project is not affiliated with or endorsed by Google or LG.
 ## What it changes
 
 - The first launch opens YouTube's sign-in screen; later launches open Music.
-- The left menu shows only Home (YouTube's Music page), Search, YouTube Music's library
-  pages, Charts and Podcasts,
+- The left menu shows only Home (YouTube's Music page), Search, YouTube Music's library,
+  Charts and Podcasts,
   plus your account and Settings. Charts has YouTube Music's own playlists: Top 100
   songs (weekly) and Trending music videos (daily), for your country and worldwide,
-  as numbered lists with shorter titles. The library pages are Library (your
-  playlists) and Liked songs, and need you to be signed in.
+  as numbered lists with shorter titles. Library has your playlists,
+  albums and liked songs, and needs you to be signed in.
   Edit `MENU` in `app/webOSUserScripts/userScript.js` to change it.
 - YouTube's Home and Subscriptions pages show Music instead.
 - Search shows rows of songs, artists, albums, playlists and podcasts. It adds "song" to what
   you type for the songs, unless it already has a word like "album" or "mix". Albums
   are playlists on YouTube, picked by their names. Your own playlists are in Library.
   Put "podcast" in the search to get podcasts and their episodes instead of music.
+- Searching opens the TV's own keyboard instead of YouTube's. Go back to the search field with Up
+  from the first suggestion, and press OK to write something else.
 - Shorts are removed everywhere, and so are the suggestions under a playing
   video. Songs from the playlist you're playing stay.
 - When YouTube plays only the audio, the queue is a list beside the cover. Up from the
@@ -43,6 +45,8 @@ This project is not affiliated with or endorsed by Google or LG.
 - Settings has Smooth animations: pages and lists glide, and pages you've been to open quicker.
   YouTube turns this off on every LG TV to save memory. It's on for webOS 22 (Chrome 87) and
   newer, and off on older TVs until you turn it on. A change applies the next time the app opens.
+- Settings has Load times: for 15 seconds after a song opens, it shows how long that took and
+  what it waited for. It's off until you turn it on.
 - Settings has a Liquid Glass theme: off, only in the player, or everywhere. It's off
   until you choose. Its background comes from the cover you're on.
 - The names it adds are in the TV's language, or English if there's no translation.
@@ -70,7 +74,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.22.2_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.23.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -80,7 +84,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.22.2_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.22.2_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.23.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 
