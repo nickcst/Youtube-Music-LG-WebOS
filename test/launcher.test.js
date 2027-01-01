@@ -998,6 +998,34 @@ test('the music goes on while you browse, with the next songs, and back in the p
     await key(412);
     assert.deepEqual(await calls(), ['pause', 'play', 'seek 0']);
 
+    // The bar looks for room at the top of the page. The screen is 1280 wide, so 1% is 12.8.
+    const placed = async (html) => {
+      await page.evaluate((inner) => {
+        const box = document.getElementById('container') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'container' }));
+        box.innerHTML = inner;
+      }, html);
+      await page.waitForTimeout(900);
+      return page.evaluate(() => {
+        const b = document.getElementById('now-playing');
+        const title = document.querySelector('.title');
+        return [Math.round(b.offsetLeft), Math.round(b.offsetLeft + b.offsetWidth), b.className.trim(), !!title && getComputedStyle(title).opacity === '0'];
+      });
+    };
+    const at = (name, left, width, extra = '', top = 50, height = 48) =>
+      `<${name} ${extra} style="position:fixed;display:block;left:${left}px;top:${top}px;width:${width}px;height:${height}px">x</${name}>`;
+    const chips = [470, 650, 800, 930, 1100].map((left) => at('yt-button-container', left, 120)).join('');
+    const logo = at('ytlr-logo-entity', 1120, 100);
+    let [from, to, name] = await placed(at('ytlr-text-box', 400, 400) + logo);
+    assert.ok(from >= 800 && to <= 1120 && name === '', 'between the search field and the logo');
+    let hidden;
+    [from, to, name, hidden] = await placed(`<ytlr-tv-secondary-nav-renderer>${at('yt-formatted-string', 140, 250, 'class="title"')}${chips}</ytlr-tv-secondary-nav-renderer>`);
+    assert.ok(to <= 470 && to > 440 && to - from > 280 && hidden, "left of the library's first button, in place of its title");
+    [from, to, name, hidden] = await placed(`<ytlr-two-column-renderer>${at('ytlr-playlist-video-list-renderer', 640, 600, '', 0, 700)}</ytlr-two-column-renderer>`);
+    assert.ok(to <= 640 && name === '', "not over a playlist's songs");
+    [, , name] = await placed([100, 400, 700, 1000].map((left) => at('ytlr-tile-renderer', left, 280, '', -40, 300)).join(''));
+    assert.equal(name, 'away', 'aside when covers are everywhere');
+    await placed('');
+
     // Up from the top of a page selects the bar. OK goes back, without starting the song again.
     await page.evaluate(() => {
       document.body.insertAdjacentHTML('beforeend', '<ytlr-tile-renderer class="zylon-focus">A song</ytlr-tile-renderer>');

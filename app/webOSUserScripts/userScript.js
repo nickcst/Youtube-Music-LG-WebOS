@@ -1853,29 +1853,41 @@
   var FADE_TIME = 240;
   var coverBox = null;
   var fadeStart = 0;
+  var fadeTimer = null;
+  var oldColours;
+  var newColours;
 
-  // The new colours fade in over the old ones. The TV's graphics chip does that by
-  // itself, so it's even while YouTube is busy.
+  // One small picture without transparency, which the TV stretches. It fades in here, as
+  // two of them over the whole screen take the TV longer than a frame.
   function showCover(picture, lit) {
     if (!coverBox) {
       coverBox = document.createElement('div');
       coverBox.id = 'cover-background';
-      [0, 1].forEach(function () { coverBox.appendChild(newCanvas(WIDTH, HEIGHT)); });
+      coverBox.appendChild(newCanvas(WIDTH, HEIGHT));
       var first = coverBox.firstChild.getContext('2d', { alpha: false });
       first.fillStyle = '#0f0f0f';
       first.fillRect(0, 0, WIDTH, HEIGHT);
+      oldColours = newCanvas(WIDTH, HEIGHT);
+      newColours = newCanvas(WIDTH, HEIGHT);
     }
     var page = document.getElementById('container');
     // After the page, to be over its video.
     if (!coverBox.parentNode || (page && coverBox.compareDocumentPosition(page) & 4)) document.body.appendChild(coverBox);
-    var top = coverBox.lastChild;
-    var below = coverBox.firstChild.getContext('2d');
-    below.globalAlpha = Math.min(1, (Date.now() - fadeStart) / FADE_TIME);
-    if (fadeStart) below.drawImage(top, 0, 0);
-    drawCover(top, picture, lit);
+    oldColours.getContext('2d').drawImage(coverBox.firstChild, 0, 0);
+    drawCover(newColours, picture, lit);
     fadeStart = Date.now();
-    if (top.animate) top.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_TIME });
+    if (!fadeTimer) fadeTimer = requestAnimationFrame(fadeCover);
     coverBox.setAttribute('data-from', cover);
+  }
+
+  function fadeCover() {
+    var part = Math.min(1, (Date.now() - fadeStart) / FADE_TIME);
+    var context = coverBox.firstChild.getContext('2d');
+    context.globalAlpha = 1;
+    context.drawImage(oldColours, 0, 0);
+    context.globalAlpha = part;
+    context.drawImage(newColours, 0, 0);
+    fadeTimer = part < 1 ? requestAnimationFrame(fadeCover) : null;
   }
 
   // In the player the colours are between the video and YouTube's player without video,
@@ -1898,7 +1910,10 @@
   // YouTube moves the highlight a moment after the key.
   window.addEventListener('keydown', function () {
     if (chosenGlass() === '0') return;
-    [0, 40, 100, 180].forEach(function (time) { setTimeout(followCover, time); });
+    var before = cover;
+    [0, 40, 100, 180].forEach(function (time) {
+      setTimeout(function () { if (cover === before) followCover(); }, time);
+    });
   }, true);
 
   // What you press gives way, and the cover steps back while the song is paused.
@@ -2195,14 +2210,13 @@
   var EASE = 'cubic-bezier(.2, 0, 0, 1)';
   // A little too far, and back.
   var SPRING = 'cubic-bezier(.3, 1.5, .5, 1)';
-  var BLUR = 'backdrop-filter: blur(24px) saturate(160%)';
 
   function glass(selector, rules) {
     return '.liquid-glass ' + selector + ' { ' + rules.replace(/;|$/g, ' !important;') + ' }';
   }
 
-  // Playlists and podcasts (VL) have no menu.
-  var HAS_MENU = /^#\/(search|browse\?c=(?!VL))/;
+  // Playlists and podcasts (VL) have no menu, and neither do artists (UC).
+  var HAS_MENU = /^#\/(search|browse\?c=(?!VL|UC))/;
   function markMenu() {
     document.documentElement.classList[HAS_MENU.test(window.location.hash) ? 'add' : 'remove']('has-menu');
   }
@@ -2227,13 +2241,16 @@
     'background: rgba(52, 52, 60, .96); color: #fff; font-family: Roboto, sans-serif; line-height: 1.5vw }' +
     // The rest of the page steps back while the bar is selected.
     '.plays-behind body::after { content: ""; position: fixed; z-index: 4; left: 0; top: 0; width: 100%; height: 100%;' +
-    ' background: #000; opacity: 0; pointer-events: none; transition: opacity .2s }' +
-    '.plays-behind.bar-focus body::after { opacity: .5 }' +
-    '#now-playing { transition: transform .2s ' + EASE + ', box-shadow .15s }' +
+    ' background: #000; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s, visibility .2s }' +
+    '.plays-behind.bar-focus body::after { opacity: .5; visibility: visible }' +
+    '#now-playing { transition: transform .2s ' + EASE + ', opacity .2s, box-shadow .15s }' +
+    '[data-under-bar] { opacity: 0 !important }' +
+    '#now-playing.away { opacity: 0; transform: translateY(-2vw); pointer-events: none }' +
     '#now-playing.song { box-shadow: 0 0 0 .25vw #fff } .bar-focus #now-playing { transform: scale(1.05) }' +
     '@keyframes bar-comes { from { opacity: 0; transform: translateY(-1.5vw) } }' +
     '.plays-behind #now-playing { display: block; animation: bar-comes .3s ' + EASE + ' }' +
     '#now-playing > b, #now-playing > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }' +
+    '#now-playing.small > b, #now-playing.small > span, #now-playing.small > div { display: none }' +
     '#now-playing > b { font-size: 1.15vw; font-weight: 500 } #now-playing > span { font-size: 1vw; color: #aaa }' +
     '#now-playing > i { position: absolute; top: .475vw; left: .6vw; width: 2.8vw; height: 2.8vw; border-radius: 50%; background: #222 center / cover }' +
     '#now-playing > u { position: absolute; top: .375vw; right: .5vw; width: 3vw; height: 3vw; border-radius: 50%; transition: background-color .15s, box-shadow .15s }' +
@@ -2269,6 +2286,7 @@
     '.is-starting ytlr-pivot { opacity: 0 !important }' +
     // YouTube's messages stay for seconds, and would be over the list. Below it is room.
     '.has-queue yt-overlay-toast-renderer { margin-top: 43.2vw }' +
+    '.plays-behind yt-overlay-toast-renderer { margin-top: 7.4vw }' +
     '#start-cover { display: none; position: fixed; z-index: 97; left: 18.65vw; top: 15.3vw; width: 18.75vw; height: 18.75vw; border-radius: .7vw; background: #222 center / cover; pointer-events: none }' +
     '[dir=rtl] #start-cover { left: auto; right: 18.65vw }' +
     '.is-starting.has-queue #start-cover { display: block }' +
@@ -2369,6 +2387,7 @@
     // Some pages have their cover here, over the whole screen.
     glass('ytlr-surface-page', 'background: none') +
     glass('ytlr-welcome-immersive-value-prop', 'background: none') +
+    glass('ytlr-channel-header-renderer > div > div', 'background-color: transparent') +
     glass('ytlr-tv-secondary-nav-renderer > div > div', 'background: none') +
     glass('ytlr-guide-response > div', 'background: rgba(26, 26, 32, .88); box-shadow: inset -1px 0 rgba(255, 255, 255, .22)') +
     glass('yt-overlay-toast-renderer', PANEL) +
@@ -2423,12 +2442,7 @@
     glass('body ytlr-guide-response > div[idomkey]:first-of-type', 'background: none; box-shadow: none') +
     // So covers scrolled out of the way don't show through it. It's 8.125vw wide.
     '.liquid-glass.has-menu ytlr-tv-browse-renderer { clip-path: inset(-100vh -100vw -100vh 8.125vw) }' +
-    '.liquid-glass.has-menu [dir=rtl] ytlr-tv-browse-renderer { clip-path: inset(-100vh 8.125vw -100vh -100vw) }' +
-    // Blur needs webOS 6 or newer; older TVs keep the darker colours above.
-    '@supports (backdrop-filter: blur(1px)) {' +
-    glass('body:not(.WEB_PAGE_TYPE_WATCH) yt-overlay-toast-renderer', 'background: rgba(30, 30, 38, .6); ' + BLUR) +
-    glass('yt-keyboard-key-variations', 'background: rgba(60, 60, 72, .45); ' + BLUR) +
-    glass('body:not(.WEB_PAGE_TYPE_WATCH) ytlr-animated-overlay > div:nth-child(2)', 'background: rgba(30, 30, 38, .6); ' + BLUR) + '}';
+    '.liquid-glass.has-menu [dir=rtl] ytlr-tv-browse-renderer { clip-path: inset(-100vh 8.125vw -100vh -100vw) }';
   function addStyle() {
     document.documentElement.appendChild(style);
     markMenu();
@@ -3219,19 +3233,26 @@
       stoppedAt = Date.now();
       return;
     }
-    if (!tile || !stoppedAt || Date.now() - stoppedAt < 200) return;
+    // Not while the page still moves to it.
+    if (!tile || !stoppedAt || Date.now() - stoppedAt < 320) return;
     stoppedAt = 0;
     var player = document.getElementById('ytlr-player__player-container-player');
     var item = player && player.preloadVideoByPlayerVars && songOf(tile);
     if (!item) return;
-    makeReady(player, { id: item.id, list: item.list, command: item.command }, true);
     askEarly(item);
+    // Each in its own turn, so a key gets in between.
+    setTimeout(function () {
+      if (stopsAt !== tile || stoppedAt) return;
+      try {
+        makeReady(player, { id: item.id, list: item.list, command: item.command }, true);
+      } catch (e) { /* it only loads slower */ }
+    }, 30);
   }
   setInterval(function () {
     try {
       readyOnPage();
     } catch (e) { /* it only loads slower */ }
-  }, 150);
+  }, 80);
 
   // You can press OK before you've been on it for a moment. YouTube opens it when you let go.
   function askNow(event) {
@@ -3612,14 +3633,27 @@
     window.location.hash = '#/watch?v=' + behind.id + (behind.list ? '&list=' + behind.list : '');
   }
 
-  // What plays, between the search field and YouTube's logo.
+  // What plays, at the top of the page.
+  var movedAt = 0;
+  var placeTimer;
+  function noteMove() {
+    movedAt = Date.now();
+    clearTimeout(placeTimer);
+    placeTimer = setTimeout(function () { if (behind) showBar(); }, 350);
+  }
+  window.addEventListener('keydown', noteMove, true);
+  window.addEventListener('wheel', noteMove, true);
+  window.addEventListener('hashchange', noteMove);
   var bar = null;
   var barCover = null;
 
   function showBar() {
     var show = !!behind && !isWatching() && !!document.body;
     document.documentElement.classList[show ? 'add' : 'remove']('plays-behind');
-    if (!show) return selectBar(null);
+    if (!show) {
+      hideTitle(null);
+      return selectBar(null);
+    }
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'now-playing';
@@ -3637,9 +3671,10 @@
       var id = barCover = behind.id;
       parts[0].style.backgroundImage = 'url(https://i.ytimg.com/vi/' + (item.versions ? item.versions.AUDIO.id : id) + '/mqdefault.jpg)';
     }
-    var name = (tube.getPlayerState() === 2 ? 'paused ' : '') + (selected || '');
+    // Not in the middle of a movement.
+    if (selected !== 'song' && selected !== 'pause' && Date.now() - movedAt > 300) placeBar();
+    var name = (tube.getPlayerState() === 2 ? 'paused ' : '') + (selected || (barIsAway ? 'away' : '')) + (bar.offsetWidth < window.innerWidth * .125 ? ' small' : '');
     if (bar.className !== name) bar.className = name;
-    placeBar();
     var all = isNew ? tube.getDuration() : 0;
     parts[4].firstChild.style.transform = 'scaleX(' + (all > 0 ? Math.min(1, tube.getCurrentTime() / all) : 0).toFixed(4) + ')';
   }
@@ -3655,24 +3690,122 @@
     }, true);
   });
 
+  // Everything at the top of the page that it shouldn't cover.
+  var AT_TOP = ['ytlr-logo-entity', 'ytlr-search-bar yt-focus-container', 'ytlr-text-box', 'yt-button-container', 'ytlr-thumbnail-details',
+    'ytlr-tile-renderer', 'ytlr-lockup-view-model', 'yt-formatted-string', 'yt-keyboard-key', 'yt-icon'].map(function (name) {
+    return 'body #container ' + name;
+  }).join();
+  var HIGH = 3.75;
+  var barIsAway = false;
+
+  function thingsAtTop(unit, isRtl) {
+    var things = [];
+    var known = new Map();
+    Array.prototype.forEach.call(document.querySelectorAll(AT_TOP), function (one) {
+      var place = one.getBoundingClientRect();
+      if (place.bottom <= 0 || place.top > 9 * unit || !place.width || !place.height || place.width > 80 * unit) return;
+      var from = (isRtl ? 100 * unit - place.right : place.left) / unit;
+      var to = from + place.width / unit;
+      // YouTube's messages are gone again soon, and go below the bar.
+      if (to < 0 || from > 100 || (one.closest && one.closest('yt-overlay-toast-renderer'))) return;
+      var area = getComputedStyle(one).visibility !== 'hidden' && seenIn(one, known);
+      if (!area || place.bottom <= area.top || place.top >= area.bottom) return;
+      var isButton = one.nodeName === 'YT-BUTTON-CONTAINER';
+      things.push({ from: from, to: to, top: Math.max(place.top, area.top) / unit, bottom: Math.min(place.bottom, area.bottom) / unit, isButton: isButton,
+        title: !isButton && one.nodeName === 'YT-FORMATTED-STRING' && isTitle(one) ? one : null });
+    });
+    // The songs of a playlist move up there, so it stays above the cover.
+    var songs = document.querySelector('body #container ytlr-two-column-renderer ytlr-playlist-video-list-renderer');
+    var edge = songs && songs.getBoundingClientRect();
+    if (edge && edge.width) things.push({ from: (isRtl ? 100 * unit - edge.right : edge.left) / unit, to: 100, top: 0, bottom: 100 });
+    return things.sort(function (one, other) { return one.from - other.from; });
+  }
+
+  // The name of the library, left of its buttons. The menu says it, too.
+  function isTitle(element) {
+    for (; element; element = element.parentElement) {
+      if (/^(YT-BUTTON-CONTAINER|YTLR-BUTTON|YTLR-TILE-RENDERER|YTLR-SHELF-RENDERER|YTLR-TV-SURFACE-CONTENT-RENDERER)$/.test(element.nodeName)) return false;
+      if (element.nodeName === 'YTLR-TV-SECONDARY-NAV-RENDERER') return true;
+    }
+    return false;
+  }
+
+  function hideTitle(title) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-under-bar]'), function (one) {
+      if (one !== title) one.removeAttribute('data-under-bar');
+    });
+    if (title && !title.hasAttribute('data-under-bar')) title.setAttribute('data-under-bar', '');
+  }
+
+  // The part of the screen's height where it can be seen, as YouTube cuts off rows you've
+  // passed. Things share most of what they're in, so that's looked up once.
+  function seenIn(element, known) {
+    if (!element || element === document.documentElement) return { top: 0, bottom: window.innerHeight };
+    if (known.has(element)) return known.get(element);
+    var area = seenIn(element.parentElement, known);
+    var looks = area && getComputedStyle(element);
+    if (area && looks.opacity === '0' && !element.hasAttribute('data-under-bar')) area = null;
+    else if (area && looks.overflowY !== 'visible' && element !== document.body) {
+      var place = element.getBoundingClientRect();
+      area = { top: Math.max(area.top, place.top), bottom: Math.min(area.bottom, place.bottom) };
+      if (area.bottom <= area.top) area = null;
+    }
+    known.set(element, area);
+    return area;
+  }
+
+  // The free places at a height, from the menu to the other side.
+  function freeAt(top, things, least) {
+    var at = HAS_MENU.test(window.location.hash) ? 9.5 : 4;
+    var free = [];
+    things.concat({ from: 96.5, to: 100, top: 0, bottom: 100 }).forEach(function (one) {
+      if (one.bottom < top - 0.3 || one.top > top + HIGH + 0.9) return;
+      if (one.from - 1.3 - at >= least) free.push({ from: at, to: one.from - 1.3, before: one });
+      at = Math.max(at, one.to + 1.3);
+    });
+    return free;
+  }
+
+  // Between the search field and YouTube's logo, or else where there's room: before the
+  // library's buttons, for example. It steps aside when covers are all over its place.
   function placeBar() {
     var isRtl = document.body.dir === 'rtl';
-    var wide = window.innerWidth;
-    var gap = wide * .015;
-    // The free space, from the side of the search field to the side of the logo.
-    var from = 0;
-    var to = wide * .85;
-    var logo = document.querySelector('ytlr-logo-entity');
-    var search = document.querySelector('ytlr-search-bar yt-focus-container, ytlr-search-bar');
-    var edges = logo && isShown(logo) && logo.getBoundingClientRect();
-    if (edges && edges.width > 0) to = (isRtl ? wide - edges.right : edges.left) - gap;
-    edges = search && isShown(search) && search.getBoundingClientRect();
-    if (edges && edges.width < wide * .6 && edges.bottom > 0) from = (isRtl ? wide - edges.left : edges.right) + gap;
-    var width = Math.round(Math.max(wide * .13, Math.min(wide * .23, to - from)));
-    var away = Math.round(wide - to);
-    if (bar.style.width !== width + 'px') bar.style.width = width + 'px';
+    var unit = window.innerWidth / 100;
+    var things = thingsAtTop(unit, isRtl);
+    var found = null;
+    // Nothing there yet: it stays where it was.
+    if (!things.length) {
+      barIsAway = false;
+      return;
+    }
+    var title = things.filter(function (one) { return one.title; })[0];
+    var others = title ? things.filter(function (one) { return !one.title; }) : things;
+    var look = function (top, among, least, beforeButtons) {
+      if (found) return;
+      var free = freeAt(top, among, least);
+      found = free.filter(function (one) { return one.before.isButton; })[0] || (!beforeButtons && free[free.length - 1]) || null;
+      if (!found) return;
+      found.top = top;
+      found.title = among !== things && title.from < found.to && title.to > found.to - 23 ? title.title : null;
+    };
+    look(3.45, things, 18, !!title);
+    if (title) look(3.45, others, 13, true);
+    look(3.45, things, 13);
+    look(1.4, things, 13);
+    // Room for the cover and the button only.
+    look(3.45, things, 8);
+    look(1.4, things, 8);
+    barIsAway = !found;
+    hideTitle(found && found.title);
+    if (!found) return;
+    var width = Math.min(23, found.to - found.from);
     var side = isRtl ? 'left' : 'right';
-    if (bar.style[side] !== away + 'px') bar.style[side] = away + 'px';
+    var place = { top: found.top, width: width };
+    place[side] = 100 - found.to;
+    Object.keys(place).forEach(function (name) {
+      var value = Math.round(place[name] * unit) + 'px';
+      if (bar.style[name] !== value) bar.style[name] = value;
+    });
   }
 
   // Selecting it with the arrows: Up from the top of a page, or Right from the search field.
