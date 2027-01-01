@@ -502,12 +502,14 @@
     this.searchUrl = /\/youtubei\/v1\/search(\?|$)/.test(url) ? url : null;
     this.searchHeaders = [];
     this.nextUrl = /\/youtubei\/v1\/next(\?|$)/.test(url) ? url : null;
+    this.pageUrl = /\/youtubei\/v1\/browse(\?|$)/.test(url) ? url : null;
     this.isYouTube = /\/youtubei\/v1\//.test(url);
+    this.isGone = false;
     this.holdBack = null;
     return openRequest.apply(this, arguments);
   };
   XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
-    if (this.searchUrl || this.nextUrl) this.searchHeaders.push([name, value]);
+    if (this.searchUrl || this.nextUrl || this.pageUrl) this.searchHeaders.push([name, value]);
     if (this.isYouTube && /^authorization$/i.test(name)) signIn = value;
     return setHeader.apply(this, arguments);
   };
@@ -515,9 +517,100 @@
     try {
       if (this.searchUrl && typeof body === 'string') askForMore(this, this.searchUrl, this.searchHeaders, body);
       if (this.nextUrl && /"videoId"/.test(body)) lastNext = { url: this.nextUrl, headers: this.searchHeaders, body: body };
-    } catch (e) { /* search without the extra rows */ }
+      if (this.pageUrl && typeof body === 'string') lastPage = { url: this.pageUrl.replace('/browse', '/next'), headers: this.searchHeaders, body: body };
+      if (this.nextUrl && typeof body === 'string' && answerEarly(this, body)) return;
+    } catch (e) { /* as YouTube does it */ }
     return sendRequest.apply(this, arguments);
   };
+  var abortRequest = XMLHttpRequest.prototype.abort;
+  XMLHttpRequest.prototype.abort = function () {
+    this.isGone = true;
+    return abortRequest.apply(this, arguments);
+  };
+
+  // The player needs YouTube's answer about a song: its queue, title and buttons. That takes
+  // seconds on some networks, so it's asked for while you're still on the song. If you then
+  // open it, YouTube gets that answer to the same question.
+  var early = [];
+  var lastPage = null;
+  var canAnswer = false;
+  var NOT_THE_QUESTION = ['context', 'playbackContext', 'mdxContext'];
+
+  function questionIn(body) {
+    return stringify(Object.keys(body).filter(function (key) {
+      return NOT_THE_QUESTION.indexOf(key) < 0;
+    }).sort().map(function (key) { return [key, body[key]]; }));
+  }
+
+  function askEarly(item) {
+    var from = lastNext || lastPage;
+    var to = item.command && item.command.watchEndpoint;
+    if (!canAnswer || !from || !to || !to.videoId) return;
+    var body = { context: parse(from.body).context, videoId: to.videoId };
+    if (to.playlistId) body.playlistId = to.playlistId;
+    if (to.index !== undefined || to.playlistId) body.playlistIndex = to.index || 0;
+    if (to.params) body.params = to.params;
+    if (to.playerParams) body.playerParams = to.playerParams;
+    body.racyCheckOk = body.contentCheckOk = true;
+    body.playbackContext = { lactMilliseconds: '0', isLyricsMode: false };
+    body.autonavState = (lastNext && parse(lastNext.body).autonavState) || 'STATE_NONE';
+    if (body.context) body.context.clickTracking = { clickTrackingParams: item.command.clickTrackingParams };
+    var question = questionIn(body);
+    early = early.filter(function (one) { return Date.now() - one.at < EARLY_AGE; });
+    if (early.some(function (one) { return one.question === question; })) return;
+    var asked = { question: question, at: Date.now(), text: null, waiting: null };
+    early = early.concat(asked).slice(-4);
+    var request = new RealRequest();
+    request.onloadend = function () {
+      if (request.status === 200 && /"singleColumnWatchNextResults"/.test(request.responseText)) asked.text = request.responseText;
+      else early = early.filter(function (one) { return one !== asked; });
+      if (asked.waiting) asked.waiting();
+    };
+    openRequest.call(request, 'POST', from.url, true);
+    from.headers.forEach(function (header) {
+      var isSignIn = /^authorization$/i.test(header[0]);
+      setHeader.call(request, header[0], (isSignIn && signIn) || header[1]);
+    });
+    sendRequest.call(request, stringify(body));
+  }
+  var EARLY_AGE = 120000;
+
+  function answerEarly(request, text) {
+    var question = questionIn(parse(text));
+    var asked = early.filter(function (one) { return one.question === question && Date.now() - one.at < EARLY_AGE; })[0];
+    if (!asked) return false;
+    // Once only: what comes next can change while it plays.
+    early = early.filter(function (one) { return one !== asked; });
+    var isSent = false;
+    var send = function () {
+      if (isSent || request.isGone) return;
+      isSent = true;
+      if (asked.text) answerWith(request, asked.text);
+      else sendRequest.call(request, text);
+    };
+    if (asked.text) {
+      send();
+    } else {
+      asked.waiting = send;
+      setTimeout(send, 1500);
+    }
+    return true;
+  }
+
+  // The browser itself delivers the answer, so YouTube sees an ordinary one.
+  function answerWith(request, text) {
+    var url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    openRequest.call(request, 'GET', url, true);
+    request.addEventListener('loadend', function () { URL.revokeObjectURL(url); });
+    sendRequest.call(request);
+  }
+
+  // Whether the browser lets a page do that.
+  try {
+    var trial = new RealRequest();
+    trial.onload = function () { canAnswer = trial.status === 200 && trial.responseText === '{}'; };
+    answerWith(trial, '{}');
+  } catch (e) { /* YouTube asks as usual */ }
 
   // How YouTube last asked what comes after a song: see askNext.
   var lastNext = null;
@@ -746,15 +839,19 @@
     var line = about.lines && about.lines[0] && about.lines[0].lineRenderer;
     var over = tile.header && tile.header.tileHeaderRenderer && tile.header.tileHeaderRenderer.thumbnailOverlays;
     var time = (over || []).map(function (o) { return o.thumbnailOverlayTimeStatusRenderer; }).filter(Boolean)[0];
+    // On the page of an album or playlist.
+    var track = (tile.header && tile.header.trackTileHeaderRenderer) || {};
     return {
       command: tile.onSelectCommand,
       id: to.videoId,
       list: to.playlistId,
       index: to.index,
       type: musicType(to),
-      title: textOf(about.title),
-      artist: ((line && line.items) || []).map(function (i) { return textOf(i.lineItemRenderer && i.lineItemRenderer.text); }).join(' ').trim(),
-      time: time ? textOf(time.text) : ''
+      title: textOf(about.title) || textOf(track.title),
+      artist: ((line && line.items) || []).map(function (i) { return textOf(i.lineItemRenderer && i.lineItemRenderer.text); }).join(' ').trim() ||
+        Object.keys(track).filter(function (key) { return !/^(index|title|duration)$/.test(key); })
+          .map(function (key) { return textOf(track[key]); }).filter(Boolean)[0] || '',
+      time: time ? textOf(time.text) : textOf(track.duration)
     };
   }
 
@@ -1375,13 +1472,16 @@
   // It isn't shown if you listen without.
   var startedAt = 0;
   var answeredFor = null;
+  var answeredAt = 0;
 
   function hideStart() {
     var id = playingId();
     var versions = versionsOf(id);
-    var isOver = !id || !startedAt || Date.now() - startedAt > 5000;
+    // A list opened without naming a song: what's known is still about the one before.
+    if (startedAt && !/[?&]v=/.test(window.location.hash) && answeredAt < startedAt) id = versions = undefined;
+    var isOver = !startedAt || !/^#\/watch/.test(window.location.hash) || Date.now() - startedAt > 8000;
     var isReady = versions ? (isCovered() || versions.AUDIO.id === id) &&
-      isShown(document.querySelector('ytlr-audio-player-overlay ytlr-thumbnail-details')) : answeredFor === id;
+      isShown(document.querySelector('ytlr-audio-player-overlay ytlr-thumbnail-details')) : !!id && answeredFor === id;
     var hides = !isOver && savedMode() === 'AUDIO' && !isReady;
     if (hides) showStart(id, versions);
     document.documentElement.classList[hides ? 'add' : 'remove']('is-starting');
@@ -1830,6 +1930,9 @@
           removeSuggestions(watch, value);
           readQueue(watch, value);
           startWithVersion(value);
+          answeredAt = Date.now();
+          // YouTube draws the buttons again now, and may hide them.
+          shownAt = 0;
           answeredFor = ((value.currentVideoEndpoint || {}).watchEndpoint || {}).videoId;
           // You may just have switched.
           if (answeredFor && answeredFor === playingId()) noteVersion(answeredFor);
@@ -2154,7 +2257,11 @@
         return isNew;
       });
     });
-    coming = { list: list, at: Date.now(), songs: songs[0].length ? songs[0] : songs[1] };
+    songs = songs[0].length ? songs[0] : songs[1];
+    // A radio starts with the song you opened.
+    var id = playingId();
+    if (!songs.length && /^RD/.test(list)) songs = songsHere.concat(songsBefore).filter(function (one) { return one.id === id; }).slice(0, 1);
+    coming = { list: list, at: Date.now(), songs: songs };
     queueChanged = true;
   }
   window.addEventListener('hashchange', noteComing);
@@ -2845,7 +2952,9 @@
     stoppedAt = 0;
     var player = document.getElementById('ytlr-player__player-container-player');
     var item = player && player.preloadVideoByPlayerVars && songOf(tile);
-    if (item) makeReady(player, { id: item.id, list: item.list, command: item.command }, true);
+    if (!item) return;
+    makeReady(player, { id: item.id, list: item.list, command: item.command }, true);
+    askEarly(item);
   }
   setInterval(function () {
     try {

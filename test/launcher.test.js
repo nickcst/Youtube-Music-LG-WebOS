@@ -790,6 +790,71 @@ test('without video, a song opens as the list and keeps its cover when the next 
   }
 });
 
+test('what the player needs is asked for while you are on a song, and the list comes from its page', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const track = (id) => ({ tileRenderer: { header: { trackTileHeaderRenderer: { index: { simpleText: '1' }, title: { simpleText: 'Song ' + id }, duration: { simpleText: '2:3' + id.length } } },
+      onSelectCommand: { clickTrackingParams: 'x', watchEndpoint: { videoId: id, playlistId: 'PL1' } } } });
+    const asked = [];
+    let fails = false;
+    await page.route(/^https:/, (r) => {
+      const url = r.request().url();
+      if (!/youtubei/.test(url)) {
+        return r.fulfill({ contentType: 'text/html', body: `<body><div id="ytlr-player__player-container-player"></div>
+          <ytlr-watch-default class="zylon-focus"><ytlr-audio-player-overlay style="display:block;height:9px"></ytlr-audio-player-overlay></ytlr-watch-default>
+          <script>document.getElementById('ytlr-player__player-container-player').preloadVideoByPlayerVars = () => {};</script>` });
+      }
+      if (/browse/.test(url)) return r.fulfill({ json: {} });
+      const body = JSON.parse(r.request().postData());
+      asked.push(body.videoId);
+      if (fails) { fails = false; return r.fulfill({ status: 500, body: '' }); }
+      return r.fulfill({ json: { nr: asked.length, contents: { singleColumnWatchNextResults: {} } } });
+    });
+    await page.addInitScript(() => localStorage.setItem('songMode', 'AUDIO'));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv#/browse?c=VLPL1');
+    // As YouTube's own code asks.
+    const ask = (name, body) => page.evaluate(([to, what]) => new Promise((done) => {
+      const request = new XMLHttpRequest();
+      request.onreadystatechange = () => { if (request.readyState === 4) done([request.status, request.responseText]); };
+      request.open('POST', 'https://www.youtube.com/youtubei/v1/' + to + '?t=1', true);
+      request.setRequestHeader('X-Test', '1');
+      request.send(JSON.stringify({ context: { client: {} }, ...what }));
+    }), [name, body]);
+    await ask('browse', { browseId: 'VLPL1' });
+    await page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, contents: { list: ['a', 'b', 'c'].map(track) } }));
+    const stop = async (id) => {
+      const before = asked.length;
+      await page.evaluate((name) => {
+        document.querySelectorAll('ytlr-tile-renderer').forEach((one) => one.remove());
+        document.body.insertAdjacentHTML('beforeend', '<ytlr-tile-renderer class="zylon-focus"><yt-formatted-string>Song ' + name + '</yt-formatted-string></ytlr-tile-renderer>');
+      }, id);
+      for (let i = 0; i < 40 && asked.length === before; i++) await page.waitForTimeout(50);
+      await page.waitForTimeout(100);
+    };
+    const question = (videoId, more) => ({ videoId, playlistId: 'PL1', playlistIndex: 0, contentCheckOk: true, racyCheckOk: true,
+      playbackContext: { lactMilliseconds: '7' }, autonavState: 'STATE_NONE', ...more });
+    await stop('a');
+    assert.deepEqual(asked, ['a']);
+    let [status, text] = await ask('next', question('a'));
+    assert.deepEqual([status, JSON.parse(text).nr, asked.length], [200, 1, 1], 'answered with what was asked before');
+    assert.equal(JSON.parse((await ask('next', question('a')))[1]).nr, 2, 'only once');
+    await stop('b');
+    assert.equal(JSON.parse((await ask('next', question('b', { params: 'other' })))[1]).nr, 4, 'another question goes to YouTube');
+    fails = true;
+    await stop('c');
+    [status, text] = await ask('next', question('c'));
+    assert.deepEqual([status, JSON.parse(text).nr], [200, 6], 'so does one that went wrong');
+    // The list is there before any answer, with the names as the page has them.
+    await page.evaluate(() => { document.querySelector('ytlr-tile-renderer').remove(); location.hash = '#/watch?v=b&list=PL1'; });
+    await page.waitForFunction(() => [...document.querySelectorAll('.has-queue #queue b')].map((b) => b.textContent).join() === 'Song a,Song b,Song c', null, { timeout: 1000 });
+    assert.equal(await page.textContent('#queue u'), '2:31');
+  } finally {
+    await browser.close();
+  }
+});
+
 test('the player without video stays on the screen between songs, with the same button selected', async () => {
   const browser = await chromium.launch();
   try {
