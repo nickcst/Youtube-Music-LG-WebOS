@@ -292,7 +292,7 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
     await page.goto('https://www.youtube.com/tv');
     const shows = (n) => page.waitForFunction((i) => {
       return !!document.querySelector('#cover-background') &&
-        [...document.querySelectorAll('style')].some((s) => s.textContent.includes(`/${i}.svg`));
+        document.querySelector('#cover-background').getAttribute('data-from').includes(`/${i}.svg`);
     }, n, { timeout: 5000 });
     const state = () => page.evaluate(() => {
       const reply = { responseContext: {}, items: [{ settingCategoryCollectionRenderer: { items: [{ other: 1 }] } }] };
@@ -330,6 +330,14 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
     assert.deepEqual(await state(), on, 'remembered');
     await page.evaluate(() => { document.body.className = 'WEB_PAGE_TYPE_WATCH'; });
     assert.equal((await state())[3], false, 'nothing covers the video');
+    await page.evaluate(() => {
+      window.location.hash = '#/watch?list=x';
+      document.body.insertAdjacentHTML('beforeend', '<ytlr-watch-default><ytlr-audio-player-overlay style="display:block;height:9px"></ytlr-audio-player-overlay></ytlr-watch-default>');
+    });
+    await page.waitForFunction(() => document.documentElement.classList.contains('is-lit'), null, { timeout: 3000 });
+    assert.equal((await state())[3], true, 'the player without video has the colours');
+    await page.evaluate(() => document.querySelector('ytlr-audio-player-overlay').remove());
+    assert.equal((await state())[3], false, 'and they are gone as soon as there is a video');
     const player = await page.evaluate(() => {
       const box = document.createElement('div');
       const add = (parent, name) => parent.appendChild(document.createElement(name));
@@ -767,7 +775,7 @@ test('without video, a song opens as the list and keeps its cover when the next 
     const video = () => page.evaluate(() => getComputedStyle(document.querySelector('video')).visibility);
     await page.waitForSelector('.is-starting.has-queue #start-cover', { state: 'attached', timeout: 1000 });
     assert.equal(await video(), 'hidden', 'no video before the list');
-    assert.equal(await page.evaluate(() => document.getElementById('start-cover').style.backgroundImage), '', "a video's picture isn't the cover");
+    assert.match(await page.evaluate(() => document.getElementById('start-cover').style.backgroundImage), /vi\/a-video\//, 'the song has a picture until its cover is known');
     await page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, currentVideoEndpoint: { watchEndpoint: { videoId: 'a-video', playlistId: 'PL1' } },
       transportControls: { transportControlsRenderer: { promotedActions: [] } },
       contents: { singleColumnWatchNextResults: { pivot: { sectionListRenderer: { contents: [
@@ -785,6 +793,83 @@ test('without video, a song opens as the list and keeps its cover when the next 
     const cover = await page.evaluate(() => { const c = document.querySelector('#picture ytlr-thumbnail-details');
       return [Math.round(c.offsetWidth / innerWidth * 1e4) / 100, (/vi\/([^/]*)\//.exec(getComputedStyle(c).backgroundImage) || [])[1]]; });
     assert.deepEqual(cover, [18.75, 'b']);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('what the player needs is asked for while you are on a song, and the list comes from its page', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const track = (id) => ({ tileRenderer: { header: { trackTileHeaderRenderer: { index: { simpleText: '1' }, title: { simpleText: 'Song ' + id }, duration: { simpleText: '2:3' + id.length } } },
+      onSelectCommand: { clickTrackingParams: 'x', watchEndpoint: { videoId: id, playlistId: 'PL1' } } } });
+    const asked = [];
+    let fails = false;
+    await page.route(/^https:/, (r) => {
+      const url = r.request().url();
+      if (!/youtubei/.test(url)) {
+        return r.fulfill({ contentType: 'text/html', body: `<body><div id="ytlr-player__player-container-player"></div>
+          <ytlr-watch-default class="zylon-focus"><ytlr-audio-player-overlay style="display:block;height:9px"></ytlr-audio-player-overlay></ytlr-watch-default>
+          <script>document.getElementById('ytlr-player__player-container-player').preloadVideoByPlayerVars = () => {};</script>` });
+      }
+      if (/browse/.test(url)) return r.fulfill({ json: {} });
+      const body = JSON.parse(r.request().postData());
+      asked.push(body.videoId);
+      if (fails) { fails = false; return r.fulfill({ status: 500, body: '' }); }
+      return r.fulfill({ json: { nr: asked.length, contents: { singleColumnWatchNextResults: {} } } });
+    });
+    await page.addInitScript(() => localStorage.setItem('songMode', 'AUDIO'));
+    await page.addInitScript({ path: path.join(__dirname, '../app/webOSUserScripts/userScript.js') });
+    await page.goto('https://www.youtube.com/tv#/browse?c=VLPL1');
+    // As YouTube's own code asks.
+    const ask = (name, body) => page.evaluate(([to, what]) => new Promise((done) => {
+      const request = new XMLHttpRequest();
+      request.onreadystatechange = () => { if (request.readyState === 4) done([request.status, request.responseText]); };
+      request.open('POST', 'https://www.youtube.com/youtubei/v1/' + to + '?t=1', true);
+      request.setRequestHeader('X-Test', '1');
+      request.send(JSON.stringify({ context: { client: {} }, ...what }));
+    }), [name, body]);
+    await ask('browse', { browseId: 'VLPL1' });
+    await page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, contents: { list: ['a', 'b', 'c'].map(track) } }));
+    const stop = async (id) => {
+      const before = asked.length;
+      await page.evaluate((name) => {
+        document.querySelectorAll('ytlr-tile-renderer').forEach((one) => one.remove());
+        document.body.insertAdjacentHTML('beforeend', '<ytlr-tile-renderer class="zylon-focus"><yt-formatted-string>Song ' + name + '</yt-formatted-string></ytlr-tile-renderer>');
+      }, id);
+      for (let i = 0; i < 40 && asked.length === before; i++) await page.waitForTimeout(50);
+      await page.waitForTimeout(100);
+    };
+    const question = (videoId, more) => ({ videoId, playlistId: 'PL1', playlistIndex: 0, contentCheckOk: true, racyCheckOk: true,
+      playbackContext: { lactMilliseconds: '7' }, autonavState: 'STATE_NONE', ...more });
+    await stop('a');
+    assert.deepEqual(asked, ['a']);
+    let [status, text] = await ask('next', question('a', { autonavState: 'STATE_ON' }));
+    assert.deepEqual([status, JSON.parse(text).nr, asked.length], [200, 1, 1], 'answered with what was asked before');
+    assert.equal(JSON.parse((await ask('next', question('a')))[1]).nr, 2, 'only once');
+    await stop('b');
+    assert.equal(JSON.parse((await ask('next', question('b', { params: 'other' })))[1]).nr, 4, 'another question goes to YouTube');
+    fails = true;
+    await stop('c');
+    [status, text] = await ask('next', question('c'));
+    assert.deepEqual([status, JSON.parse(text).nr], [200, 6], 'so does one that went wrong');
+    // The list is there before any answer, with the names as the page has them.
+    await page.evaluate(() => { document.querySelector('ytlr-tile-renderer').remove(); location.hash = '#/watch?v=b&list=PL1'; });
+    await page.waitForFunction(() => [...document.querySelectorAll('.has-queue #queue b')].map((b) => b.textContent).join() === 'Song a,Song b,Song c', null, { timeout: 1000 });
+    assert.equal(await page.textContent('#queue u'), '2:31');
+    assert.deepEqual(await page.evaluate(() => [document.querySelector('#start-info b').textContent, document.querySelector('#start-info').className,
+      document.querySelector('#start-cover').style.backgroundImage.includes('/vi/b/')]), ['Song b', 'title buttons', true], 'and so are the title, buttons and cover');
+    const info = () => page.evaluate(() => !!document.querySelector('#start-info'));
+    await page.evaluate(() => { location.hash = '#/browse?c=VLPL1'; });
+    await page.waitForTimeout(50);
+    assert.equal(await info(), false, 'gone when you go back');
+    await page.evaluate(() => { location.hash = '#/watch?v=b&list=PL1'; });
+    await page.waitForFunction(() => document.querySelector('#start-info') && document.documentElement.classList.contains('has-queue'), null, { timeout: 1000 });
+    // YouTube's messages stay for seconds.
+    await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<yt-overlay-toast-renderer style="display:block;position:fixed;top:20px">Hello</yt-overlay-toast-renderer>'));
+    await page.waitForTimeout(700);
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('has-queue')), true, 'the list stays');
   } finally {
     await browser.close();
   }

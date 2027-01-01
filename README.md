@@ -70,7 +70,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.21.2_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.22.1_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -80,7 +80,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.21.2_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.21.2_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.22.1_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 

@@ -502,22 +502,136 @@
     this.searchUrl = /\/youtubei\/v1\/search(\?|$)/.test(url) ? url : null;
     this.searchHeaders = [];
     this.nextUrl = /\/youtubei\/v1\/next(\?|$)/.test(url) ? url : null;
+    this.pageUrl = /\/youtubei\/v1\/browse(\?|$)/.test(url) ? url : null;
     this.isYouTube = /\/youtubei\/v1\//.test(url);
+    this.isGone = false;
     this.holdBack = null;
     return openRequest.apply(this, arguments);
   };
   XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
-    if (this.searchUrl || this.nextUrl) this.searchHeaders.push([name, value]);
+    if (this.searchUrl || this.nextUrl || this.pageUrl) this.searchHeaders.push([name, value]);
     if (this.isYouTube && /^authorization$/i.test(name)) signIn = value;
     return setHeader.apply(this, arguments);
   };
   XMLHttpRequest.prototype.send = function (body) {
     try {
       if (this.searchUrl && typeof body === 'string') askForMore(this, this.searchUrl, this.searchHeaders, body);
-      if (this.nextUrl && /"videoId"/.test(body)) lastNext = { url: this.nextUrl, headers: this.searchHeaders, body: body };
-    } catch (e) { /* search without the extra rows */ }
+      if (this.nextUrl && /"videoId"/.test(body)) {
+        lastNext = { url: this.nextUrl, headers: this.searchHeaders, body: body };
+        noteAutoplay(body);
+      }
+      if (this.pageUrl && typeof body === 'string') lastPage = { url: this.pageUrl.replace('/browse', '/next'), headers: this.searchHeaders, body: body };
+      if (this.nextUrl && typeof body === 'string' && answerEarly(this, body)) return;
+    } catch (e) { /* as YouTube does it */ }
     return sendRequest.apply(this, arguments);
   };
+  var abortRequest = XMLHttpRequest.prototype.abort;
+  XMLHttpRequest.prototype.abort = function () {
+    this.isGone = true;
+    return abortRequest.apply(this, arguments);
+  };
+
+  // The player needs YouTube's answer about a song: its queue, title and buttons. That takes
+  // seconds on some networks, so it's asked for while you're still on the song. If you then
+  // open it, YouTube gets that answer to the same question.
+  var early = [];
+  var lastPage = null;
+  var canAnswer = false;
+
+  // What the answer is about. The rest, such as your settings for autoplay, can differ
+  // without it being about another song or queue.
+  function questionIn(body) {
+    return stringify([body.videoId, body.playlistId, body.playlistIndex || 0, body.params, body.continuation].map(function (part) {
+      return part === undefined ? null : part;
+    }));
+  }
+
+  // YouTube sends along whether autoplay is on, which is only known once it has.
+  function noteAutoplay(body) {
+    var state = (/"autonavState":"(\w+)"/.exec(body) || [])[1];
+    try {
+      if (state && localStorage.getItem('autonavState') !== state) localStorage.setItem('autonavState', state);
+    } catch (e) { /* asked without */ }
+  }
+
+  function autoplayState() {
+    try {
+      return localStorage.getItem('autonavState') || 'STATE_NONE';
+    } catch (e) {
+      return 'STATE_NONE';
+    }
+  }
+
+  function askEarly(item) {
+    var from = lastNext || lastPage;
+    var to = item.command && item.command.watchEndpoint;
+    if (!canAnswer || !from || !to || !to.videoId) return;
+    var body = { context: parse(from.body).context, videoId: to.videoId };
+    if (to.playlistId) body.playlistId = to.playlistId;
+    if (to.index !== undefined || to.playlistId) body.playlistIndex = to.index || 0;
+    if (to.params) body.params = to.params;
+    if (to.playerParams) body.playerParams = to.playerParams;
+    body.racyCheckOk = body.contentCheckOk = true;
+    body.playbackContext = { lactMilliseconds: '0', isLyricsMode: false };
+    body.autonavState = autoplayState();
+    if (body.context) body.context.clickTracking = { clickTrackingParams: item.command.clickTrackingParams };
+    var question = questionIn(body);
+    early = early.filter(function (one) { return Date.now() - one.at < EARLY_AGE; });
+    if (early.some(function (one) { return one.question === question; })) return;
+    var asked = { question: question, at: Date.now(), text: null, waiting: null };
+    early = early.concat(asked).slice(-4);
+    var request = new RealRequest();
+    request.onloadend = function () {
+      if (request.status === 200 && /"singleColumnWatchNextResults"/.test(request.responseText)) asked.text = request.responseText;
+      else early = early.filter(function (one) { return one !== asked; });
+      if (asked.waiting) asked.waiting();
+    };
+    openRequest.call(request, 'POST', from.url, true);
+    from.headers.forEach(function (header) {
+      var isSignIn = /^authorization$/i.test(header[0]);
+      setHeader.call(request, header[0], (isSignIn && signIn) || header[1]);
+    });
+    sendRequest.call(request, stringify(body));
+  }
+  var EARLY_AGE = 120000;
+
+  function answerEarly(request, text) {
+    var question = questionIn(parse(text));
+    var asked = early.filter(function (one) { return one.question === question && Date.now() - one.at < EARLY_AGE; })[0];
+    if (!asked) return false;
+    // Once only: what comes next can change while it plays.
+    early = early.filter(function (one) { return one !== asked; });
+    var isSent = false;
+    var send = function () {
+      if (isSent || request.isGone) return;
+      isSent = true;
+      if (asked.text) answerWith(request, asked.text);
+      else sendRequest.call(request, text);
+    };
+    if (asked.text) {
+      send();
+    } else {
+      asked.waiting = send;
+      // It was asked first, so its answer is the first to come.
+      setTimeout(send, 3500);
+    }
+    return true;
+  }
+
+  // The browser itself delivers the answer, so YouTube sees an ordinary one.
+  function answerWith(request, text) {
+    var url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    openRequest.call(request, 'GET', url, true);
+    request.addEventListener('loadend', function () { URL.revokeObjectURL(url); });
+    sendRequest.call(request);
+  }
+
+  // Whether the browser lets a page do that.
+  try {
+    var trial = new RealRequest();
+    trial.onload = function () { canAnswer = trial.status === 200 && trial.responseText === '{}'; };
+    answerWith(trial, '{}');
+  } catch (e) { /* YouTube asks as usual */ }
 
   // How YouTube last asked what comes after a song: see askNext.
   var lastNext = null;
@@ -746,15 +860,19 @@
     var line = about.lines && about.lines[0] && about.lines[0].lineRenderer;
     var over = tile.header && tile.header.tileHeaderRenderer && tile.header.tileHeaderRenderer.thumbnailOverlays;
     var time = (over || []).map(function (o) { return o.thumbnailOverlayTimeStatusRenderer; }).filter(Boolean)[0];
+    // On the page of an album or playlist.
+    var track = (tile.header && tile.header.trackTileHeaderRenderer) || {};
     return {
       command: tile.onSelectCommand,
       id: to.videoId,
       list: to.playlistId,
       index: to.index,
       type: musicType(to),
-      title: textOf(about.title),
-      artist: ((line && line.items) || []).map(function (i) { return textOf(i.lineItemRenderer && i.lineItemRenderer.text); }).join(' ').trim(),
-      time: time ? textOf(time.text) : ''
+      title: textOf(about.title) || textOf(track.title),
+      artist: ((line && line.items) || []).map(function (i) { return textOf(i.lineItemRenderer && i.lineItemRenderer.text); }).join(' ').trim() ||
+        Object.keys(track).filter(function (key) { return !/^(index|title|duration)$/.test(key); })
+          .map(function (key) { return textOf(track[key]); }).filter(Boolean)[0] || '',
+      time: time ? textOf(time.text) : textOf(track.duration)
     };
   }
 
@@ -1232,6 +1350,7 @@
     try {
       noteCover();
       if (!change) showQueue();
+      showInfo();
       markButtons();
     } catch (e) { /* the slower timers go on */ }
   }
@@ -1374,23 +1493,29 @@
   // Until YouTube has said which versions there are, a song can start with its video.
   // It isn't shown if you listen without.
   var startedAt = 0;
+  var openedAt = 0;
   var answeredFor = null;
+  var answeredAt = 0;
 
   function hideStart() {
     var id = playingId();
     var versions = versionsOf(id);
-    var isOver = !id || !startedAt || Date.now() - startedAt > 5000;
+    // A list opened without naming a song: what's known is still about the one before.
+    if (startedAt && !/[?&]v=/.test(window.location.hash) && answeredAt < startedAt) id = versions = undefined;
+    var isOver = !startedAt || !/^#\/watch/.test(window.location.hash) || Date.now() - startedAt > 8000;
     var isReady = versions ? (isCovered() || versions.AUDIO.id === id) &&
-      isShown(document.querySelector('ytlr-audio-player-overlay ytlr-thumbnail-details')) : answeredFor === id;
+      isShown(document.querySelector('ytlr-audio-player-overlay ytlr-thumbnail-details')) : !!id && answeredFor === id;
     var hides = !isOver && savedMode() === 'AUDIO' && !isReady;
     if (hides) showStart(id, versions);
     document.documentElement.classList[hides ? 'add' : 'remove']('is-starting');
+    lightPlayer();
+    showInfo();
     if (hides) setTimeout(hideStart, 50);
     else startedAt = 0;
   }
 
-  // The player without video is there from the start, with the cover once it's known. A
-  // music video's own picture isn't its cover.
+  // The player without video is there from the start, with the song's picture until its
+  // cover is known.
   var startBox = null;
   var startId = null;
 
@@ -1402,9 +1527,9 @@
     if (!startBox.parentNode && document.body) document.body.appendChild(startBox);
     var opened = songsHere.concat(songsBefore).filter(function (one) { return one.id === id; })[0];
     var isSong = (opened && AUDIO_ONLY.test(opened.type)) || /[?&]list=OLAK5uy_/.test(window.location.hash);
-    var coverId = versions ? versions.AUDIO.id : isSong ? id : null;
+    var coverId = versions ? versions.AUDIO.id : id || null;
     // YouTube may have drawn the cover already.
-    startBox.style.display = !coverId && isShown(document.querySelector('ytlr-audio-player-overlay ytlr-thumbnail-details')) ? 'none' : '';
+    startBox.style.display = !versions && !isSong && isShown(document.querySelector('ytlr-audio-player-overlay ytlr-thumbnail-details')) ? 'none' : '';
     if (coverId === startId) return;
     startId = coverId;
     startBox.style.backgroundImage = '';
@@ -1416,7 +1541,41 @@
     loadCover(coverId, draw);
   }
 
+  // The title, bar and buttons too, where YouTube will draw its own.
+  var startInfo = null;
+
+  function showInfo() {
+    var root = document.documentElement.classList;
+    var isOpening = Date.now() - openedAt < 8000 && /^#\/watch/.test(window.location.hash) && root.contains('has-queue') && !change && !soon;
+    var id = playingId();
+    var song = isOpening && shownQueue().concat(songsHere, songsBefore).filter(function (one) { return one.title && (one.id === id || one.otherId === id); })[0];
+    var title = document.querySelector('ytlr-watch-metadata');
+    // Grey boxes, until YouTube has its answer. An album has its name there.
+    var noTitle = !!song && !root.contains('has-album') && !(isShown(title) && title.textContent.trim());
+    var noButtons = isOpening && !isShown(document.querySelector('ytlr-player-actions-container'));
+    if (root.contains('no-title') !== noTitle) root[noTitle ? 'add' : 'remove']('no-title');
+    if (!noTitle && !noButtons) {
+      if (startInfo && startInfo.parentNode) startInfo.parentNode.removeChild(startInfo);
+      return;
+    }
+    if (!startInfo) {
+      startInfo = document.createElement('div');
+      startInfo.id = 'start-info';
+      startInfo.innerHTML = '<b></b><span></span><s></s>' + [6.8, 39.9, 44.6, 50, 55.3, 60, 93.2].map(function (at) {
+        return '<i style="left: ' + at + 'vw"' + (at === 50 ? ' class="main"' : '') + '></i>';
+      }).join('');
+    }
+    var texts = [(song && song.title) || '', (song && song.artist) || ''];
+    [0, 1].forEach(function (i) {
+      if (startInfo.children[i].textContent !== texts[i]) startInfo.children[i].textContent = texts[i];
+    });
+    var name = (noTitle ? 'title' : '') + (noButtons ? ' buttons' : '');
+    if (startInfo.className !== name) startInfo.className = name;
+    if (!startInfo.parentNode) document.body.appendChild(startInfo);
+  }
+
   window.addEventListener('hashchange', noteStart);
+  window.addEventListener('hashchange', showInfo);
   window.addEventListener('DOMContentLoaded', noteStart);
 
   function noteStart() {
@@ -1424,7 +1583,7 @@
     // What plays has used up what was ready.
     ready = ready.filter(function (one) { return one !== playingId(); });
     var wasStarting = startedAt;
-    startedAt = Date.now();
+    startedAt = openedAt = Date.now();
     if (!wasStarting) hideStart();
   }
 
@@ -1508,7 +1667,7 @@
 
   function showGlass() {
     var on = chosenGlass() === '1' ||
-      (chosenGlass() === 'player' && !!document.body && /\bWEB_PAGE_TYPE_WATCH\b/.test(document.body.className));
+      (chosenGlass() === 'player' && !!document.body && IN_PLAYER.test(document.body.className));
     var root = document.documentElement.classList;
     if (root.contains('liquid-glass') !== on) root[on ? 'add' : 'remove']('liquid-glass');
   }
@@ -1520,110 +1679,253 @@
     } catch (e) { /* lasts until the app closes */ }
     showGlass();
     clearInterval(coverTimer);
-    if (mode === '1') coverTimer = setInterval(followCover, 120);
+    if (mode !== '0') coverTimer = setInterval(function () { followCover(); lightPlayer(); }, 200);
+    else lightPlayer();
   }
 
-  // The background is the cover you're on, blurred. Without one, such as in the
-  // menu, it's the first cover on the page.
+  // The background is the cover you're on, with light from the covers around it. In the
+  // player without video it's the cover of the song. Without one, such as in the menu,
+  // it's the first cover on the page.
   var coverTimer;
   var cover = null;
+  var IN_PLAYER = /\bWEB_PAGE_TYPE_WATCH\b/;
+
+  function coverOn(element) {
+    var url = /url\(["']?(https:[^"')]+)/.exec(element.style.backgroundImage);
+    // Profile pictures are small.
+    return url && element.offsetWidth > window.innerWidth / 20 ? url[1] : null;
+  }
 
   function currentCover() {
     var focused = document.querySelectorAll('.zylon-focus');
     for (var i = focused.length - 1; i >= 0; i--) {
       var pictures = focused[i].querySelectorAll('[style*="ytimg.com"], [style*="googleusercontent.com"]');
       for (var j = 0; j < pictures.length; j++) {
-        var url = /url\(["']?(https:[^"')]+)/.exec(pictures[j].style.backgroundImage);
-        // Profile pictures are small.
-        if (url && pictures[j].offsetWidth > window.innerWidth / 20) return url[1];
+        var url = coverOn(pictures[j]);
+        if (url) return { url: url, element: pictures[j] };
       }
     }
     return null;
   }
 
-  function followCover() {
-    if (/\bWEB_PAGE_TYPE_WATCH\b/.test(document.body.className)) return;
-    var url = currentCover();
-    if (!url || url === cover) return;
-    cover = url;
-    var picture = new Image();
-    picture.onload = function () {
-      if (url === cover) showCover(picture);
-    };
-    picture.src = url;
+  // Only the colours matter, so this loads the smallest picture there is, and keeps it
+  // smaller still. What's on the page is loaded before you get to it.
+  var lights = {};
+  var lightUrls = [];
+
+  function smallest(url) {
+    var video = /ytimg\.com\/vi(?:_webp)?\/([\w-]{11})\//.exec(url);
+    if (video) return 'https://i.ytimg.com/vi/' + video[1] + '/default.jpg';
+    return /(googleusercontent|ggpht)\.com\//.test(url) ? url.replace(/=[^=\/]*$/, '=w64-h64-l80-rj') : url;
   }
 
-  // Blurs the cover once, into a tiny picture that the TV then stretches. Leaving
-  // it to CSS would blur it again for every frame while something moves.
+  function lightOf(url) {
+    if (lights[url]) return lights[url];
+    var light = lights[url] = { picture: null };
+    lightUrls.push(url);
+    if (lightUrls.length > 120) delete lights[lightUrls.shift()];
+    var small = smallest(url);
+    var image = new Image();
+    image.onload = function () {
+      var picture = newCanvas(16, 9);
+      // This size has black bars.
+      var bars = /\/default\.jpg$/.test(small) && image.naturalWidth < image.naturalHeight * 1.5 ? image.naturalHeight / 8 : 0;
+      picture.getContext('2d').drawImage(image, 0, bars, image.naturalWidth, image.naturalHeight - 2 * bars, 0, 0, 16, 9);
+      light.picture = picture;
+      followCover();
+    };
+    image.onerror = function () {
+      if (image.src !== url) image.src = small = url;
+    };
+    image.src = small;
+    return light;
+  }
+
+  // The covers on the screen and just outside it, nearest first.
+  function coversAround(from) {
+    var middle = from.getBoundingClientRect();
+    var width = window.innerWidth;
+    var height = window.innerHeight;
+    var around = [];
+    Array.prototype.forEach.call(document.querySelectorAll('ytlr-thumbnail-details'), function (one) {
+      var url = one !== from && one.style.backgroundImage && coverOn(one);
+      if (!url) return;
+      var place = one.getBoundingClientRect();
+      if (place.right < -width / 2 || place.left > width * 1.5 || place.bottom < -height / 2 || place.top > height * 1.5) return;
+      var x = place.left - middle.left;
+      var y = place.top - middle.top;
+      around.push({ url: url, place: place, far: x * x + y * y });
+    });
+    return around.sort(function (one, other) { return one.far - other.far; }).slice(0, 14);
+  }
+
+  // The song in the player, or the one that's opening.
+  function playerCover() {
+    var named = /[?&]v=([\w-]{11})/.exec(window.location.hash);
+    var id = change ? change.id : soon ? soon.id : startedAt && named ? named[1] : playingId();
+    var versions = versionsOf(id);
+    if (versions) id = versions.AUDIO.id;
+    return id ? 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg' : null;
+  }
+
+  var around = [];
+  var drawnLights = 0;
+
+  function followCover() {
+    if (!document.body || !document.documentElement.classList.contains('liquid-glass')) return;
+    var isPlayer = IN_PLAYER.test(document.body.className) || (startedAt && savedMode() === 'AUDIO');
+    var found = isPlayer ? { url: playerCover() } : currentCover();
+    if (!found || !found.url) return;
+    var isNew = found.url !== cover;
+    var light = lightOf(found.url);
+    if (isNew) {
+      cover = found.url;
+      around = isPlayer ? [] : coversAround(found.element);
+      if (found.element) found.place = found.element.getBoundingClientRect();
+      around.place = found.place;
+      around.forEach(function (one) { lightOf(one.url); });
+      drawnLights = -1;
+    }
+    if (!light.picture) return;
+    var lit = around.slice(0, 7).filter(function (one) { return lightOf(one.url).picture; });
+    // Once at first, and again when the light from the others is there.
+    if (drawnLights >= 0 && (drawnLights === lit.length || lit.length < Math.min(around.length, 7))) return;
+    drawnLights = lit.length;
+    showCover(light.picture, lit);
+  }
+
+  // Blurred once, into a tiny picture that the TV then stretches. Leaving it to CSS
+  // would blur it again for every frame while something moves.
   var WIDTH = 96;
   var HEIGHT = 54;
+  var mixCanvas;
 
-  function drawCover(canvas, picture) {
+  function newCanvas(width, height) {
+    var canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+
+  function drawCover(canvas, picture, lit) {
+    mixCanvas = mixCanvas || newCanvas(32, 18);
+    var mix = mixCanvas.getContext('2d');
+    mix.globalAlpha = 1;
+    mix.drawImage(picture, 0, 0, 32, 18);
+    // The cover again, turned and larger, so its colours are all over the screen.
+    mix.globalAlpha = 0.5;
+    mix.save();
+    mix.translate(32, 18);
+    mix.rotate(Math.PI);
+    mix.drawImage(picture, 2, 1, 14, 8, 0, 0, 20, 18);
+    mix.restore();
+    mix.drawImage(picture, 0, 0, 9, 9, 17, -3, 18, 12);
+    var place = function (one, rect, size, strength) {
+      var x = 32 / window.innerWidth;
+      var y = 18 / window.innerHeight;
+      var width = rect.width * x * size;
+      var height = rect.height * y * size;
+      mix.globalAlpha = strength;
+      mix.drawImage(one, (rect.left + rect.width / 2) * x - width / 2, (rect.top + rect.height / 2) * y - height / 2, width, height);
+    };
+    lit.slice().reverse().forEach(function (one) { place(lightOf(one.url).picture, one.place, 1.5, 0.6); });
+    if (around.place) place(picture, around.place, 2, 0.85);
+
     var context = canvas.getContext('2d');
-    context.filter = 'none';
+    context.save();
+    context.globalAlpha = 1;
     context.fillStyle = '#0f0f0f';
     context.fillRect(0, 0, WIDTH, HEIGHT);
     // Larger than the screen, so its soft edges are outside it.
-    var scale = 1.3 * Math.max(WIDTH / picture.naturalWidth, HEIGHT / picture.naturalHeight);
-    var width = picture.naturalWidth * scale;
-    var height = picture.naturalHeight * scale;
-    context.save();
     context.beginPath();
     context.rect(-WIDTH, -HEIGHT, WIDTH * 3, HEIGHT * 3);
     context.clip();
-    context.filter = 'blur(' + WIDTH * 0.13 + 'px) saturate(150%)';
-    context.drawImage(picture, (WIDTH - width) / 2, (HEIGHT - height) / 2, width, height);
+    context.filter = 'blur(' + WIDTH * 0.1 + 'px) saturate(180%)';
+    context.drawImage(mixCanvas, -WIDTH * 0.15, -HEIGHT * 0.15, WIDTH * 1.3, HEIGHT * 1.3);
     context.restore();
     var dim = context.createLinearGradient(0, 0, 0, HEIGHT);
-    dim.addColorStop(0, 'rgba(10, 10, 14, .55)');
-    dim.addColorStop(1, 'rgba(10, 10, 14, .7)');
+    dim.addColorStop(0, 'rgba(8, 8, 12, .66)');
+    dim.addColorStop(1, 'rgba(8, 8, 12, .82)');
     context.fillStyle = dim;
     context.fillRect(0, 0, WIDTH, HEIGHT);
   }
 
-  function newCanvas() {
-    var canvas = document.createElement('canvas');
-    canvas.width = WIDTH;
-    canvas.height = HEIGHT;
-    return canvas;
-  }
+  var FADE_TIME = 240;
+  var coverBox = null;
+  var fadeStart = 0;
 
-  var FADE_TIME = 400;
-  var coverStyle = document.createElement('style');
-  var coverCanvas = null;
-  var fadeTimer;
-
-  // Fades inside the tiny picture too, so the TV never blends two large ones.
-  function showCover(picture) {
-    if (!coverCanvas) {
-      coverCanvas = newCanvas();
-      coverCanvas.id = 'cover-background';
-      var first = coverCanvas.getContext('2d', { alpha: false });
+  // The new colours fade in over the old ones. The TV's graphics chip does that by
+  // itself, so it's even while YouTube is busy.
+  function showCover(picture, lit) {
+    if (!coverBox) {
+      coverBox = document.createElement('div');
+      coverBox.id = 'cover-background';
+      [0, 1].forEach(function () { coverBox.appendChild(newCanvas(WIDTH, HEIGHT)); });
+      var first = coverBox.firstChild.getContext('2d', { alpha: false });
       first.fillStyle = '#0f0f0f';
       first.fillRect(0, 0, WIDTH, HEIGHT);
-      document.body.appendChild(coverCanvas);
-      document.documentElement.appendChild(coverStyle);
     }
-    var context = coverCanvas.getContext('2d');
-    var before = newCanvas();
-    var after = newCanvas();
-    before.getContext('2d').drawImage(coverCanvas, 0, 0);
-    drawCover(after, picture);
-    var start = Date.now();
-    window.cancelAnimationFrame(fadeTimer);
-    var step = function () {
-      var at = Math.min(1, (Date.now() - start) / FADE_TIME);
-      context.globalAlpha = 1;
-      context.drawImage(before, 0, 0);
-      context.globalAlpha = 1 - Math.pow(1 - at, 3);
-      context.drawImage(after, 0, 0);
-      if (at < 1) fadeTimer = window.requestAnimationFrame(step);
-    };
-    step();
-    // Not a CSS variable: changing one makes the browser restyle the whole page.
-    coverStyle.textContent = glass('ytlr-surface-page::before',
-      'background: ' + DIM + ', url("' + picture.src + '") center / cover #0f0f0f');
+    var page = document.getElementById('container');
+    // After the page, to be over its video.
+    if (!coverBox.parentNode || (page && coverBox.compareDocumentPosition(page) & 4)) document.body.appendChild(coverBox);
+    var top = coverBox.lastChild;
+    var below = coverBox.firstChild.getContext('2d');
+    below.globalAlpha = Math.min(1, (Date.now() - fadeStart) / FADE_TIME);
+    if (fadeStart) below.drawImage(top, 0, 0);
+    drawCover(top, picture, lit);
+    fadeStart = Date.now();
+    if (top.animate) top.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_TIME });
+    coverBox.setAttribute('data-from', cover);
   }
+
+  // In the player the colours are between the video and YouTube's player without video,
+  // so they have to go at the moment that does.
+  var litPage;
+
+  function lightPlayer() {
+    var root = document.documentElement.classList;
+    var page = document.querySelector('ytlr-watch-default');
+    if (page && page !== litPage) {
+      litPage = page;
+      new MutationObserver(lightPlayer).observe(page, { childList: true });
+    }
+    var isLit = root.contains('liquid-glass') && !!coverBox && /^#\/watch/.test(window.location.hash) &&
+      (root.contains('is-starting') || !!(picture && picture.parentNode) || isShown(document.querySelector('ytlr-audio-player-overlay')));
+    if (root.contains('is-lit') !== isLit) root[isLit ? 'add' : 'remove']('is-lit');
+    if (isLit) followCover();
+  }
+
+  // YouTube moves the highlight a moment after the key.
+  window.addEventListener('keydown', function () {
+    if (chosenGlass() === '0') return;
+    [0, 40, 100, 180].forEach(function (time) { setTimeout(followCover, time); });
+  }, true);
+
+  // What you press gives way, and the cover steps back while the song is paused.
+  var pressTimer;
+  function letGo() {
+    clearTimeout(pressTimer);
+    document.documentElement.classList.remove('is-pressed');
+  }
+  window.addEventListener('keydown', function (event) {
+    if (!isOK(event)) return;
+    document.documentElement.classList.add('is-pressed');
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(letGo, 160);
+  }, true);
+
+  var pauseTimer;
+  ['pause', 'play', 'playing'].forEach(function (type) {
+    document.addEventListener(type, function (event) {
+      if (!event.target || event.target.nodeName !== 'VIDEO') return;
+      var video = event.target;
+      clearTimeout(pauseTimer);
+      // YouTube also pauses between songs.
+      pauseTimer = setTimeout(function () {
+        document.documentElement.classList[video.paused && !video.ended && !change && !soon && !startedAt ? 'add' : 'remove']('is-paused');
+      }, type === 'pause' ? 200 : 0);
+    }, true);
+  });
 
   // With this on, a song always plays its music video, and turning video off only puts
   // the cover over it. So the sound never stops. Nothing here changes the quality.
@@ -1661,6 +1963,7 @@
     try {
       localStorage.setItem('animations', mode);
     } catch (e) { /* stays as it was */ }
+    document.documentElement.classList[mode === '1' ? 'add' : 'remove']('is-lively');
   }
 
   // YouTube reads the address when its own script starts, which is after this one.
@@ -1830,6 +2133,9 @@
           removeSuggestions(watch, value);
           readQueue(watch, value);
           startWithVersion(value);
+          answeredAt = Date.now();
+          // YouTube draws the buttons again now, and may hide them.
+          shownAt = 0;
           answeredFor = ((value.currentVideoEndpoint || {}).watchEndpoint || {}).videoId;
           // You may just have switched.
           if (answeredFor && answeredFor === playingId()) noteVersion(answeredFor);
@@ -1863,15 +2169,17 @@
   });
 
   // More room between the menu and the page. Playlist pages have no menu.
-  var RIM = 'inset 0 1px rgba(255, 255, 255, .45), inset 0 0 0 1px rgba(255, 255, 255, .14)';
+  // Light on the edge of the glass: most at the top left, some at the bottom right.
+  var RIM = 'inset .07vw .07vw .04vw rgba(255, 255, 255, .5), inset -.06vw -.06vw .04vw rgba(255, 255, 255, .26), ' +
+    'inset 0 0 .8vw rgba(255, 255, 255, .1)';
+  var SHINE = 'linear-gradient(135deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .06) 45%, rgba(255, 255, 255, .13))';
   var PAGE = 'ytlr-tv-browse-renderer > ytlr-tv-surface-content-renderer';
-  var DIM = 'linear-gradient(rgba(10, 10, 14, .55), rgba(10, 10, 14, .7))';
-  var PANEL = 'background: rgba(38, 38, 46, .92); box-shadow: ' + RIM;
-  var BUTTON = 'background: rgba(255, 255, 255, .13)';
-  var FOCUSED = 'background: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, .24)); box-shadow: ' +
-    RIM + ', 0 .4vw 1.6vw rgba(0, 0, 0, .35)';
+  var PANEL = 'background: ' + SHINE + ', rgba(38, 38, 46, .9); box-shadow: ' + RIM + ', 0 .6vw 2.4vw rgba(0, 0, 0, .35)';
+  var BUTTON = 'background: ' + SHINE;
+  var FOCUSED = 'background: linear-gradient(135deg, rgba(255, 255, 255, .58), rgba(255, 255, 255, .26) 50%, rgba(255, 255, 255, .42)); box-shadow: ' +
+    RIM + ', 0 .5vw 1.8vw rgba(0, 0, 0, .35)';
   // Over a video, which can be white.
-  var ON_VIDEO = 'background: rgba(24, 24, 30, .5); box-shadow: ' + RIM;
+  var ON_VIDEO = 'background: linear-gradient(135deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .02) 45%, rgba(255, 255, 255, .07)), rgba(24, 24, 30, .5); box-shadow: ' + RIM;
   // YouTube draws black boxes behind these on slower devices.
   var TEXT_ON_VIDEO = [
     'ytlr-pivot ytlr-shelf-header ytlr-avatar-lockup', 'ytlr-pivot ytlr-shelf-header ytlr-avatar-lockup-renderer',
@@ -1885,7 +2193,9 @@
   var GROUPS = ['ytlr-player-actions-container > div:last-child > div', 'ytlr-segmented-buttons-view-model'];
   // Quick at first, then settling.
   var EASE = 'cubic-bezier(.2, 0, 0, 1)';
-  var BLUR = 'backdrop-filter: blur(24px) saturate(130%)';
+  // A little too far, and back.
+  var SPRING = 'cubic-bezier(.3, 1.5, .5, 1)';
+  var BLUR = 'backdrop-filter: blur(24px) saturate(160%)';
 
   function glass(selector, rules) {
     return '.liquid-glass ' + selector + ' { ' + rules.replace(/;|$/g, ' !important;') + ' }';
@@ -1957,11 +2267,25 @@
     '.is-starting video { visibility: hidden !important }' +
     '.is-starting ytlr-player::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: linear-gradient(#212121, #0f0f0f) }' +
     '.is-starting ytlr-pivot { opacity: 0 !important }' +
+    // YouTube's messages stay for seconds, and would be over the list. Below it is room.
+    '.has-queue yt-overlay-toast-renderer { margin-top: 43.2vw }' +
     '#start-cover { display: none; position: fixed; z-index: 97; left: 18.65vw; top: 15.3vw; width: 18.75vw; height: 18.75vw; border-radius: .7vw; background: #222 center / cover; pointer-events: none }' +
     '[dir=rtl] #start-cover { left: auto; right: 18.65vw }' +
     '.is-starting.has-queue #start-cover { display: block }' +
     '.has-album #start-cover { left: 13.4vw; top: 5vw; width: 29.2vw; height: 29.2vw }' +
     '.has-album [dir=rtl] #start-cover { left: auto; right: 13.4vw }' +
+    '#start-info { position: fixed; z-index: 97; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; color: #f1f1f1; font-family: Roboto, "Noto Sans", Arial, sans-serif; text-shadow: 0 0 .1vw #000, 0 0 .4vw rgba(0, 0, 0, .6) }' +
+    '#start-info > b, #start-info > span { position: absolute; left: 5vw; width: 44vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }' +
+    '#start-info > b { top: 5vw; font: 700 2.25vw/2.9vw Roboto, "Noto Sans", Arial, sans-serif } #start-info > span { top: 8.5vw; font-size: 1.25vw; line-height: 1.8vw }' +
+    '[dir=rtl] #start-info > b, [dir=rtl] #start-info > span { left: auto; right: 5vw }' +
+    '.has-album #start-info > b, .has-album #start-info > span { display: none }' +
+    '#start-info:not(.title) > b, #start-info:not(.title) > span, #start-info:not(.buttons) > s, #start-info:not(.buttons) > i { display: none }' +
+    '.no-title ytlr-watch-metadata { opacity: 0 !important }' +
+    '.has-queue.no-title #queue { opacity: 1 } html:not(.has-queue) #start-info { display: none }' +
+    '#start-info > .main::before { content: ""; position: absolute; left: 1.9vw; top: 1.75vw; width: .35vw; height: 1.5vw; border: solid #0f0f0f; border-width: 0 .42vw }' +
+    '#start-info > s { position: absolute; left: 5vw; right: 5vw; top: 36.9vw; height: .42vw; border-radius: .2vw; background: rgba(255, 255, 255, .3) }' +
+    '#start-info > i { position: absolute; top: 41vw; width: 3.75vw; height: 3.75vw; margin: -1.875vw 0 0 -1.875vw; border-radius: 50%; background: rgba(255, 255, 255, .1) }' +
+    '#start-info > .main { width: 5vw; height: 5vw; margin: -2.5vw 0 0 -2.5vw; background: #f1f1f1 }' +
     '#picture { position: fixed; z-index: 98; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none }' +
     '#queue { display: none; position: fixed; z-index: 99; left: 54vw; top: 5vw; width: 41vw; height: 27.2vw; overflow: hidden;' +
     ' color: #fff; font: 1.25vw/1.3 Roboto, "Noto Sans", Arial, sans-serif; transition: opacity .4s; padding: .5vw;' +
@@ -2016,12 +2340,34 @@
     'ytlr-guide-entry-renderer:hover ytlr-button:not(.zylon-focus) { background: rgba(255, 255, 255, .1) !important }'
     // Liquid Glass. YouTube's class names change, so this goes by element names.
     // The player page has no background, as the TV shows the video behind it.
-    + '#cover-background { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1 }' +
+    // Movement, all of it done by the TV's graphics chip. Off with Animations.
+    + '.is-lively ytlr-tile-renderer > ytlr-tile-header-renderer, .is-lively yt-button-container, .is-lively ytlr-text-box { transition: transform .28s ' + SPRING + ' }' +
+    '.is-lively ytlr-tile-renderer.zylon-focus > ytlr-tile-header-renderer { transform: scale(1.045) }' +
+    // The edge of a playlist's songs is right beside them.
+    'ytlr-two-column-renderer ytlr-tile-header-renderer { transform-origin: 0 50% } [dir=rtl] ytlr-two-column-renderer ytlr-tile-header-renderer { transform-origin: 100% 50% }' +
+    '.is-lively ytlr-two-column-renderer ytlr-tile-renderer.zylon-focus > ytlr-tile-header-renderer { transform: scale(1.015) }' +
+    '.is-lively.is-pressed.is-pressed ytlr-tile-renderer.zylon-focus > ytlr-tile-header-renderer { transform: scale(.97); transition-duration: .09s }' +
+    '.is-lively ytlr-audio-player-overlay ytlr-thumbnail-details { transition: transform .45s ' + SPRING + ' }' +
+    '.is-lively.is-paused ytlr-audio-player-overlay ytlr-thumbnail-details { transform: scale(.9) !important }' +
+    '@keyframes page-comes { from { opacity: 0; transform: translateY(1.6vw) } }' +
+    '.is-lively ytlr-tv-browse-renderer { animation: page-comes .32s ' + EASE + ' }' +
+    '@keyframes list-comes { from { opacity: 0; transform: translateX(2.4vw) } }' +
+    '.is-lively #queue, .is-lively #album { animation: list-comes .34s ' + EASE + ' }' +
+    '@keyframes cover-comes { from { opacity: 0; transform: scale(.86) } }' +
+    '.is-lively #start-cover { animation: cover-comes .34s ' + SPRING + ' }'
+    // Liquid Glass' layer of colour.
+    + '#cover-background { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none }' +
+    '#cover-background > canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100% }' +
+    // In the player: over the video, and under YouTube's player without video.
+    '.liquid-glass.is-lit body #cover-background { display: block; z-index: 1 }' +
+    '.is-lit.is-switching #cover-background { animation: comes .25s ease-out }' +
+    '.liquid-glass.is-lit.is-held body #cover-background { z-index: 97 }' +
+    glass('ytlr-audio-player-overlay', 'background: none').replace('.liquid-glass', '.liquid-glass.is-lit') +
     '.liquid-glass body:not(.WEB_PAGE_TYPE_WATCH) #cover-background { display: block }' +
     glass('body:not(.WEB_PAGE_TYPE_WATCH) #container', 'background: none') +
-    // These pages have the player behind them, so they need their own.
-    // YouTube decides where on the page it goes, usually along the bottom.
-    glass('ytlr-surface-page::before', 'background: #0f0f0f; filter: blur(5vw) saturate(150%); transform: scale(1.3)') +
+    glass('ytlr-surface-page::before', 'background: none') +
+    // Some pages have their cover here, over the whole screen.
+    glass('ytlr-surface-page', 'background: none') +
     glass('ytlr-welcome-immersive-value-prop', 'background: none') +
     glass('ytlr-tv-secondary-nav-renderer > div > div', 'background: none') +
     glass('ytlr-guide-response > div', 'background: rgba(26, 26, 32, .88); box-shadow: inset -1px 0 rgba(255, 255, 255, .22)') +
@@ -2052,7 +2398,10 @@
     glass('ytlr-player-actions-container > div:last-child > div [data-moved=repeat] yt-button-container:not(.zylon-focus)', ON_VIDEO) +
     glass('ytlr-button.zylon-focus', FOCUSED) +
     // The left menu draws the highlight in its own element, behind the button.
-    glass('ytlr-guide-entry-renderer.zylon-focus > div > div', FOCUSED) +
+    glass('ytlr-guide-entry-renderer.zylon-focus > div > div', FOCUSED + '; border-radius: 1.4vw') +
+    // YouTube's grey is for a black background.
+    glass('ytlr-tile-renderer:not(.zylon-focus) ytlr-tile-metadata-renderer yt-formatted-string', 'color: rgba(255, 255, 255, .78)') +
+    glass('ytlr-tile-renderer.zylon-focus ytlr-tile-metadata-renderer ytlr-line yt-formatted-string', 'color: rgba(255, 255, 255, .85)') +
     glass('ytlr-guide-entry-renderer ytlr-button.zylon-focus', 'background: none; box-shadow: none') +
     glass('ytlr-button.zylon-focus *', 'color: #fff') +
     glass('yt-button-container.zylon-focus', FOCUSED) + glass('yt-button-container.zylon-focus *', 'color: #fff') +
@@ -2060,7 +2409,16 @@
     glass('.WEB_PAGE_TYPE_WATCH yt-button-container.zylon-focus *', 'color: #0f0f0f') +
     // No blur of its own: the background behind it is blurred already, and blurring
     // it here slows down everything that moves.
-    glass('body:not(.WEB_PAGE_TYPE_WATCH) ytlr-guide-response > div', 'background: rgba(40, 40, 50, .4)') +
+    glass('body:not(.WEB_PAGE_TYPE_WATCH) ytlr-guide-response > div', 'background: none; box-shadow: none') +
+    // The menu floats over the page, with room around it: one glass for the icons, and
+    // YouTube's sliding one for the open menu.
+    '.liquid-glass ytlr-guide-response > div[idomkey]:first-of-type::before, .liquid-glass ytlr-guide-response > div:nth-last-of-type(2)::before { content: ""; position: absolute; top: 1.2vw; bottom: 1.2vw; left: .8vw; right: -.35vw;' +
+    ' border-radius: 2vw; background: ' + SHINE + ', rgba(30, 30, 38, .34); box-shadow: ' + RIM + ', 0 .6vw 2.4vw rgba(0, 0, 0, .25); transition: opacity .2s }' +
+    '.liquid-glass ytlr-guide-response.zylon-focus > div[idomkey]:first-of-type::before, .liquid-glass ytlr-guide-response:not(.zylon-focus) > div:nth-last-of-type(2)::before { opacity: 0 }' +
+    glass('#now-playing', 'background: ' + SHINE + ', rgba(44, 44, 54, .82); box-shadow: ' + RIM + ', 0 .4vw 1.6vw rgba(0, 0, 0, .3)') +
+    glass('#now-playing.song', 'box-shadow: 0 0 0 .25vw #fff') +
+    glass('#start-info > i:not(.main)', ON_VIDEO) +
+    glass('#queue .playing', 'background: ' + SHINE + ', rgba(255, 255, 255, .06); box-shadow: ' + RIM) +
     // With animations there's a wider one behind it, for a soft edge.
     glass('body ytlr-guide-response > div[idomkey]:first-of-type', 'background: none; box-shadow: none') +
     // So covers scrolled out of the way don't show through it. It's 8.125vw wide.
@@ -2075,7 +2433,13 @@
     document.documentElement.appendChild(style);
     markMenu();
     setGlass(chosenGlass());
-    if (document.body) new MutationObserver(showGlass).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    if (chosenAnimations() === '1') document.documentElement.classList.add('is-lively');
+    if (!document.body) return;
+    new MutationObserver(showGlass).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    // The held picture of the player needs the colours right behind it.
+    new MutationObserver(function () {
+      document.documentElement.classList[document.getElementById('picture') ? 'add' : 'remove']('is-held');
+    }).observe(document.body, { childList: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addStyle);
   else addStyle();
@@ -2154,7 +2518,11 @@
         return isNew;
       });
     });
-    coming = { list: list, at: Date.now(), songs: songs[0].length ? songs[0] : songs[1] };
+    songs = songs[0].length ? songs[0] : songs[1];
+    // A radio starts with the song you opened.
+    var id = playingId();
+    if (!songs.length && /^RD/.test(list)) songs = songsHere.concat(songsBefore).filter(function (one) { return one.id === id; }).slice(0, 1);
+    coming = { list: list, at: Date.now(), songs: songs };
     queueChanged = true;
   }
   window.addEventListener('hashchange', noteComing);
@@ -2219,7 +2587,8 @@
   }
 
   function keepControls() {
-    var player = /^#\/watch/.test(window.location.hash) && audioPlayer();
+    var player = /^#\/watch/.test(window.location.hash) && (audioPlayer() ||
+      (startedAt && savedMode() === 'AUDIO' && document.querySelector('ytlr-watch-default')));
     if (!player) return;
     var move = document.createEvent('Event');
     // It doesn't bubble, so it's only for the player itself.
@@ -2227,7 +2596,7 @@
     player.dispatchEvent(move);
     var buttons = document.querySelector('ytlr-player-actions-container');
     if (!buttons || isShown(buttons) || !playerHasFocus() ||
-      document.querySelector('ytlr-pivot.zylon-focus') || Date.now() - shownAt < (change ? 400 : 3000)) return;
+      document.querySelector('ytlr-pivot.zylon-focus') || Date.now() - shownAt < (change || Date.now() - openedAt < 8000 ? 400 : 3000)) return;
     shownAt = Date.now();
     pressing = true;
     press(DOWN);
@@ -2672,13 +3041,13 @@
     var watching = /^#\/watch/.test(window.location.hash) && (isEarly || queue.length > 0) &&
       // YouTube's own row is better than a list without names.
       queue.filter(function (item) { return item.title; }).length * 2 >= queue.length;
-    // Not over lyrics, messages, or anything YouTube opens on top of the player.
+    // Not over lyrics, or anything YouTube opens on top of the player.
     var show = ((change || soon) && queue.length > 0) || watching && (root.contains('is-starting') || isShown(document.querySelector('ytlr-audio-player-overlay'))) &&
       !isShown(document.querySelector('ytlr-lyrics-container')) &&
-      !isShown(document.querySelector('yt-overlay-toast-renderer')) &&
       playerHasFocus();
     var isAlbum = ALBUM.test(queueId);
     root[show ? 'add' : 'remove']('has-queue');
+    lightPlayer();
     root[show && isAlbum ? 'add' : 'remove']('has-album');
     root[show && isAlbum && (isEarly || albumName) ? 'add' : 'remove']('has-album-name');
     keepControls();
@@ -2731,7 +3100,10 @@
       }
     }
   }
-  setInterval(showQueue, 500);
+  setInterval(function () {
+    showQueue();
+    if (startInfo && startInfo.parentNode) showInfo();
+  }, 500);
 
   // A song and its video are two separate videos to YouTube, so switching between them
   // loads the other one. This has YouTube's player get it ready while the first plays.
@@ -2831,6 +3203,12 @@
     };
     var fits = songsHere.filter(isIt);
     if (!fits.length) fits = songsBefore.filter(isIt);
+    // YouTube can draw some texts together, or others than it sent.
+    if (!fits.length) {
+      var drawn = tile.innerHTML;
+      fits = songsHere.filter(function (one) { return drawn.indexOf('/vi/' + one.id + '/') >= 0; });
+    }
+    if (!fits.length) fits = songsHere.filter(function (one) { return one.title && texts.indexOf(one.title) >= 0; });
     return fits.length && fits.every(function (one) { return one.id === fits[0].id; }) ? fits[0] : null;
   }
 
@@ -2841,17 +3219,31 @@
       stoppedAt = Date.now();
       return;
     }
-    if (!tile || !stoppedAt || Date.now() - stoppedAt < 350) return;
+    if (!tile || !stoppedAt || Date.now() - stoppedAt < 200) return;
     stoppedAt = 0;
     var player = document.getElementById('ytlr-player__player-container-player');
     var item = player && player.preloadVideoByPlayerVars && songOf(tile);
-    if (item) makeReady(player, { id: item.id, list: item.list, command: item.command }, true);
+    if (!item) return;
+    makeReady(player, { id: item.id, list: item.list, command: item.command }, true);
+    askEarly(item);
   }
   setInterval(function () {
     try {
       readyOnPage();
     } catch (e) { /* it only loads slower */ }
   }, 150);
+
+  // You can press OK before you've been on it for a moment. YouTube opens it when you let go.
+  function askNow(event) {
+    if (pressing || /^#\/watch/.test(window.location.hash) || (event.type === 'keydown' && !isOK(event))) return;
+    try {
+      var tile = document.querySelector('ytlr-tile-renderer.zylon-focus, ytlr-lockup-view-model.zylon-focus');
+      var item = tile && songOf(tile);
+      if (item) askEarly(item);
+    } catch (e) { /* YouTube asks as usual */ }
+  }
+  window.addEventListener('keydown', askNow, true);
+  window.addEventListener('mousedown', askNow, true);
 
   // YouTube's player keeps only the last few.
   var goesTo = null;
