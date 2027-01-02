@@ -59,6 +59,10 @@ This project is not affiliated with or endorsed by Google or LG.
   so they open without the wait. Liking a song or changing a playlist has them asked for again.
 - Settings has Load times: for 15 seconds after a song or page opens, it shows how long that took
   and what it waited for. It's off until you turn it on.
+  In the player it also shows how long it takes to move between buttons.
+- Settings has Sound first, a test: with video on, the music starts with the cover while the TV
+  gets its video decoder going, and the picture takes over without a break. It's the same sound,
+  loaded once. If the two don't line up twice in a row, it stops trying until you turn it on again.
 - Settings has a Liquid Glass theme: off, only in the player, or everywhere. It's off
   until you choose. Its background comes from the cover you're on.
 - The names it adds are in the TV's language, or English if there's no translation.
@@ -86,7 +90,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.27.2_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.28.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -96,7 +100,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.27.2_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.27.2_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.28.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 

@@ -325,12 +325,12 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
       event.keyCode = 13;
       document.body.dispatchEvent(event);
     }, at);
-    const off = [5, 'Liquid Glass: Off', 0, false];
-    const on = [5, 'Liquid Glass: Everywhere', 2, true];
+    const off = [6, 'Liquid Glass: Off', 0, false];
+    const on = [6, 'Liquid Glass: Everywhere', 2, true];
     assert.deepEqual(await state(), off);
     await press(1);
     const glass = () => page.evaluate(() => document.documentElement.classList.contains('liquid-glass'));
-    assert.deepEqual(await state(), [5, 'Liquid Glass: Player only', 1, false]);
+    assert.deepEqual(await state(), [6, 'Liquid Glass: Player only', 1, false]);
     assert.equal(await glass(), false, 'not outside the player');
     await page.evaluate(() => { document.body.className = 'WEB_PAGE_TYPE_WATCH'; });
     assert.equal(await glass(), true, 'in the player');
@@ -1298,6 +1298,60 @@ test('without video, only the sound is loaded, and the picture when there is som
     assert.deepEqual(await load('third'), ['third picture'], 'after two of them it stays that way');
     await page.evaluate(() => tell('onError', 6));
     assert.deepEqual([await calls(), await errors()], [[], [6]], 'this one is a real one');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('sound first is off until you turn it on, and leaves a player it cannot help alone', async () => {
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body>
+      <div id="ytlr-player__player-container-player"><video></video></div><ytlr-watch-default class="zylon-focus"></ytlr-watch-default>` }));
+    await addUserScript(page);
+    for (const mode of [null, '1']) {
+      await page.goto('https://www.youtube.com/tv?' + Math.random() + '#/watch?v=one&list=PL1');
+      await page.evaluate((m) => { localStorage.clear(); localStorage.songMode = 'VIDEO'; if (m) localStorage.soundFirst = m; }, mode);
+      await page.evaluate(fakePlayer);
+      const result = await page.evaluate(async () => {
+        const mixers = [];
+        const Real = AudioContext;
+        window.AudioContext = function () { mixers.push(1); return new Real(); };
+        const video = document.querySelector('video');
+        const source = new MediaSource();
+        app.loadVideoByPlayerVars({ video_id: 'one', list: 'PL1' });
+        video.src = URL.createObjectURL(source);
+        await new Promise((done) => source.addEventListener('sourceopen', done));
+        const buffer = source.addSourceBuffer('audio/webm; codecs="opus"');
+        buffer.appendBuffer(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]));
+        await new Promise((done) => setTimeout(done, 300));
+        app.loadVideoByPlayerVars({ video_id: 'two', list: 'PL1' });
+        app.pauseVideo();
+        return { calls, mixers: mixers.length, muted: video.muted, own: video.hasOwnProperty('muted'), rate: video.playbackRate, cover: !!document.querySelector('#wait-cover') };
+      });
+      assert.deepEqual(result, { calls: ['one picture', 'two picture'], mixers: mode ? 1 : 0, muted: false, own: false, rate: 1, cover: false });
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test('with Load times on, moving between buttons shows how long that takes', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body><div id="ytlr-player__player-container-player"></div>
+      <ytlr-watch-default><button class="zylon-focus">a</button><button>b</button></ytlr-watch-default>
+      <script>addEventListener('keydown', () => setTimeout(() => document.querySelectorAll('button').forEach((b) => b.classList.toggle('zylon-focus')), 100));</script>` }));
+    await addUserScript(page);
+    await page.goto('https://www.youtube.com/tv#/watch?v=one');
+    await page.evaluate(() => { localStorage.loadTimes = '1'; });
+    await page.evaluate(fakePlayer);
+    for (let i = 0; i < 4; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(250); }
+    await page.waitForFunction(() => /^Button presses: 4 /.test((document.querySelector('#load-times') || {}).textContent), null, { timeout: 4000 });
+    const moved = Number(/Moved after: ([\d.]+)/.exec(await page.textContent('#load-times'))[1]);
+    assert.ok(moved >= 0.1 && moved < 0.4, String(moved));
   } finally {
     await browser.close();
   }
