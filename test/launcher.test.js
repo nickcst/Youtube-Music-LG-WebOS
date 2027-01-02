@@ -1204,12 +1204,15 @@ test('the title and list are asked for before the song plays, and nothing of the
     await wait('two');
     assert.deepEqual([await asked(), await line()], [[], 0], 'the sound goes first');
     await page.waitForTimeout(900);
+    assert.deepEqual(await asked(), [], 'nor while the TV still lets go of the old song');
+    await page.evaluate(() => document.querySelector('video').dispatchEvent(new Event('loadstart')));
+    await page.waitForTimeout(500);
     assert.deepEqual(await asked(), ['two'], 'once, though it still does not play');
     await plays();
     await page.waitForTimeout(700);
     assert.deepEqual([await asked(), await line()], [['two'], 50], 'the bar is back when it plays');
     await wait('three');
-    await page.evaluate(() => leave());
+    await page.evaluate(() => { leave(); document.querySelector('video').dispatchEvent(new Event('loadstart')); });
     await page.waitForTimeout(900);
     assert.deepEqual(await asked(), [], 'not when YouTube no longer waits for it');
   } finally {

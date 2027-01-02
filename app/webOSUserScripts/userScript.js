@@ -4739,9 +4739,9 @@
       if (type === 'onPlaybackPauseAtStart') askSooner(listener);
       if (type !== 'onError' || typeof listener !== 'function') return own.addEventListener.apply(null, arguments);
       // While it's tried in another way, there's nothing wrong yet.
-      listener.hears = listener.hears || function () {
+      listener.hears = listener.hears || function (error) {
         if (soundRetried && Date.now() - soundRetried.at < 300) return;
-        if (!retrySound()) return listener.apply(this, arguments);
+        if (!retrySound(error && error.data !== undefined ? error.data : error)) return listener.apply(this, arguments);
       };
       return own.addEventListener(type, listener.hears);
     };
@@ -4815,13 +4815,14 @@
   // ready, which takes a while, so that's when they're asked for here, by telling YouTube the
   // latter.
   var JUST_GOES_ON = /^\s*(function\s*\w*\s*\(\)|\(\)\s*=>)\s*\{?\s*\w+\(\);?\s*\}?\s*$/;
-  var ASK_AFTER = 600;
+  var ASK_AFTER = 2500;
+  var loadStartAt = 0;
   var toAsk = null;
 
   function askSooner(listener) {
     if (typeof listener !== 'function' || !JUST_GOES_ON.test(Function.prototype.toString.call(listener))) return;
     clearTimeout(toAsk && toAsk.timer);
-    toAsk = { listener: listener, timer: setTimeout(askAboutSong, ASK_AFTER) };
+    toAsk = { listener: listener, timer: setTimeout(askAboutSong, loadStartAt > songAt ? Math.max(0, loadStartAt + 330 - Date.now()) : ASK_AFTER) };
   }
 
   function askAboutSong() {
@@ -4839,6 +4840,7 @@
   // With a fast decoder the sound comes right after these, and goes first.
   [['loadstart', 330], ['loadedmetadata', 250]].forEach(function (step) {
     document.addEventListener(step[0], function () {
+      if (step[0] === 'loadstart') loadStartAt = Date.now();
       if (!toAsk) return;
       clearTimeout(toAsk.timer);
       toAsk.timer = setTimeout(askAboutSong, step[1]);
@@ -4929,8 +4931,12 @@
   // does work, and more than once, it's no longer tried for a while.
   var soundRetried = null;
 
-  function retrySound() {
+  function retrySound(failure) {
     if (!sound || sound.plays) return false;
+    if (timing) {
+      timing.retried = Date.now() - timing.from;
+      timing.failure = failure === undefined ? 'no sound' : 'error ' + failure;
+    }
     soundRetried = { id: sound.id, at: Date.now() };
     loadPicture(sound.id);
     return true;
@@ -5018,7 +5024,11 @@
   // What the TV's own player does in the meantime.
   [['emptied', 'Old song gone'], ['loadstart', 'New song set'], ['loadedmetadata', 'First data in'], ['canplay', 'Can play']].forEach(function (step) {
     document.addEventListener(step[0], function () {
-      if (timing) timing.steps[step[1]] = Date.now() - timing.from;
+      if (!timing) return;
+      // More than once when the song is loaded again.
+      var name = step[1];
+      for (var i = 2; timing.steps[name] !== undefined && i < 4; i++) name = step[1] + ' (' + i + ')';
+      timing.steps[name] = Date.now() - timing.from;
     }, true);
   });
 
@@ -5061,10 +5071,19 @@
       'Song details: ' + first(/youtubei\/v1\/player/),
       'First music data: ' + first(/videoplayback|initplayback/),
       'Channel sign-in: ' + (one.other ? 'yes' : 'no'),
-      'Kind: ' + kindOf(one.id)].concat(Object.keys(one.steps).map(function (name) {
+      'Kind: ' + kindOf(one.id),
+      'Sound alone: ' + whySound(one)].concat(Object.keys(one.steps).map(function (name) {
         return name + ': ' + seconds(one.steps[name]);
       }), lastError ? 'Error: ' + String(lastError).slice(0, 90) : []));
     performance.clearResourceTimings();
+  }
+
+  function whySound(one) {
+    if (sound && sound.id === one.id) return 'yes';
+    if (one.retried) return 'failed after ' + (one.retried / 1000).toFixed(2) + ' s (' + one.failure + ')';
+    if (isSeamless()) return 'no, Seamless switching is on';
+    if (soundFailed()) return 'no, it failed before';
+    return modeNow() === 'AUDIO' ? 'no, not known as music' : 'no, video is on';
   }
 
   function showTimes(lines) {
