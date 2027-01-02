@@ -1,5 +1,7 @@
 # YouTube Music launcher for LG webOS (unofficial)
 
+**[See the website](https://nickcst.github.io/Youtube-Music-LG-WebOS/)**, with a player you can try and the download.
+
 An unofficial `.ipk` that opens the Music section of YouTube's TV app on LG
 webOS TVs. The launcher checks the connection, then opens Google's own page.
 Browsing, sign-in, playback, ads and Premium features all come from that page.
