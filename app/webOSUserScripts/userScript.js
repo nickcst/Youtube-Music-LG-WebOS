@@ -4786,12 +4786,12 @@
   }
 
   function helpsFirst() {
-    return numberIn('firstMissed', 0) < FIRST_MISSES || Date.now() - numberIn('firstMissedAt', 0) > 7 * 86400000;
+    return numberIn('pictureMissed', 0) < FIRST_MISSES || Date.now() - numberIn('pictureMissedAt', 0) > 7 * 86400000;
   }
 
   function noteFirst(isGood) {
-    keepNumber('firstMissed', isGood ? 0 : numberIn('firstMissed', 0) + 1);
-    if (!isGood) keepNumber('firstMissedAt', Date.now());
+    keepNumber('pictureMissed', isGood ? 0 : numberIn('pictureMissed', 0) + 1);
+    if (!isGood) keepNumber('pictureMissedAt', Date.now());
   }
 
   // A TV can stand still for seconds while it opens this, so that's done before YouTube's
@@ -4811,9 +4811,9 @@
 
   function startFirst(vars) {
     if (!mixer || !vars || !vars.video_id || vars.audio_only || vars.is_inline_playback_no_ad || vars.start > 0 ||
-      document.hidden || !helpsFirst()) return;
+      document.hidden || modeNow() !== 'VIDEO' || !helpsFirst()) return;
     if (mixer.state === 'suspended') mixer.resume();
-    first = { id: vars.video_id, at: Date.now(), parts: [], size: 0, decoded: 0, samples: [], rate: 1 };
+    first = { id: vars.video_id, at: Date.now(), parts: [], size: 0, decoded: 0, samples: [] };
     first.timer = setInterval(stepFirst, 20);
   }
 
@@ -4942,54 +4942,76 @@
     if (document.hidden || video !== videoIn() || video.error) return endFirst();
     var now = firstTime();
     if (!one.goesTo) {
-      if (video.readyState < 1) return;
-      one.goesTo = now + numberIn('firstDelay', 2);
-      one.soughtAt = now;
-      // Before it has shown anything, so it only gets ready once.
-      seekPicture(one.goesTo, true);
+      if (video.readyState >= 1) goAhead(one, now, numberIn('pictureDelay', 1.3));
       return;
     }
-    if (video.readyState < 3 || video.seeking || video.paused) return;
+    var at = video.currentTime;
+    // It waits until the sound gets there.
+    if (one.isHeld) {
+      if (now >= at - one.early) runOn(one, now);
+      // YouTube may have started it meanwhile.
+      else if (!isPaused.call(video)) video.pause();
+      return;
+    }
+    if (video.readyState < 3 || video.seeking || video.paused) {
+      if (now - one.soughtAt > 8) handOver(now - at);
+      return;
+    }
     if (!one.readyAt) {
       one.readyAt = now;
+      if (one.ahead === undefined) one.ahead = at - now;
       // How long this TV takes, for the next song.
-      keepNumber('firstDelay', Math.max(.2, Math.min(4, now - one.soughtAt)).toFixed(2));
+      if (!one.tries) keepNumber('pictureDelay', Math.max(.2, Math.min(5, now - one.soughtAt + .15)).toFixed(2));
+      if (at > now + .05) return hold(one);
     }
     // A TV may only tell where it is a few times a second, so this looks when it has moved.
-    var at = video.currentTime;
     if (at !== one.lastAt) {
+      if (one.lastAt !== undefined) one.samples.push(now - at);
       one.lastAt = at;
-      one.samples.push({ off: now - at, at: now });
     }
-    one.samples = one.samples.filter(function (sample) { return now - sample.at < .4; });
-    if (now - one.readyAt < .15 || one.samples.length < 2) {
-      if (now - one.readyAt > 3) handOver(now - at);
+    if (one.samples.length < 3 || now - one.ranAt < .25) {
+      if (now - (one.ranAt || one.readyAt) > 1.5) handOver(now - at);
       return;
     }
-    var off = middle(one.samples.map(function (sample) { return sample.off; }));
-    one.off = off;
-    if (Math.abs(off) < .015 && one.rate === 1 && now - one.ratedAt > .4) return handOver(off);
-    if (now - one.readyAt > 7 || now > one.decoded - .3) return handOver(off);
-    // Muted and behind the cover, it can go slower or faster until it's there.
-    if (one.ratedAt !== undefined && now - one.ratedAt < (one.rateFor || 0)) return;
-    if (one.rate !== 1) {
-      setRate(one, 1, now, .45);
-    } else if (Math.abs(off) >= .015) {
-      // Each change of speed costs a player a moment. What's left over the last time tells how much.
-      if (one.aimed) one.lost = (one.lost || 0) + off;
-      var left = off + (one.lost || 0);
-      var rate = left > .25 ? 1.5 : left > 0 ? 1.1 : left < -.25 ? .5 : .9;
-      var time = left / (rate - 1);
-      one.aimed = time <= 2.5;
-      setRate(one, rate, now, Math.min(2.5, time));
-    } else if (one.ratedAt === undefined) setRate(one, 1, now, .45);
+    var off = middle(one.samples);
+    // How much sooner it has to be let go, for this song and the next ones.
+    if (one.ranAt !== undefined) {
+      one.early = Math.max(0, Math.min(1, one.early + off));
+      keepNumber('pictureEarly', one.early.toFixed(3));
+    }
+    if (Math.abs(off) < .03 || one.tries > 3 || now > one.decoded - 1) return handOver(off);
+    one.tries++;
+    if (off < 0) hold(one);
+    else goAhead(one, now, .8);
   }
 
-  function setRate(one, rate, now, time) {
-    one.rate = one.video.playbackRate = rate;
-    one.ratedAt = now;
-    one.rateFor = time;
+  // The picture starts where the sound will be by the time it's ready.
+  function goAhead(one, now, delay) {
+    if (one.early === undefined) one.early = numberIn('pictureEarly', .05), one.tries = 0;
+    one.goesTo = now + delay;
+    one.soughtAt = now;
+    one.readyAt = one.lastAt = one.ranAt = undefined;
     one.samples = [];
+    seekPicture(one.goesTo, true);
+  }
+
+  var isPaused = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'paused').get;
+
+  // YouTube doesn't get to know of this either, or its button would change.
+  function hold(one) {
+    one.isHeld = true;
+    Object.defineProperty(one.video, 'paused', { configurable: true, get: function () { return false; } });
+    one.video.pause();
+  }
+
+  function runOn(one, now) {
+    one.isHeld = false;
+    one.ranAt = now;
+    one.lastAt = undefined;
+    one.samples = [];
+    var playing = one.video.play();
+    if (playing && playing.catch) playing.catch(function () { /* it's over already */ });
+    delete one.video.paused;
   }
 
   function middle(numbers) {
@@ -5002,9 +5024,9 @@
     first = null;
     clearInterval(one.timer);
     var isGood = Math.abs(off) < .06;
-    noteFirst(isGood && one.readyAt > .7);
+    noteFirst(isGood);
     var video = one.video;
-    if (one.rate !== 1) video.playbackRate = 1;
+    if (one.isHeld) runOn(one, 0);
     var volume = video.volume;
     var fade = isGood ? .12 : .3;
     var from = mixer.currentTime;
@@ -5022,7 +5044,7 @@
     }, 15);
     hideWaiting();
     if (timingBox && Date.now() - one.at < 15000) {
-      timingBox.textContent += '\nPicture took over: ' + ((Date.now() - one.at) / 1000).toFixed(2) + ' s, off by ' + off.toFixed(3) + ' s';
+      timingBox.textContent += '\nPicture took over: ' + ((Date.now() - one.at) / 1000).toFixed(2) + ' s, off by ' + off.toFixed(3) + ' s\nPicture ahead: ' + (one.ahead || 0).toFixed(2) + ' s. Tries: ' + (one.tries + 1) + '. Let go early: ' + (one.early || 0).toFixed(2) + ' s';
     }
   }
 
@@ -5038,7 +5060,7 @@
       one.gain.gain.setValueAtTime(one.gain.gain.value, mixer.currentTime);
       one.gain.gain.linearRampToValueAtTime(0, mixer.currentTime + .04);
       one.source.stop(mixer.currentTime + .05);
-      if (one.rate !== 1) one.video.playbackRate = 1;
+      if (one.isHeld) runOn(one, 0);
     } catch (e) { /* it has already ended */ }
     muteVideo(one.video, false);
   }
@@ -5065,26 +5087,26 @@
     setTimeout(function () { if (hushed === one) hushed = null; }, 100);
   }
 
-  ['volumechange', 'ratechange'].forEach(function (type) {
+  ['volumechange', 'pause', 'play', 'playing'].forEach(function (type) {
     document.addEventListener(type, function (event) {
-      if (hushed && event.target === hushed.video) event.stopImmediatePropagation();
+      if (!hushed || event.target !== hushed.video) return;
+      // The first time it plays is for YouTube to know, and so is a pause that isn't from here.
+      var isOurs = type === 'volumechange' || (first && (first.isHeld || first.ranAt !== undefined));
+      if (isOurs) event.stopImmediatePropagation();
     }, true);
   });
   document.addEventListener('encrypted', endFirst, true);
-  // You pause or go elsewhere in the song.
-  ['pause', 'seeking'].forEach(function (type) {
-    document.addEventListener(type, function (event) {
-      if (!first || !first.goesTo || event.target !== first.video) return;
-      if (type === 'pause' || Math.abs(event.target.currentTime - first.goesTo) > .7) endFirst();
-    }, true);
-  });
+  // You go elsewhere in the song.
+  document.addEventListener('seeking', function (event) {
+    if (first && first.goesTo && event.target === first.video && Math.abs(event.target.currentTime - first.goesTo) > .7) endFirst();
+  }, true);
 
   // The cover, until the picture is there.
   var waitBox = null;
 
   function showWaiting(id) {
     var place = document.getElementById('ytlr-player__player-container-player');
-    if (!place || isShown(document.querySelector('ytlr-audio-player-overlay'))) return;
+    if (!place || modeNow() !== 'VIDEO' || isShown(document.querySelector('ytlr-audio-player-overlay'))) return;
     waitBox = waitBox || boxWith('wait-cover', ['div']);
     waitBox.className = '';
     waitBox.firstChild.style.background = '#222';

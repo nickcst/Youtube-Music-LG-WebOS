@@ -1308,7 +1308,7 @@ test('the sound goes first only with video on, and a player it cannot help is le
       await page.evaluate((m) => {
         localStorage.clear();
         localStorage.songMode = m === 'AUDIO' ? m : 'VIDEO';
-        if (m === 'missed') { localStorage.firstMissed = 2; localStorage.firstMissedAt = Date.now(); }
+        if (m === 'missed') { localStorage.pictureMissed = 2; localStorage.pictureMissedAt = Date.now(); }
       }, mode);
       await page.goto('https://www.youtube.com/tv?' + Math.random() + '#/watch?v=one&list=PL1');
       await page.evaluate(fakePlayer);
