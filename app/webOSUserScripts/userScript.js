@@ -676,13 +676,18 @@
     this.nextUrl = /\/youtubei\/v1\/next(\?|$)/.test(url) ? url : null;
     this.pageUrl = /\/youtubei\/v1\/browse(\?|$)/.test(url) ? url : null;
     this.isYouTube = /\/youtubei\/v1\//.test(url);
+    this.changesPages = this.isYouTube && !ONLY_READS.test(url);
     this.isGone = false;
     this.holdBack = null;
     return openRequest.apply(this, arguments);
   };
   XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
     if (this.searchUrl || this.nextUrl || this.pageUrl) this.searchHeaders.push([name, value]);
-    if (this.isYouTube && /^authorization$/i.test(name)) signIn = value;
+    if (this.isYouTube && /^authorization$/i.test(name)) {
+      // Someone else's pages, perhaps.
+      if (signIn && signIn !== value) pages = [];
+      signIn = value;
+    }
     return setHeader.apply(this, arguments);
   };
   XMLHttpRequest.prototype.send = function (body) {
@@ -692,8 +697,12 @@
         lastNext = { url: this.nextUrl, headers: this.searchHeaders, body: body };
         noteAutoplay(body);
       }
-      if (this.pageUrl && typeof body === 'string') lastPage = { url: this.pageUrl.replace('/browse', '/next'), headers: this.searchHeaders, body: body };
+      if (this.pageUrl && typeof body === 'string') {
+        lastPage = { url: this.pageUrl.replace('/browse', '/next'), headers: this.searchHeaders, body: body };
+        if (answerPage(this, this.pageUrl, body)) return;
+      }
       if (this.nextUrl && typeof body === 'string' && answerEarly(this, body)) return;
+      if (this.changesPages) pages = [];
     } catch (e) { /* as YouTube does it */ }
     return sendRequest.apply(this, arguments);
   };
@@ -795,6 +804,138 @@
     }
     return true;
   }
+
+  // Opening a page, too, is mostly waiting for YouTube's answer. So it's asked for while
+  // you're still on its tile, and kept for a while for when you come back to it. Everything
+  // that changes something, such as a like or a song added to a playlist, throws them away.
+  var ONLY_READS = /\/v1\/((browse|next|player|search|guide|log_event|config|visitor_id|updated_metadata)(\?|$)|(account|att|player|reel|ypc)\/|([a-z_]+\/)?get_)/;
+  var PAGE_AGE = 300000;
+  // Asked for again when you're about to open one this old. Until the answer is there, it's
+  // still good enough.
+  var PAGE_IS_NEW = 30000;
+  var pages = [];
+
+  // Which page it is. The rest of what YouTube sends along doesn't change it.
+  function pageIn(body) {
+    var isPlain = body && body.browseId && body.context && Object.keys(body).every(function (key) {
+      return ['context', 'browseId', 'params', 'mdxContext', 'browseRequestSupportedMetadata'].indexOf(key) >= 0;
+    });
+    return isPlain ? stringify([body.browseId, body.params || null, body.browseRequestSupportedMetadata || null, body.context.user || null]) : null;
+  }
+
+  function isCurrent(one) {
+    // What you listened to last is in the library.
+    if (one.id === LIBRARY && one.at < songAt) return false;
+    return Date.now() - one.at < PAGE_AGE;
+  }
+
+  function keepPage(question, id) {
+    var one = pages.filter(function (each) { return each.question === question; })[0];
+    if (!one) one = { question: question, id: id, at: 0, text: null, isAsked: false, waiting: [] };
+    pages = pages.filter(function (each) { return each !== one; }).concat(one).slice(-14);
+    return one;
+  }
+
+  function askPage(to, tracking, isMenu) {
+    if (!canAnswer || !lastPage || !to || !to.browseId) return;
+    var last = parse(lastPage.body);
+    if (!last.context) return;
+    var body = { context: last.context, browseId: to.browseId };
+    if (to.params) body.params = to.params;
+    if (tracking) body.context.clickTracking = { clickTrackingParams: tracking };
+    if (!isMenu && /^VL/.test(body.browseId)) askForVersion(body);
+    var one = keepPage(pageIn(body), body.browseId);
+    if (one.isAsked || (one.text && isCurrent(one) && Date.now() - one.at < PAGE_IS_NEW)) return;
+    one.isAsked = true;
+    var request = new RealRequest();
+    request.onloadend = function () {
+      one.isAsked = false;
+      if (request.status === 200 && /"contents"/.test(request.responseText)) {
+        one.text = request.responseText;
+        one.at = Date.now();
+        loadHeading(one.text);
+      }
+      one.waiting.splice(0).forEach(function (go) { go(); });
+    };
+    openRequest.call(request, 'POST', lastPage.url.replace('/next', '/browse'), true);
+    lastPage.headers.forEach(function (header) {
+      var isSignIn = /^authorization$/i.test(header[0]);
+      setHeader.call(request, header[0], (isSignIn && signIn) || header[1]);
+    });
+    sendRequest.call(request, stringify(body));
+  }
+
+  // The big cover beside a playlist, so that it's there with the page.
+  function loadHeading(text) {
+    var at = text.indexOf('"leftColumn"');
+    var images = at < 0 ? null : /"thumbnails":\s*(\[[^\]]*\])/.exec(text.slice(at, at + 60000));
+    images = images && parse(images[1]);
+    if (images && images.length) new Image().src = images[images.length - 1].url;
+  }
+
+  function answerPage(request, url, text) {
+    var body = parse(text);
+    var question = pageIn(body);
+    if (!question) return false;
+    var one = keepPage(question, body.browseId);
+    var isSent = false;
+    notePage(body.browseId, !!one.text && isCurrent(one));
+    var send = function () {
+      if (isSent || request.isGone) return;
+      isSent = true;
+      if (one.text && isCurrent(one)) {
+        answerWith(request, one.text);
+        return;
+      }
+      // For the next time.
+      request.addEventListener('load', function () {
+        try {
+          if (request.status !== 200 || !/"contents"/.test(request.responseText)) return;
+          one.text = request.responseText;
+          one.at = Date.now();
+        } catch (e) { /* it's asked for again */ }
+      });
+      sendRequest.call(request, text);
+    };
+    if (one.isAsked && !(one.text && isCurrent(one))) {
+      one.waiting.push(send);
+      // It was asked first, so its answer is the first to come.
+      setTimeout(send, 3500);
+    } else {
+      send();
+    }
+    return true;
+  }
+
+  // The pages in the menu open as soon as you're on them, so there's no time to ask for them
+  // then. They're asked for one by one, while you use the app and nothing else happens.
+  var LIBRARY = 'FEmusic_liked_playlists';
+  var songAt = 0;
+  var lastKey = 0;
+  ['keydown', 'mousemove'].forEach(function (type) {
+    window.addEventListener(type, function () { lastKey = Date.now(); }, true);
+  });
+
+  function readyMenuPages() {
+    var quiet = Date.now() - lastKey;
+    if (document.hidden || isWatching() || !lastPage || quiet < 600 || quiet > 120000 ||
+      pages.some(function (one) { return one.isAsked; })) return;
+    var due = menuPages().filter(function (id) {
+      return !pages.some(function (one) { return one.id === id && one.text && isCurrent(one) && Date.now() - one.at < PAGE_AGE - 60000; });
+    })[0];
+    if (due) askPage({ browseId: due }, null, true);
+  }
+
+  function menuPages() {
+    return ['FEtopics_music', LIBRARY, 'FEtopics_podcasts', ADDED.FEmusic_my_charts.page].filter(function (id) {
+      return signedOut === false || !NEEDS_SIGN_IN.test(id);
+    });
+  }
+  setInterval(function () {
+    try {
+      readyMenuPages();
+    } catch (e) { /* it only loads slower */ }
+  }, 1000);
 
   // The browser itself delivers the answer, so YouTube sees an ordinary one.
   function answerWith(request, text) {
@@ -1465,6 +1606,7 @@
   function markButtons() {
     var box = document.querySelector('ytlr-player-actions-container');
     if (!box || !box.offsetWidth) return;
+    var root = document.documentElement.classList;
     var rem = window.innerWidth / 80;
     var isRtl = document.body.dir === 'rtl';
     var edges = box.getBoundingClientRect();
@@ -1493,6 +1635,7 @@
       if (old[i] === found.shuffle || old[i] === found.repeat || old[i] === found.list || (fits.repeat && old[i] === found.repeat.parentNode)) continue;
       ['data-button', 'data-moved', 'data-moved-from', 'data-on', 'data-gone'].forEach(function (name) { old[i].removeAttribute(name); });
     }
+    if (!root.contains('queue-focus') && !root.contains('is-silent')) root.remove('has-old-icon');
     noteLyrics();
     var noList = !change && !soon && !startedAt && !hasList();
     Object.keys(found).forEach(function (name) {
@@ -2837,7 +2980,7 @@
       names: [TEXT.glassOff, TEXT.on], chosen: chosenSeamless, set: setSeamless },
     { id: 'ANIMATIONS', name: TEXT.animations, about: TEXT.animationsAbout, modes: ['0', '1'],
       names: [TEXT.glassOff, TEXT.on], chosen: chosenAnimations, set: setAnimations },
-    { id: 'LOAD_TIMES', name: 'Load times', about: 'Shows what a song waits for when it opens, to find out why it is slow.',
+    { id: 'LOAD_TIMES', name: 'Load times', about: 'Shows what a song or page waits for when it opens, to find out why it is slow.',
       modes: ['0', '1'], names: [TEXT.glassOff, TEXT.on], chosen: chosenTiming, set: setTiming }
   ];
 
@@ -2994,6 +3137,9 @@
         if (!watch && (value.contents || value.continuationContents || value.onResponseReceivedActions)) {
           if (value.contents) songsBefore = songsHere.concat(songsBefore).slice(0, 400);
           songsHere = value.contents ? [] : songsHere.slice(-400);
+          if (value.contents) showPageTiming();
+          if (value.contents) tilesBefore = tilesHere.concat(tilesBefore).slice(0, 400);
+          tilesHere = value.contents ? [] : tilesHere.slice(-400);
           noteSongs(value);
         }
         // YouTube may use a page again without asking. Not these: they depend on what you
@@ -3009,6 +3155,10 @@
             function () { startWithVersion(value); },
             function () {
               answeredAt = Date.now();
+              // Drawn before the song plays, the button for that stays as it is while the list
+              // has the focus.
+              if (document.documentElement.classList.contains('is-silent')) document.documentElement.classList.add('has-old-icon');
+              if (timing) timing.steps['Title and list in'] = answeredAt - timing.from;
               // YouTube draws the buttons again now, and may hide them.
               shownAt = 0;
               answeredFor = ((value.currentVideoEndpoint || {}).watchEndpoint || {}).videoId;
@@ -3212,7 +3362,13 @@
     '.is-starting ytlr-player::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: linear-gradient(#212121, #0f0f0f) }' +
     '.is-starting ytlr-pivot { opacity: 0 !important }' +
     // That of the song before.
-    '.is-starting ytlr-progress-bar > div > div:nth-child(2), .lyrics-come ytlr-progress-bar > div > div:nth-child(2) { width: 0 !important }' +
+    '.is-starting ytlr-progress-bar > div > div:nth-child(2), .lyrics-come ytlr-progress-bar > div > div:nth-child(2), .is-silent ytlr-progress-bar > div > div:nth-child(2) { width: 0 !important }' +
+    // It's about to play, so the button is the one to pause it.
+    ['.is-silent', '.has-old-icon.queue-focus:not(.is-halted)'].map(function (root) {
+      return root + ' [idomkey=playPause] yt-icon::before { visibility: hidden }' +
+        root + ' [idomkey=playPause] yt-icon::after { content: ""; position: absolute; left: 50%; top: 50%; width: .35vw; height: 1.5vw; margin: -.75vw -.6vw; border: solid; border-width: 0 .42vw }';
+    }).join('') +
+    '.is-silent ytlr-progress-bar span, .is-silent ytlr-progress-bar ytlr-playhead { visibility: hidden !important }' +
     // YouTube's messages stay for seconds, and would be over the list. Below it is room.
     '.has-queue yt-overlay-toast-renderer { margin-top: 43.2vw }' +
     '#start-cover { display: none; position: fixed; z-index: 97; left: 18.65vw; top: 15.3vw; width: 18.75vw; height: 18.75vw; border-radius: .7vw; background: #222 center / cover; pointer-events: none }' +
@@ -3687,6 +3843,24 @@
     if (isShown(buttons)) goBackTo(place);
   }
 
+  // Changing songs, YouTube can take the times away, and it only puts them back when the bar
+  // shows again in its eyes. Until then there's a copy.
+  var timesBefore = null;
+  function timesOf(bar) {
+    var own = bar.querySelector('[data-own]');
+    var times = bar.querySelectorAll('span');
+    if (own && times.length > 2) bar.removeChild(own);
+    else if (own) return times;
+    if (times.length >= 2) {
+      timesBefore = times[0].parentElement;
+    } else if (!times.length && timesBefore) {
+      own = timesBefore.cloneNode(true);
+      own.setAttribute('data-own', '');
+      bar.appendChild(own);
+    }
+    return bar.querySelectorAll('span');
+  }
+
   // YouTube's progress bar stands still while the list has the focus, as YouTube thinks
   // it's hidden, and so does the one in the picture. This moves it along.
   function moveBar() {
@@ -3701,10 +3875,11 @@
     var all = player.getDuration();
     var now = Math.min(player.getCurrentTime(), all);
     if (!(all > 0)) return;
-    var times = bar.querySelectorAll('span');
-    if (times.length !== 2) return;
-    setText(times[0], clock(now));
-    setText(times[1], clock(all));
+    var times = timesOf(bar);
+    if (times.length === 2) {
+      setText(times[0], clock(now));
+      setText(times[1], clock(all));
+    }
     var line = bar.firstElementChild && bar.firstElementChild.children[1];
     if (line && /rem$/.test(line.style.width)) line.style.width = 72 * now / all + 'rem';
     // With animations, YouTube stretches and moves them instead.
@@ -4214,6 +4389,9 @@
   var songsHere = [];
   // Of the pages before, as YouTube can show one again without loading it.
   var songsBefore = [];
+  // The same for what opens a page, such as a playlist.
+  var tilesHere = [];
+  var tilesBefore = [];
   var stopsAt = null;
   var stoppedAt = 0;
 
@@ -4222,12 +4400,11 @@
     var tile = part.tileRenderer || part.lockupViewModel;
     if (tile) {
       var one = song(part);
-      if (one.id && one.command && one.command.watchEndpoint) {
-        one.texts = [];
-        textsIn(tile.header, one.texts);
-        textsIn(tile.metadata, one.texts);
-        songsHere.push(one);
-      }
+      one.texts = [];
+      textsIn(tile.header, one.texts);
+      textsIn(tile.metadata, one.texts);
+      if (one.id && one.command && one.command.watchEndpoint) songsHere.push(one);
+      else if (one.command && one.command.browseEndpoint) tilesHere.push(one);
       return;
     }
     Object.keys(part).forEach(function (key) { noteSongs(part[key]); });
@@ -4241,12 +4418,35 @@
   }
 
   // Pages don't say which song is where, so this goes by everything a tile says.
-  function songOf(tile) {
+  function textsOn(tile) {
     var texts = [];
     Array.prototype.forEach.call(tile.querySelectorAll('yt-formatted-string'), function (one) {
       var text = one.textContent.trim();
       if (text) texts.push(text);
     });
+    return texts;
+  }
+
+  // Asks for the page a tile opens.
+  function askForPageOf(tile) {
+    var texts = textsOn(tile);
+    if (!texts.length) return;
+    var fits = [tilesHere, tilesBefore].map(function (tiles) {
+      return tiles.filter(function (one) {
+        return texts.every(function (text) { return one.texts.indexOf(text) >= 0; });
+      });
+    });
+    fits = fits[0].length ? fits[0] : fits[1];
+    var to = fits.length && fits[0].command.browseEndpoint;
+    var isSure = to && fits.every(function (one) {
+      var other = one.command.browseEndpoint;
+      return other.browseId === to.browseId && other.params === to.params;
+    });
+    if (isSure) askPage(to, fits[0].command.clickTrackingParams);
+  }
+
+  function songOf(tile) {
+    var texts = textsOn(tile);
     if (!texts.length) return null;
     var isIt = function (one) {
       return texts.every(function (text) { return one.texts.indexOf(text) >= 0; });
@@ -4262,6 +4462,8 @@
     return fits.length && fits.every(function (one) { return one.id === fits[0].id; }) ? fits[0] : null;
   }
 
+  var isAskedFor = false;
+  var restsOn = null;
   // Or the one you point at, which doesn't always get the focus.
   var pointsTo = null;
   window.addEventListener('mousemove', function (event) { pointsTo = tileAt(event.target); }, true);
@@ -4272,15 +4474,22 @@
     if (tile !== stopsAt) {
       stopsAt = tile;
       stoppedAt = Date.now();
+      isAskedFor = false;
       return;
     }
-    // Not while the page still moves to it.
-    if (!tile || !stoppedAt || Date.now() - stoppedAt < 320) return;
+    if (!tile || !stoppedAt) return;
+    // Asking doesn't disturb the page while it still moves to the tile, loading a song does.
+    if (!isAskedFor && Date.now() - stoppedAt >= 120) {
+      isAskedFor = true;
+      restsOn = songOf(tile);
+      if (restsOn) askEarly(restsOn);
+      else askForPageOf(tile);
+    }
+    if (Date.now() - stoppedAt < 320) return;
     stoppedAt = 0;
     var player = document.getElementById('ytlr-player__player-container-player');
-    var item = player && player.preloadVideoByPlayerVars && songOf(tile);
+    var item = player && player.preloadVideoByPlayerVars && restsOn;
     if (!item) return;
-    askEarly(item);
     // Each in its own turn, so a key gets in between.
     setTimeout(function () {
       if (stopsAt !== tile || stoppedAt) return;
@@ -4345,6 +4554,7 @@
       var tile = event.type === 'keydown' ? focusedTile() : tileAt(event.target);
       var item = tile && songOf(tile);
       if (!item) pressedOn = null;
+      if (tile && !item) askForPageOf(tile);
       if (!item) return;
       pressedOn = { item: item, tile: tile, at: Date.now() };
       askEarly(item);
@@ -4511,15 +4721,22 @@
     tube = own;
     var load = own.loadVideoByPlayerVars;
     own.loadVideoByPlayerVars = function (vars) {
+      if (vars && !vars.is_inline_playback_no_ad) {
+        songAt = Date.now();
+        setSilent(true);
+      }
       return load(withSound(vars));
     };
     own.addEventListener('onStateChange', function (state) {
+      if (state >= 0 && state < 3) endSilence();
+      document.documentElement.classList[state === 2 ? 'add' : 'remove']('is-halted');
       if (state === 0) setTimeout(followOn, 0);
       if (state === 1) showTiming();
       if (state === 1) noteSound();
     });
     api.addEventListener = function (type, listener) {
       listeners.push([type, listener]);
+      if (type === 'onPlaybackPauseAtStart') askSooner(listener);
       if (type !== 'onError' || typeof listener !== 'function') return own.addEventListener.apply(null, arguments);
       // While it's tried in another way, there's nothing wrong yet.
       listener.hears = listener.hears || function () {
@@ -4529,6 +4746,7 @@
       return own.addEventListener(type, listener.hears);
     };
     if (own.removeEventListener) api.removeEventListener = function (type, listener) {
+      if (toAsk && toAsk.listener === listener) dropAsk();
       return own.removeEventListener(type, (type === 'onError' && listener && listener.hears) || listener);
     };
     api.stopVideo = function () {
@@ -4575,6 +4793,57 @@
       return own.loadVideoByPlayerVars.apply(null, arguments);
     };
   }
+
+  // Until a song plays, YouTube shows how far the one before had come.
+  var silentTimer = null;
+
+  function setSilent(isSilent) {
+    clearTimeout(silentTimer);
+    document.documentElement.classList[isSilent ? 'add' : 'remove']('is-silent');
+    if (isSilent) silentTimer = setTimeout(setSilent, 10000, false);
+  }
+
+  // YouTube needs a moment to hear where the new one is.
+  function endSilence() {
+    if (!document.documentElement.classList.contains('is-silent')) return;
+    clearTimeout(silentTimer);
+    silentTimer = setTimeout(setSilent, 500, false);
+  }
+
+  // YouTube only asks for the title, buttons and queue of a song when it already plays, or
+  // when it turns out to start paused. A TV has nothing to do while it gets its first sound
+  // ready, which takes a while, so that's when they're asked for here, by telling YouTube the
+  // latter.
+  var JUST_GOES_ON = /^\s*(function\s*\w*\s*\(\)|\(\)\s*=>)\s*\{?\s*\w+\(\);?\s*\}?\s*$/;
+  var ASK_AFTER = 600;
+  var toAsk = null;
+
+  function askSooner(listener) {
+    if (typeof listener !== 'function' || !JUST_GOES_ON.test(Function.prototype.toString.call(listener))) return;
+    clearTimeout(toAsk && toAsk.timer);
+    toAsk = { listener: listener, timer: setTimeout(askAboutSong, ASK_AFTER) };
+  }
+
+  function askAboutSong() {
+    var one = toAsk;
+    dropAsk();
+    try {
+      if (one) one.listener();
+    } catch (e) { /* YouTube asks when it plays */ }
+  }
+
+  function dropAsk() {
+    clearTimeout(toAsk && toAsk.timer);
+    toAsk = null;
+  }
+  // With a fast decoder the sound comes right after these, and goes first.
+  [['loadstart', 330], ['loadedmetadata', 250]].forEach(function (step) {
+    document.addEventListener(step[0], function () {
+      if (!toAsk) return;
+      clearTimeout(toAsk.timer);
+      toAsk.timer = setTimeout(askAboutSong, step[1]);
+    }, true);
+  });
 
   // Without video, the cover is over the picture. A TV takes one to three seconds to get its
   // video decoder going, also for a picture nobody sees, and it starts the sound with it. The
@@ -4783,12 +5052,7 @@
       var all = performance.getEntriesByType('resource').filter(function (entry) { return entry.startTime >= zero && kind.test(entry.name); });
       return all.length ? seconds(all[0].startTime - zero) + ' - ' + seconds(all[0].responseEnd - zero) : 'none';
     };
-    if (!timingBox) {
-      timingBox = document.createElement('div');
-      timingBox.id = 'load-times';
-      document.body.appendChild(timingBox);
-    }
-    timingBox.textContent = ['Playing after: ' + seconds(Date.now() - one.from),
+    showTimes(['Playing after: ' + seconds(Date.now() - one.from),
       'YouTube opened it: ' + seconds(one.asked - one.from),
       'Ready beforehand: ' + (one.had === undefined ? 'no' : 'yes, for ' + seconds(one.had)),
       'TV busy: ' + seconds(sumFrom(busy || [], zero, zero + one.asked - one.from)) + ' before, ' +
@@ -4799,11 +5063,54 @@
       'Channel sign-in: ' + (one.other ? 'yes' : 'no'),
       'Kind: ' + kindOf(one.id)].concat(Object.keys(one.steps).map(function (name) {
         return name + ': ' + seconds(one.steps[name]);
-      }), lastError ? 'Error: ' + String(lastError).slice(0, 90) : []).join('\n');
+      }), lastError ? 'Error: ' + String(lastError).slice(0, 90) : []));
+    performance.clearResourceTimings();
+  }
+
+  function showTimes(lines) {
+    if (!timingBox) {
+      timingBox = document.createElement('div');
+      timingBox.id = 'load-times';
+      document.body.appendChild(timingBox);
+    }
+    timingBox.textContent = lines.join('\n');
     timingBox.style.display = 'block';
     clearTimeout(timingBox.timer);
     timingBox.timer = setTimeout(function () { timingBox.style.display = 'none'; }, 15000);
-    performance.clearResourceTimings();
+  }
+
+  // The same for a page.
+  var pageTiming = null;
+  var pressAt = 0;
+  ['keydown', 'mousedown'].forEach(function (type) {
+    window.addEventListener(type, function () { pressAt = Date.now(); }, true);
+  });
+
+  function notePage(id, isReady) {
+    if (chosenTiming() !== '1') return;
+    watchBusy();
+    var now = Date.now();
+    pageTiming = { id: id, from: now - pressAt < 3000 ? pressAt : now, asked: now, isReady: isReady };
+  }
+
+  function showPageTiming() {
+    if (!pageTiming) return;
+    var one = pageTiming;
+    var answered = Date.now();
+    pageTiming = null;
+    // It's drawn in the next frame, and seen in the one after that.
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        var seconds = function (time) { return (time / 1000).toFixed(2) + ' s'; };
+        var zero = one.from - (Date.now() - performance.now());
+        showTimes(['Page open after: ' + seconds(Date.now() - one.from),
+          'Ready beforehand: ' + (one.isReady ? 'yes' : 'no'),
+          'Asked for: ' + seconds(one.asked - one.from),
+          'Answer in: ' + seconds(answered - one.from),
+          'TV busy: ' + seconds(sumFrom(busy || [], zero, performance.now())) + '. This app: ' + seconds(sumFrom(worked, zero, performance.now())),
+          'Page: ' + one.id]);
+      });
+    });
   }
 
   function kindOf(id) {

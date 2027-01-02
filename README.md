@@ -55,8 +55,10 @@ This project is not affiliated with or endorsed by Google or LG.
 - Settings has Smooth animations: pages and lists glide, and pages you've been to open quicker.
   YouTube turns this off on every LG TV to save memory. It's on for webOS 22 (Chrome 87) and
   newer, and off on older TVs until you turn it on. A change applies the next time the app opens.
-- Settings has Load times: for 15 seconds after a song opens, it shows how long that took and
-  what it waited for. It's off until you turn it on.
+- Pages are asked for while you're still on their tile or menu entry, and kept for five minutes,
+  so they open without the wait. Liking a song or changing a playlist has them asked for again.
+- Settings has Load times: for 15 seconds after a song or page opens, it shows how long that took
+  and what it waited for. It's off until you turn it on.
 - Settings has a Liquid Glass theme: off, only in the player, or everywhere. It's off
   until you choose. Its background comes from the cover you're on.
 - The names it adds are in the TV's language, or English if there's no translation.
@@ -84,7 +86,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.26.0_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.27.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -94,7 +96,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.26.0_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.26.0_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.27.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 
