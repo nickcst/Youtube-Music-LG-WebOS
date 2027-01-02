@@ -1124,6 +1124,185 @@ test('what the player needs is asked for while you are on a song, and the list c
   }
 });
 
+// YouTube's player, as far as the script uses it.
+function fakePlayer() {
+  window.calls = [];
+  window.state = 1;
+  window.now = 5;
+  let playing = null;
+  const listeners = {};
+  window.tell = (type, what) => { if (type === 'onStateChange') state = what; (listeners[type] || []).forEach((l) => l(what)); };
+  window.api = {
+    addEventListener: (type, listener) => (listeners[type] = listeners[type] || []).push(listener),
+    getPlayerState: () => state, getVideoData: () => ({ video_id: playing }), getCurrentTime: () => now, getDuration: () => 100,
+    loadVideoByPlayerVars: (v) => { calls.push([v.video_id, v.audio_only ? 'sound' : 'picture', v.start].join(' ').trim()); playing = v.video_id; state = 3; },
+    stopVideo: () => {}, pauseVideo: () => {}, playVideo: () => {}, seekTo: () => {}, setInline: () => {}, mute: () => {},
+  };
+  window.yt = {};
+  yt.player = { instances: {} };
+  yt.player.instances.createFromWebPlayerContextConfig = () => api;
+  window.app = yt.player.instances.createFromWebPlayerContextConfig();
+}
+
+test('without video, only the sound is loaded, and the picture when there is something to see', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body>
+      <div id="ytlr-player__player-container-player"><video></video></div>
+      <ytlr-watch-default class="zylon-focus"><ytlr-audio-player-overlay style="display:block;height:9px"></ytlr-audio-player-overlay></ytlr-watch-default>` }));
+    await addUserScript(page);
+    const open = async (mode, seamless = '0') => {
+      await page.goto('https://www.youtube.com/tv?' + Math.random() + '#/watch?v=one&list=PL1');
+      await page.evaluate(([m, s]) => { localStorage.clear(); localStorage.songMode = m; localStorage.seamless = s; }, [mode, seamless]);
+      await page.evaluate(fakePlayer);
+    };
+    const calls = () => page.evaluate(() => calls.splice(0));
+    const load = async (id, more) => {
+      await page.evaluate(([v, m]) => { location.hash = '#/watch?v=' + v + '&list=PL1'; app.loadVideoByPlayerVars({ video_id: v, list: 'PL1', ...m }); }, [id, more]);
+      return calls();
+    };
+    const answer = (id, type, isMusic) => page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, videoDetails: { videoId: id, musicVideoType: type },
+      currentVideoEndpoint: { watchEndpoint: { videoId: id, playlistId: 'PL1' } }, contents: { singleColumnWatchNextResults: isMusic ? { results: { musicWatchMetadataRenderer: {} } } : {} } }));
+    const plays = async (type) => { await page.evaluate((t) => tell(t, 1), 'onStateChange'); await page.waitForTimeout(type || 400); return calls(); };
+
+    await open('VIDEO');
+    assert.deepEqual(await load('one'), ['one picture']);
+    await open('AUDIO', '1');
+    assert.deepEqual(await load('one'), ['one picture'], 'seamless switching needs both');
+    await open('AUDIO');
+    assert.deepEqual(await load('one'), ['one sound']);
+    assert.deepEqual(await load('one', { is_inline_playback_no_ad: '1' }), ['one picture'], 'not for previews');
+
+    // Turning video on for a music video brings its picture, where the song is.
+    await answer('clip', 'MUSIC_VIDEO_TYPE_OMV', true);
+    assert.deepEqual(await load('clip', { oauth_token: 'x' }), ['clip sound']);
+    assert.deepEqual(await plays(), []);
+    await page.evaluate(() => { now = 42; localStorage.songMode = 'VIDEO'; });
+    await page.waitForTimeout(400);
+    assert.deepEqual(await calls(), ['clip picture 42']);
+    assert.deepEqual(await plays(), [], 'only once');
+
+    // Something that isn't music has no cover.
+    await open('AUDIO');
+    await answer('talk', undefined, false);
+    assert.deepEqual(await load('talk'), ['talk picture']);
+
+    // A TV that can't do it gets the picture too, and YouTube isn't told that it went wrong.
+    await page.evaluate(() => { window.errors = []; app.addEventListener('onError', (e) => errors.push(e)); now = 0; });
+    const errors = () => page.evaluate(() => errors.splice(0));
+    for (const id of ['bad', 'worse']) {
+      assert.deepEqual(await load(id), [id + ' sound']);
+      await page.evaluate(() => tell('onError', 5));
+      assert.deepEqual(await calls(), [id + ' picture']);
+      assert.deepEqual(await errors(), []);
+      await plays();
+    }
+    assert.deepEqual(await load('third'), ['third picture'], 'after two of them it stays that way');
+    await page.evaluate(() => tell('onError', 6));
+    assert.deepEqual([await calls(), await errors()], [[], [6]], 'this one is a real one');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('the player is there when you let go of OK, unless you hold it or nothing opens', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const track = (id) => ({ tileRenderer: { header: { trackTileHeaderRenderer: { title: { simpleText: 'Song ' + id }, duration: { simpleText: '2:31' } } },
+      onSelectCommand: { watchEndpoint: { videoId: id, playlistId: 'PL1' } } } });
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body><div id="container"><ytlr-surface-page style="display:block">
+      <ytlr-tile-renderer class="zylon-focus" style="display:block"><yt-formatted-string>Song a</yt-formatted-string></ytlr-tile-renderer></ytlr-surface-page></div>` }));
+    await page.addInitScript(() => { if (!localStorage.songMode) localStorage.songMode = 'AUDIO'; });
+    await addUserScript(page);
+    await page.goto('https://www.youtube.com/tv#/browse?c=VLPL1');
+    await page.evaluate((r) => {
+      JSON.parse(r);
+      window.ups = [];
+      document.addEventListener('keyup', () => ups.push(document.documentElement.classList.contains('is-opening')));
+    }, JSON.stringify({ responseContext: {}, contents: { list: ['a', 'b'].map(track) } }));
+    const see = () => page.evaluate(() => {
+      const info = document.getElementById('start-info');
+      const cover = document.getElementById('start-cover');
+      return [!!info && getComputedStyle(info).display !== 'none' && info.children[0].textContent, !!cover && getComputedStyle(cover).display !== 'none' && cover.style.backgroundImage.includes('/vi/a/'),
+        getComputedStyle(document.querySelector('ytlr-surface-page')).opacity];
+    });
+    await page.keyboard.press('Enter', { delay: 50 });
+    assert.deepEqual(await see(), ['Song a', true, '0']);
+    await page.waitForTimeout(100);
+    assert.deepEqual(await page.evaluate(() => ups.splice(0)), [true], 'YouTube hears it after that');
+    await page.waitForTimeout(1700);
+    assert.deepEqual(await see(), [false, false, '1'], 'the page is back when nothing opened');
+    await page.keyboard.press('Enter', { delay: 600 });
+    assert.deepEqual(await see(), [false, false, '1'], 'held down, YouTube opens its menu');
+    assert.deepEqual(await page.evaluate(() => ups.splice(0)), [false]);
+
+    // With the list, which is known from the page.
+    await page.keyboard.press('Enter', { delay: 50 });
+    await page.evaluate(() => { location.hash = '#/watch?v=a&list=PL1'; });
+    await page.waitForFunction(() => [...document.querySelectorAll('.has-queue #queue b')].map((b) => b.textContent).join() === 'Song a,Song b', null, { timeout: 1500 });
+    await page.evaluate(() => { location.hash = '#/browse?c=VLPL1'; });
+    await page.waitForTimeout(200);
+    assert.deepEqual(await see(), [false, false, '1']);
+
+    await page.evaluate(() => { localStorage.songMode = 'VIDEO'; });
+    await page.keyboard.press('Enter', { delay: 50 });
+    assert.deepEqual(await see(), [false, false, '1'], 'a video has no cover');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('with lyrics on, the next song opens with room for them, and they come without the wait', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body><style>ytlr-watch-default * { display: block; min-height: 5px }</style><ytlr-watch-default class="zylon-focus">
+      <ytlr-audio-player-overlay><ytlr-lyrics-container>La la</ytlr-lyrics-container><ytlr-thumbnail-details></ytlr-thumbnail-details></ytlr-audio-player-overlay></ytlr-watch-default>` }));
+    await page.addInitScript(() => { localStorage.songMode = 'AUDIO'; });
+    await addUserScript(page);
+    await page.goto('https://www.youtube.com/tv#/watch?v=a&list=PL1');
+    // YouTube's own timer for the lyrics, and another one.
+    const waited = await page.evaluate(() => new Promise((done) => {
+      const from = Date.now();
+      const c = { state: { lyricsMode: true } };
+      const times = [];
+      const end = (i) => { times[i] = Date.now() - from; if (times[0] >= 0 && times[1] >= 0) done(times); };
+      setTimeout(function () { c.state.lyricsMode && end(0); }, 1000);
+      setTimeout(() => end(1), 1000);
+    }));
+    assert.ok(waited[0] < 300 && waited[1] >= 950, waited.join());
+    const tile = (id) => ({ tileRenderer: { metadata: { tileMetadataRenderer: { title: { simpleText: 'Song ' + id } } }, onSelectCommand: { watchEndpoint: { videoId: id, playlistId: 'PL1' } } } });
+    const answer = (id, lyrics) => page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, currentVideoEndpoint: { watchEndpoint: { videoId: id, playlistId: 'PL1' } },
+      transportControls: { transportControlsRenderer: { promotedActions: [] } },
+      contents: { singleColumnWatchNextResults: { results: lyrics ? { lyricContentRenderer: { musicLyricContentRenderer: { timedLyricLines: [{}] } } } : {},
+        pivot: { sectionListRenderer: { contents: [{ shelfRenderer: { content: { horizontalListRenderer: { items: ['a', 'b', 'c'].map(tile) } } } }] } } } } }));
+    const classes = () => page.evaluate(() => ['lyrics-come', 'has-queue'].filter((name) => document.documentElement.classList.contains(name)).join());
+    await answer('a', true);
+    await page.waitForTimeout(1400);
+    assert.equal(await classes(), '');
+    await page.evaluate(() => { document.querySelector('ytlr-lyrics-container').style.display = 'none'; location.hash = '#/watch?v=b&list=PL1'; });
+    await page.waitForTimeout(150);
+    assert.equal(await classes(), 'lyrics-come', 'not the list');
+    assert.deepEqual(await page.evaluate(() => { const c = document.getElementById('start-cover'); return [getComputedStyle(c).display, Math.round(c.offsetLeft / innerWidth * 100), document.querySelector('#start-info b').textContent]; }),
+      ['block', 66, 'Song b']);
+    await answer('b', true);
+    await page.evaluate(() => { const old = document.querySelector('ytlr-lyrics-container'); const its = old.cloneNode(true); its.style.display = ''; old.replaceWith(its); document.body.appendChild(document.createElement('video')).dispatchEvent(new Event('loadstart')); });
+    await page.waitForTimeout(150);
+    assert.equal(await classes(), '');
+    // A song without them has the list, as soon as YouTube says so.
+    await page.evaluate(() => { document.querySelector('ytlr-lyrics-container').remove(); location.hash = '#/watch?v=c&list=PL1'; });
+    await page.waitForTimeout(150);
+    assert.equal(await classes(), 'lyrics-come');
+    await answer('c', false);
+    await page.waitForTimeout(600);
+    assert.equal(await classes(), 'has-queue');
+  } finally {
+    await browser.close();
+  }
+});
+
 test('the player without video stays on the screen between songs, with the same button selected', async () => {
   const browser = await chromium.launch();
   try {
@@ -1270,7 +1449,8 @@ test('the music goes on while you browse, with the next songs, and back in the p
     await key(412);
     assert.deepEqual(await calls(), ['pause', 'play', 'seek 0']);
 
-    // The bar looks for room at the top of the page. The screen is 1280 wide, so 1% is 12.8.
+    // It's in the menu, between the account and the first page. YouTube has two kinds of menu.
+    // The screen is 1280 wide, so 1% is 12.8.
     const placed = async (html) => {
       await page.evaluate((inner) => {
         const box = document.getElementById('container') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'container' }));
@@ -1278,29 +1458,64 @@ test('the music goes on while you browse, with the next songs, and back in the p
       }, html);
       await page.waitForTimeout(900);
       return page.evaluate(() => {
+        const place = (one) => { const r = one.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), Math.round(r.width)]; };
+        const entries = [...document.querySelectorAll('ytlr-guide-account-entry-renderer, ytlr-guide-entry-renderer')];
         const b = document.getElementById('now-playing');
-        window.barTop = b.offsetTop;
-        const title = document.querySelector('.title');
-        return [Math.round(b.offsetLeft), Math.round(b.offsetLeft + b.offsetWidth), b.className.trim(), !!title && getComputedStyle(title).opacity === '0'];
+        return { bar: place(b), entries: entries.map(place), name: b.className.trim(), names: getComputedStyle(b.children[1]).visibility };
       });
     };
-    const at = (name, left, width, extra = '', top = 50, height = 48) =>
-      `<${name} ${extra} style="position:fixed;display:block;left:${left}px;top:${top}px;width:${width}px;height:${height}px">x</${name}>`;
-    const chips = [470, 650, 800, 930, 1100].map((left) => at('yt-button-container', left, 120, '', 56)).join('');
-    const logo = at('ytlr-logo-entity', 1120, 100);
-    let [from, to, name] = await placed(at('ytlr-text-box', 400, 400) + logo);
-    assert.ok(from >= 800 && to <= 1120 && name === '', 'between the search field and the logo');
-    let hidden;
-    [from, to, name, hidden] = await placed(`<ytlr-tv-secondary-nav-renderer>${at('yt-formatted-string', 140, 250, 'class="title"')}${chips}</ytlr-tv-secondary-nav-renderer>`);
-    assert.ok(to <= 470 && to > 440 && to - from > 280 && hidden, "left of the library's first button, in place of its title");
-    assert.equal(await page.evaluate(() => barTop), 56, 'at the same height as the buttons');
-    [from, to, name, hidden] = await placed(`<ytlr-two-column-renderer>${at('ytlr-playlist-video-list-renderer', 640, 600, '', 0, 700)}</ytlr-two-column-renderer>`);
-    assert.ok(to <= 640 && name === '', "not over a playlist's songs");
-    [, , name] = await placed([100, 400, 700, 1000].map((left) => at('ytlr-tile-renderer', left, 280, '', -40, 300)).join(''));
-    assert.equal(name, 'away', 'aside when covers are everywhere');
-    await placed('');
+    const entry = (name, focus, style = 'position:relative') => `<ytlr-guide-entry-renderer class="${focus}" style="display:block;height:52px;${style}">${name}</ytlr-guide-entry-renderer>`;
+    const account = '<ytlr-guide-account-entry-renderer style="display:block;height:52px;position:relative">Me</ytlr-guide-account-entry-renderer>';
+    const menu = (focus, inner) => `<ytlr-guide-response class="${focus}" style="display:block;position:absolute;left:0;top:42px;width:100px;height:600px">${inner}</ytlr-guide-response>`;
+    // The entries are 36 pixels down in this one, or 10 when it's open.
+    const list = (focus) => menu(focus, account + `<div><yt-virtual-list style="display:block;position:relative;height:500px;padding-top:${focus ? 10 : 36}px">
+      ${entry('Home', focus)}${entry('Search', '')}</yt-virtual-list></div>`);
+    const simple = (focus) => menu(focus, `<yt-focus-container style="display:block;position:relative;height:600px">
+      ${entry('Home', focus)}${entry('Search', '')}${entry('Settings', '', 'position:absolute;bottom:10px')}</yt-focus-container>`);
+    for (const [kind, isOpen, html] of [['list', false, list('')], ['list', true, list('zylon-focus')], ['simple', false, simple('')], ['simple', true, simple('zylon-focus')]]) {
+      const { bar: [top, bottom, width], entries, name, names } = await placed(html);
+      const what = kind + (isOpen ? ' open ' : ' closed ') + JSON.stringify([top, bottom, entries]);
+      const at = kind === 'list' ? 1 : 0;
+      assert.ok(!at || top >= entries[0][1], 'below the account: ' + what);
+      assert.ok(bottom <= entries[at][0] && entries[at][0] - bottom < 12, 'above the first page: ' + what);
+      assert.equal(name, '');
+      assert.equal(names, isOpen ? 'visible' : 'hidden', 'its names come with the menu');
+      assert.equal(width > 250, isOpen);
+      if (!at) assert.equal(entries[2][0], 42 + 600 - 10 - 52, 'Settings stays');
+    }
+    assert.equal(await page.evaluate(() => document.querySelector('#now-playing circle + circle').getAttribute('stroke-dasharray')), '5.0 100');
 
-    // Up from the top of a page selects the bar. OK goes back, without starting the song again.
+    // The arrows go through it: Home, the button, Pause, and your account above it.
+    await placed(list('zylon-focus'));
+    await page.evaluate(() => {
+      window.keys = [];
+      document.addEventListener('keydown', (e) => keys.push(e.keyCode));
+    });
+    const inMenu = async (code) => { await key(code); return page.evaluate(() => [document.getElementById('now-playing').className.trim(), keys.splice(0).join()]); };
+    const focusOn = (name) => page.evaluate((name) => document.querySelectorAll('ytlr-guide-response *').forEach((one) => one.classList.toggle('zylon-focus', one.nodeName === name)), name);
+    assert.deepEqual(await inMenu(38), ['song', '']);
+    assert.deepEqual(await inMenu(40), ['', ''], 'Down: back on Home');
+    assert.deepEqual(await inMenu(40), ['', '40'], "and on, which is YouTube's");
+    await inMenu(38);
+    assert.deepEqual(await inMenu(39), ['pause', '']);
+    assert.deepEqual(await inMenu(37), ['song', '']);
+    assert.deepEqual(await inMenu(38), ['', '38'], 'Up: YouTube goes on to your account');
+    await focusOn('YTLR-GUIDE-ACCOUNT-ENTRY-RENDERER');
+    assert.deepEqual(await inMenu(38), ['', '38']);
+    assert.deepEqual(await inMenu(40), ['song', ''], 'Down from your account');
+    assert.deepEqual(await inMenu(40), ['', '40'], 'YouTube goes on to Home');
+    await inMenu(40);
+    await inMenu(39);
+    assert.deepEqual(await inMenu(39), ['', '39'], 'Right of Pause is the page');
+    await inMenu(40);
+    await page.evaluate(() => document.querySelector('ytlr-guide-response').classList.remove('zylon-focus'));
+    await page.waitForTimeout(50);
+    assert.equal(await page.evaluate(() => document.getElementById('now-playing').className.trim()), '', 'not without the menu open');
+    assert.deepEqual(await calls(), []);
+
+    // Playlists and artists have no menu. There, Up from the top of the page selects it.
+    // OK goes back, without starting the song again.
+    assert.equal((await placed('')).name, 'alone');
     await page.evaluate(() => {
       document.body.insertAdjacentHTML('beforeend', '<ytlr-tile-renderer class="zylon-focus">A song</ytlr-tile-renderer>');
       heard.length = 0;
@@ -1308,15 +1523,15 @@ test('the music goes on while you browse, with the next songs, and back in the p
     const selected = () => page.evaluate(() => document.getElementById('now-playing').className.trim());
     const up = async () => { await key(38); await page.waitForTimeout(450); };
     await up();
-    assert.equal(await selected(), 'song');
+    assert.equal(await selected(), 'alone song');
     await key(39);
-    assert.equal(await selected(), 'pause');
+    assert.equal(await selected(), 'alone pause');
     await key(13);
     assert.deepEqual(await calls(), ['pause']);
     await page.evaluate(() => { const e = new Event('keyup', { bubbles: true }); e.keyCode = 13; document.body.dispatchEvent(e); });
     await key(415);
     await key(40);
-    assert.equal(await selected(), '', 'Down goes back to the page');
+    assert.equal(await selected(), 'alone', 'Down goes back to the page');
     await up();
     await calls();
     await key(13);
