@@ -744,7 +744,7 @@
     if (to.params) body.params = to.params;
     if (to.playerParams) body.playerParams = to.playerParams;
     body.racyCheckOk = body.contentCheckOk = true;
-    body.playbackContext = { lactMilliseconds: '0', isLyricsMode: false };
+    body.playbackContext = { lactMilliseconds: '0', isLyricsMode: lyricsAreOn };
     body.autonavState = autoplayState();
     if (body.context) body.context.clickTracking = { clickTrackingParams: item.command.clickTrackingParams };
     var question = questionIn(body);
@@ -1395,6 +1395,8 @@
 
   function addListButton(reply, controls) {
     var to = (reply.currentVideoEndpoint || {}).watchEndpoint || {};
+    var canShowLyrics = hasLyrics(reply);
+    if (canShowLyrics) lyricsFor = to.videoId;
     var button = transportButton('LIST', { text: { simpleText: TEXT.list }, icon: { iconType: 'QUEUE_MUSIC' } }, { commandExecutorCommand: { commands: [] } });
     var without = controls.engagementActions || [];
     var at = without.length && without[0].type === 'REPEAT' ? 1 : 0;
@@ -1406,6 +1408,8 @@
       enumerable: true,
       get: function () {
         var type = typeOf(to.videoId) || musicType(to);
+        // Without that menu there's no telling when they're turned off. See data-gone.
+        if (lyricsAreOn && canShowLyrics && Object.keys(menus[to.videoId] || {}).length) return without;
         return AUDIO_ONLY.test(type) || (modeNow() === 'AUDIO' && isVideoVersion(to.videoId)) ? all : without;
       },
       set: function (value) { all = without = value; }
@@ -1422,6 +1426,38 @@
 
   // Marks them for the styles below, which put them there. They stay where YouTube
   // draws them if there's no room.
+  function hasList() {
+    return isShown(document.querySelector('ytlr-audio-player-overlay')) && !isShown(document.querySelector('ytlr-lyrics-container'));
+  }
+
+  // They can also be turned on or off in a way this doesn't know.
+  var lyricsGoneAt = 0;
+  var lyricsSeen = null;
+
+  function noteLyrics() {
+    if (isShown(document.querySelector('ytlr-lyrics-container'))) {
+      lyricsAreOn = true;
+      lyricsGoneAt = 0;
+      lyricsSeen = playingId();
+    } else if (lyricsAreOn && hasList() && lyricsFor === playingId()) {
+      lyricsGoneAt = lyricsGoneAt || Date.now();
+      if (Date.now() - lyricsGoneAt > (lyricsSeen === lyricsFor ? 200 : 3000)) lyricsAreOn = false;
+    } else lyricsGoneAt = 0;
+  }
+
+  // YouTube still has the button in its row, and goes to it. This goes on to the next one.
+  window.addEventListener('keydown', function (event) {
+    if (pressing || (event.keyCode !== LEFT && event.keyCode !== RIGHT)) return;
+    var code = event.keyCode;
+    setTimeout(function () {
+      var gone = document.querySelector('[data-gone=yes]');
+      if (!gone || !(gone.classList.contains('zylon-focus') || gone.querySelector('.zylon-focus'))) return;
+      pressing = true;
+      press(code);
+      pressing = false;
+    }, 0);
+  }, true);
+
   function markButtons() {
     var box = document.querySelector('ytlr-player-actions-container');
     if (!box || !box.offsetWidth) return;
@@ -1451,11 +1487,14 @@
     }
     for (i = 0; i < old.length; i++) {
       if (old[i] === found.shuffle || old[i] === found.repeat || old[i] === found.list || (fits.repeat && old[i] === found.repeat.parentNode)) continue;
-      ['data-button', 'data-moved', 'data-moved-from', 'data-on'].forEach(function (name) { old[i].removeAttribute(name); });
+      ['data-button', 'data-moved', 'data-moved-from', 'data-on', 'data-gone'].forEach(function (name) { old[i].removeAttribute(name); });
     }
+    noteLyrics();
+    var noList = !change && !soon && !startedAt && !hasList();
     Object.keys(found).forEach(function (name) {
       var button = found[name];
       if (button.getAttribute('data-button') !== name) button.setAttribute('data-button', name);
+      if (name === 'list' && (button.getAttribute('data-gone') === 'yes') !== noList) button.setAttribute('data-gone', noList ? 'yes' : '');
       if (!fits[name]) button.removeAttribute('data-moved');
       else if (button.getAttribute('data-moved') !== name) button.setAttribute('data-moved', name);
       if (name === 'repeat' && fits[name]) button.parentNode.setAttribute('data-moved-from', '');
@@ -1620,6 +1659,113 @@
     });
   }
 
+  // With Premium, YouTube has a menu instead of a button: the song, its lyrics or the video.
+  function modeLinks(reply) {
+    var links = {};
+    buttonsIn(reply).forEach(function (one) {
+      var list = one.type === MUSIC_DISPLAY && one.button && findWith(one.button, 'overlayPanelItemListRenderer');
+      ((list && list.overlayPanelItemListRenderer.items) || []).forEach(function (item) {
+        var link = item.compactLinkRenderer;
+        if (link && /^(audio|lyrics|video)$/.test(link.displayId)) links[link.displayId] = link;
+      });
+    });
+    return links;
+  }
+
+  // Lyrics stay on for the next songs, also those without.
+  var lyricsAreOn = false;
+  var lyricsFor = null;
+
+  function hasLyrics(reply) {
+    var watch = reply.contents && reply.contents.singleColumnWatchNextResults;
+    var about = findWith(watch && watch.results, 'timedLyricLines');
+    return !!about && !!about.timedLyricLines && about.timedLyricLines.length > 0;
+  }
+
+  var menus = {};
+
+  // Each choice does what YouTube has it do, but a video that plays already is only covered
+  // or shown, and doesn't start again.
+  function menuInstead(reply) {
+    var to = (reply.currentVideoEndpoint || {}).watchEndpoint || {};
+    var links = modeLinks(reply);
+    menus = {};
+    menus[to.videoId] = links;
+    Object.keys(links).forEach(function (name) {
+      var link = links[name];
+      var key = ['serviceEndpoint', 'navigationEndpoint', 'command'].filter(function (one) { return link[one]; })[0];
+      if (!key) return;
+      var own = link[key];
+      var commands = own.commandExecutorCommand ? own.commandExecutorCommand.commands || [] : [own];
+      var steps = {};
+      Object.defineProperty(steps, 'commands', { enumerable: true, get: function () { return menuSteps(name, to.videoId, commands); } });
+      link[key] = { clickTrackingParams: own.clickTrackingParams, commandExecutorCommand: steps };
+    });
+  }
+
+  // YouTube copies these when it opens the menu, so they can't tell what you choose.
+  function menuSteps(name, id, commands) {
+    if (name === 'lyrics' || !isVideoVersion(id)) return commands;
+    return commands.filter(function (one) { return !otherSong(one, id); })
+      .concat({ signalAction: { signal: 'LYRICS_OFF' } }, { signalAction: { signal: (name === 'video' ? 'VIDEO' : 'AUDIO') + '_MODE' } });
+  }
+
+  function titleOf(link) {
+    var title = link.title || {};
+    return title.simpleText || (title.runs || []).map(function (run) { return run.text; }).join('');
+  }
+
+  // What you press in the menu.
+  function noteChoice() {
+    var link = modeMenu();
+    var id = playingId();
+    if (!link || !menus[id]) return;
+    // There's an icon before it, and there can be a second line, which can have the others in it.
+    var name = Object.keys(menus[id]).map(function (one) {
+      var title = titleOf(menus[id][one]);
+      return { name: one, at: title ? link.textContent.indexOf(title) : -1, length: title.length };
+    }).filter(function (one) {
+      return one.at >= 0;
+    }).sort(function (a, b) {
+      return a.at - b.at || b.length - a.length;
+    }).map(function (one) { return one.name; })[0];
+    if (!name) return;
+    var mode = name === 'video' ? 'VIDEO' : 'AUDIO';
+    asked = { mode: mode, at: Date.now() };
+    lyricsAreOn = name === 'lyrics';
+    lyricsGoneAt = 0;
+    saveMode(mode);
+    hurry();
+    if (name === 'lyrics' || !isVideoVersion(id)) return;
+    if (!change) picture = null;
+    // YouTube closes its menu when it loads something, and this doesn't load anything.
+    setTimeout(closeMenu, 400);
+  }
+  window.addEventListener('keydown', function (event) { if (!pressing && isOK(event)) noteChoice(); }, true);
+  window.addEventListener('mousedown', noteChoice, true);
+
+  function modeMenu() {
+    if (!/^#\/watch/.test(window.location.hash)) return null;
+    var link = document.querySelector('ytlr-compact-link-renderer.zylon-focus, ytlr-compact-link-renderer .zylon-focus');
+    while (link && link.nodeName !== 'YTLR-COMPACT-LINK-RENDERER') link = link.parentElement;
+    return link;
+  }
+
+  // The lyrics come with the song, so it's made ready while you choose.
+  function readyMenu() {
+    var id = playingId();
+    var both = isVideoVersion(id) && modeMenu() && versionsOf(id);
+    var player = document.getElementById('ytlr-player__player-container-player');
+    if (both && !both.isAlone && player && player.preloadVideoByPlayerVars) makeReady(player, both.AUDIO);
+  }
+
+  function closeMenu() {
+    if (!modeMenu()) return;
+    pressing = true;
+    press(BACK[0]);
+    pressing = false;
+  }
+
   function videoButton(id) {
     var made = transportButton(AV_TOGGLE, faces.VIDEO, { commandExecutorCommand: coverSteps(id) });
     ['text', 'icon'].forEach(function (name) { showFace(made.button.buttonRenderer, name); });
@@ -1738,6 +1884,7 @@
       if (!change) showQueue();
       showInfo();
       markButtons();
+      readyMenu();
     } catch (e) {
       // The slower timers go on.
       lastError = e && e.message;
@@ -2032,8 +2179,14 @@
     buttonsIn(reply).forEach(function (one) {
       if (one.type === AV_TOGGLE) other = other || otherSong(one.button, id);
     });
+    var links = modeLinks(reply);
+    // The video in YouTube's menu is another one than this song, or the song another than this video.
+    var isAudio;
+    if (links.video && otherSong(links.video, id)) isAudio = true;
+    else if ((links.audio && otherSong(links.audio, id)) || (links.lyrics && otherSong(links.lyrics, id))) isAudio = false;
+    if (!other && isAudio !== undefined) other = otherSong(isAudio ? links.video : links.audio, id) || otherSong(links.lyrics, id);
     if (++answerCount > 100) answers = {}, answerCount = 1;
-    answers[id] = { to: to, other: other, isMusic: albums.hasOwnProperty(id) || isMusicPage(reply) };
+    answers[id] = { to: to, other: other, isAudio: isAudio, isMusic: albums.hasOwnProperty(id) || isMusicPage(reply) };
     if (learned.hasOwnProperty(id) && learned[id].isAlone && other) delete learned[id];
     learnVersions(id);
   }
@@ -2049,8 +2202,9 @@
     var item = queued(id);
     var type = typeOf(id) || musicType(to) || (item && item.id === id && item.type) || '';
     var otherType = other ? typeOf(other.videoId) || musicType(other) : '';
-    if (!type && !otherType) return undefined;
-    var isAudio = type && type !== 'NONE' ? AUDIO_ONLY.test(type) : !!otherType && !AUDIO_ONLY.test(otherType);
+    var known = answers[id].isAudio;
+    if (!type && !otherType && known === undefined) return undefined;
+    var isAudio = type && type !== 'NONE' ? AUDIO_ONLY.test(type) : known !== undefined ? known : !!otherType && !AUDIO_ONLY.test(otherType);
     var own = { id: id, command: { watchEndpoint: to } };
     var versions;
     if (other) {
@@ -2669,6 +2823,7 @@
               if (answeredFor && answeredFor === playingId()) noteVersion(answeredFor);
             },
             function () { coverInstead(watch, value); },
+            function () { menuInstead(value); },
             function () { versionsInstead(watch); },
             function () { moveButtons(watch, value); },
             function () { keepMode(value); },
@@ -2899,7 +3054,7 @@
     '.big-cover.big-cover ytlr-watch-metadata, .big-cover #start-info > b, .big-cover #start-info > span { visibility: hidden !important }' +
     // Shuffle and Repeat on each side of Previous and Next, with a dot when they're on.
     'ytlr-player-actions-container { position: relative }' +
-    '[data-button] { position: relative }' +
+    '[data-button] { position: relative } [data-gone=yes] { display: none !important }' +
     '[data-moved-from] { position: static !important }' +
     '[data-moved] { position: absolute !important; top: .625vw; margin: 0 !important }' +
     '[data-moved=shuffle] { left: 33.125vw }' +
@@ -2918,6 +3073,13 @@
     // The edge of a playlist's songs is right beside them.
     'ytlr-two-column-renderer ytlr-tile-header-renderer { transform-origin: 0 50% } [dir=rtl] ytlr-two-column-renderer ytlr-tile-header-renderer { transform-origin: 100% 50% }' +
     '.is-lively ytlr-two-column-renderer ytlr-tile-renderer.zylon-focus > ytlr-tile-header-renderer { transform: scale(1.015) }' +
+    // See markEdge. The gap to the next one is 1.875vw.
+    '[data-edge] > ytlr-tile-header-renderer { transform-origin: 0 50% } [dir=rtl] [data-edge] > ytlr-tile-header-renderer { transform-origin: 100% 50% }' +
+    '.is-lively ytlr-tile-renderer[data-edge].zylon-focus > ytlr-tile-header-renderer { transform: scale(1.03) }' +
+    'ytlr-tile-renderer[data-edge=cut].zylon-focus > ytlr-tile-header-renderer { transform: translateX(.45vw) }' +
+    '[dir=rtl] ytlr-tile-renderer[data-edge=cut].zylon-focus > ytlr-tile-header-renderer { transform: translateX(-.45vw) }' +
+    '.is-lively ytlr-tile-renderer[data-edge=cut].zylon-focus > ytlr-tile-header-renderer { transform: translateX(.45vw) scale(1.02) }' +
+    '[dir=rtl] .is-lively ytlr-tile-renderer[data-edge=cut].zylon-focus > ytlr-tile-header-renderer, .is-lively [dir=rtl] ytlr-tile-renderer[data-edge=cut].zylon-focus > ytlr-tile-header-renderer { transform: translateX(-.45vw) scale(1.02) }' +
     '.is-lively.is-pressed.is-pressed ytlr-tile-renderer.zylon-focus > ytlr-tile-header-renderer { transform: scale(.97); transition-duration: .09s }' +
     '.is-lively ytlr-audio-player-overlay ytlr-thumbnail-details { transition: transform .45s ' + SPRING + ' }' +
     '.is-lively.is-paused ytlr-audio-player-overlay ytlr-thumbnail-details { transform: scale(.9) !important }' +
@@ -3853,6 +4015,49 @@
       readyOnPage();
     } catch (e) { /* it only loads slower */ }
   }, 80);
+
+  // The page is cut off beside the menu. A tile there has no room to grow on that side, and
+  // sometimes not for the white line around it, so it grows the other way.
+  var edgeTile = null;
+  var edgeAt = 0;
+
+  function markEdge() {
+    var tile = /^#\/watch/.test(window.location.hash) ? null : document.querySelector('ytlr-tile-renderer.zylon-focus');
+    // Once more when the row has stopped sliding.
+    if (tile === edgeTile && (!edgeAt || Date.now() - edgeAt < 450)) return;
+    edgeAt = tile === edgeTile ? 0 : Date.now();
+    edgeTile = tile;
+    var cover = tile && tile.querySelector('ytlr-tile-header-renderer');
+    if (!cover || !cover.offsetWidth) return;
+    var isRtl = document.body.dir === 'rtl';
+    // Where it is when it isn't selected.
+    var place = tile.getBoundingClientRect();
+    var vw = window.innerWidth / 100;
+    // The menu is 8.125vw wide.
+    var room = !document.documentElement.classList.contains('has-menu') ? Infinity :
+      (isRtl ? window.innerWidth - place.right : place.left) - 8.125 * vw;
+    for (var up = tile.parentElement; up && up !== document.body; up = up.parentElement) {
+      var look = getComputedStyle(up);
+      var box = null;
+      if (look.overflowX !== 'visible') box = up.getBoundingClientRect();
+      var cut = /^inset\(\S+ (-?[\d.]+)px \S+ (-?[\d.]+)px\)/.exec(look.clipPath || look.webkitClipPath || '');
+      if (!box && !cut) continue;
+      box = box || up.getBoundingClientRect();
+      var start = isRtl ? box.right - (cut ? Number(cut[1]) : 0) : box.left + (cut ? Number(cut[2]) : 0);
+      if (box.width) room = Math.min(room, isRtl ? start - place.right : place.left - start);
+    }
+    if (edgeAt && room < -.5 * vw) return;
+    // The line is .47vw, and growing takes some more.
+    var edge = room < .52 * vw ? 'cut' : room < .6 * vw + place.width * .023 ? 'near' : null;
+    if (edge === tile.getAttribute('data-edge')) return;
+    if (edge) tile.setAttribute('data-edge', edge);
+    else tile.removeAttribute('data-edge');
+  }
+  setInterval(markEdge, 120);
+  window.addEventListener('keydown', function () {
+    setTimeout(markEdge, 0);
+    requestAnimationFrame(markEdge);
+  }, true);
 
   // You can press OK before you've been on it for a moment. YouTube opens it when you let go.
   function askNow(event) {

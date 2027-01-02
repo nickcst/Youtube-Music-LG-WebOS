@@ -819,13 +819,13 @@ const playerPage = `<body><div id="container"><ytlr-watch-default class="zylon-f
   const card = { horizontalCardListRenderer: { cards: [{ lockupViewModel: { styling: { contentImageAspectRatio: 'LOCKUP_CONTENT_IMAGE_ASPECT_RATIO_SQUARE' },
     metadata: { lockupMetadataViewModel: { title: { content: 'The album' } } },
     contentImage: { thumbnailViewModel: { image: { sources: [60, 544].map((w) => ({ url: 'https://yt3.googleusercontent.com/art=w' + w + '-h' + w + '-l90-rj' })) } } } } }] } };
-  const answer = (now, items, toggle, results) => ({ responseContext: {}, currentVideoEndpoint: { watchEndpoint: now },
+  const answer = (now, items, toggle, results, settingActions) => ({ responseContext: {}, currentVideoEndpoint: { watchEndpoint: now },
     engagementPanels: [{ engagementPanelSectionListRenderer: { content: { structuredDescriptionContentRenderer: { items: [card] } } } }],
-    transportControls: { transportControlsRenderer: { promotedActions: toggle ? [{ type: 'TRANSPORT_CONTROLS_BUTTON_TYPE_AV_TOGGLE',
+    transportControls: { transportControlsRenderer: { settingActions, promotedActions: toggle ? [{ type: 'TRANSPORT_CONTROLS_BUTTON_TYPE_AV_TOGGLE',
       button: { buttonRenderer: { text: { simpleText: 'Switch' }, icon: { iconType: 'X' }, command: { watchEndpoint: toggle } } } }] : [] } },
     contents: { singleColumnWatchNextResults: { results, pivot: { sectionListRenderer: { contents: [{ shelfRenderer: { content: { horizontalListRenderer: { items } } } }] } } } } });
-  const play = (now, items, toggle, results) => { playing = now.videoId; location.hash = '#/watch?v=' + now.videoId + '&list=PL1';
-    window.last = JSON.parse(JSON.stringify(answer(now, items, toggle, results))); };
+  const play = (now, items, toggle, results, settingActions) => { playing = now.videoId; location.hash = '#/watch?v=' + now.videoId + '&list=PL1';
+    window.last = JSON.parse(JSON.stringify(answer(now, items, toggle, results, settingActions))); };
   const buttons = () => { const c = last.transportControls.transportControlsRenderer; return c.promotedActions.concat(c.engagementActions || []).filter((one) => one.button); };
   const draw = () => { document.querySelector('ytlr-player-actions-container').innerHTML = buttons().map((one, i) =>
     '<div idomkey="item-' + i + '"><yt-button-container style="display:block;width:9px;height:9px" aria-label="' +
@@ -1336,6 +1336,133 @@ test('the music goes on while you browse, with the next songs, and back in the p
     await page.waitForTimeout(400);
     assert.deepEqual(await calls(), ['load four PL1 undefined', 'stop'], 'the list has ended');
     assert.equal(await bar(), null);
+  } finally {
+    await browser.close();
+  }
+});
+
+// With Premium, YouTube has a menu for the song, its lyrics and the video.
+test('the song list button is only there with the list, also when YouTube\'s own menu changes the mode', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await openPlayer(browser, { songMode: 'VIDEO', seamless: '0' });
+    await page.evaluate(() => {
+      window.signal = (name) => ({ signalAction: { signal: name } });
+      const item = (displayId, text, commands) => ({ compactLinkRenderer: {
+        displayId, title: { simpleText: text }, serviceEndpoint: { commandExecutorCommand: { commands } }
+      } });
+      window.openSong = (id, other, isVideo, lines) => {
+        const go = { watchEndpoint: { videoId: other, playlistId: 'PL' } };
+        const items = [
+          item('audio', 'Song', isVideo ? [signal('LYRICS_OFF'), go] : [signal('LYRICS_OFF'), signal('AUDIO_MODE')]),
+          item('lyrics', 'Lyrics', isVideo ? [signal('LYRICS_ON'), go] : [signal('LYRICS_ON'), signal('AUDIO_MODE')]),
+          item('video', 'Video', isVideo ? [signal('LYRICS_OFF'), signal('VIDEO_MODE')] : [signal('LYRICS_OFF'), go])
+        ];
+        window.details = { videoId: id, musicVideoType: 'MUSIC_VIDEO_TYPE_' + (isVideo ? 'OMV' : 'ATV') };
+        play(video(id), [song(id), song('next')], null, { musicWatchMetadataRenderer: {
+          title: { simpleText: 'A' }, lyricContentRenderer: lines && { musicLyricContentRenderer: { timedLyricLines: lines } }
+        } }, [{ type: 'TRANSPORT_CONTROLS_BUTTON_TYPE_MUSIC_DISPLAY', button: { buttonRenderer: { navigationEndpoint: { openPopupAction: { popup: {
+          overlayPanelItemListRenderer: { items } } } } } } }]);
+      };
+      window.menuItems = () => last.transportControls.transportControlsRenderer.settingActions[0].button.buttonRenderer
+        .navigationEndpoint.openPopupAction.popup.overlayPanelItemListRenderer.items.map((one) => one.compactLinkRenderer);
+      // YouTube copies the commands when the menu opens, all of them.
+      window.openMenu = (selected) => {
+        const list = window.menuItems();
+        window.steps = list.map((one) => JSON.parse(JSON.stringify(one.serviceEndpoint.commandExecutorCommand.commands)));
+        const old = document.getElementById('menu');
+        if (old) old.remove();
+        const menu = document.createElement('div');
+        menu.id = 'menu';
+        // An icon first, and another line that has the other names in it.
+        menu.innerHTML = list.map((one) => '<ytlr-compact-link-renderer' + (one.displayId === selected ? ' class="zylon-focus"' : '') +
+          '><i>\u0103</i><b>' + one.title.simpleText + '</b><small>Song, Lyrics, Video</small></ytlr-compact-link-renderer>').join('');
+        document.body.appendChild(menu);
+        return window.steps[list.findIndex((one) => one.displayId === selected)]
+          .map((one) => (one.signalAction ? one.signalAction.signal : one.watchEndpoint.videoId)).join();
+      };
+      window.closeTheMenu = () => document.getElementById('menu').remove();
+      addEventListener('keydown', (event) => { if (event.keyCode === 27 && document.getElementById('menu')) closeTheMenu(); });
+    });
+    const has = () => page.evaluate(() => buttons().some((one) => one.type === 'LIST'));
+    const mode = () => page.evaluate(() => localStorage.getItem('songMode'));
+    const choose = async (name) => {
+      const steps = await page.evaluate((name) => openMenu(name), name);
+      await page.keyboard.press('Enter');
+      return steps;
+    };
+    const lines = [{ lyricLine: { simpleText: 'La' }, startTimeOffsetMs: '0', endTimeOffsetMs: '900' }];
+
+    // Opening the menu on a video changes nothing by itself.
+    await page.evaluate(() => { openSong('v', 's', true); });
+    assert.equal(await has(), false);
+    await page.evaluate(() => { openMenu('video'); closeTheMenu(); });
+    assert.equal(await mode(), 'VIDEO');
+    // The song of a video is the same video, covered: nothing loads. And the menu closes.
+    assert.equal(await choose('audio'), 'LYRICS_OFF,LYRICS_OFF,AUDIO_MODE');
+    assert.equal(await mode(), 'AUDIO');
+    assert.equal(await has(), true);
+    await page.waitForFunction(() => !document.getElementById('menu'), null, { timeout: 2000 });
+    assert.equal(await choose('video'), 'LYRICS_OFF,VIDEO_MODE,LYRICS_OFF,VIDEO_MODE');
+    assert.equal(await mode(), 'VIDEO');
+    assert.equal(await has(), false);
+    await page.waitForFunction(() => !document.getElementById('menu'), null, { timeout: 2000 });
+    // The lyrics come with the song.
+    assert.equal(await choose('lyrics'), 'LYRICS_ON,s');
+    await page.evaluate((lines) => { closeTheMenu(); openSong('s', 'v', false, lines); }, lines);
+    assert.equal(await mode(), 'AUDIO');
+    assert.equal(await has(), false, 'no song list button with the lyrics');
+    // The next song without lyrics has the list, and the button.
+    await page.evaluate(() => { openSong('s2', 'v2', false); });
+    assert.equal(await has(), true);
+    await page.evaluate((lines) => { openSong('s', 'v', false, lines); }, lines);
+    assert.equal(await has(), false);
+    assert.equal(await choose('audio'), 'LYRICS_OFF,AUDIO_MODE');
+    assert.equal(await has(), true);
+    await page.evaluate(() => closeTheMenu());
+    // The video of a song is another one.
+    assert.equal(await choose('video'), 'LYRICS_OFF,v');
+    assert.equal(await mode(), 'VIDEO');
+    await page.evaluate(() => { closeTheMenu(); openSong('v', 's', true); });
+    assert.equal(await has(), false);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('the selected tile beside the menu is shown whole, with the line around it', async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const dir of ['ltr', 'rtl']) {
+      for (const animations of ['1', '0']) {
+        const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+        await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body dir="${dir}" style="margin:0"><div id="container">
+          <div id="list" style="position:absolute;top:200px;left:200px;width:1500px;height:400px;overflow:hidden">
+          ${[0, 1].map((i) => `<ytlr-tile-renderer style="position:absolute;top:50px;${dir === 'rtl' ? 'right' : 'left'}:${i * 564}px;width:528px;height:300px;display:block">
+            <ytlr-tile-header-renderer style="position:relative;display:block;width:528px;height:297px"></ytlr-tile-header-renderer></ytlr-tile-renderer>`).join('')}
+          </div></div>` }));
+        await page.addInitScript((on) => { localStorage.setItem('animations', on); }, animations);
+        await addUserScript(page);
+        await page.goto('https://www.youtube.com/tv#/browse?c=FEmusic_library');
+        for (const i of [0, 1, 0]) {
+          await page.evaluate((i) => document.querySelectorAll('ytlr-tile-renderer').forEach((one, at) => one.classList.toggle('zylon-focus', at === i)), i);
+          await page.waitForTimeout(900);
+          const [near, width, gap] = await page.evaluate((rtl) => {
+            const list = document.getElementById('list').getBoundingClientRect();
+            const all = [...document.querySelectorAll('ytlr-tile-renderer')];
+            const on = all.findIndex((one) => one.classList.contains('zylon-focus'));
+            const box = all[on].firstElementChild.getBoundingClientRect();
+            const other = all[1 - on].firstElementChild.getBoundingClientRect();
+            return [rtl ? list.right - box.right : box.left - list.left, box.width, Math.max(box.left - other.right, other.left - box.right)];
+          }, dir === 'rtl');
+          // The line around it is .47vw: 9 pixels.
+          assert.ok(near >= (i ? 500 : 8.5), `${dir} ${animations} ${i}: cut off at ${near}`);
+          assert.ok(gap > 9, `${dir} ${animations} ${i}: over the next one, ${gap}`);
+          assert.equal(width > 530, await page.evaluate(() => document.documentElement.classList.contains('is-lively')), 'it still grows with animations');
+        }
+        await page.close();
+      }
+    }
   } finally {
     await browser.close();
   }
