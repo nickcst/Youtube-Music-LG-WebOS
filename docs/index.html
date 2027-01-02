@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>YouTube Music launcher for LG TVs</title>
+<meta name="description" content="A free, unofficial launcher that opens YouTube's Music section on LG webOS TVs, with a song list, lyrics, charts and Liquid Glass.">
+<meta name="theme-color" content="#0b1014">
+<meta property="og:title" content="YouTube Music on your LG TV">
+<meta property="og:description" content="A free, unofficial launcher for LG webOS TVs, with a song list, lyrics, charts and Liquid Glass.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nickcst.github.io/Youtube-Music-LG-WebOS/">
+<meta property="og:image" content="https://nickcst.github.io/Youtube-Music-LG-WebOS/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Mona Sans";src:url(fonts/mona-sans.woff2) format("woff2");font-weight:200 900;font-stretch:75% 125%;font-display:swap}
+:root{color-scheme:dark;--base:#0b1014;--ink:#f6f2ec;--soft:#c3c7c8;--line:#ffffff24;--tone:#f2a071;--a:#1c5c70;--b:#8f3f3a;--c:#123746}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px;background:var(--base);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:400 17px/1.55 "Mona Sans",system-ui,sans-serif;overflow-x:clip}
+svg{display:block}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0;padding:0}
+ul,ol{list-style:none}
+h1,h2{font-weight:700;font-stretch:87%;line-height:1.02;letter-spacing:-.018em;text-wrap:balance}
+h1{font-size:clamp(40px,6.300vw,84px)}
+h2{font-size:clamp(34px,4.400vw,56px)}
+h3{font-size:21px;line-height:1.25;font-weight:650}
+p{text-wrap:pretty}
+a{color:inherit;text-underline-offset:.2em;text-decoration-color:#ffffff66}
+a:hover{text-decoration-color:currentColor}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.wrap{width:min(1240px,100%);margin-inline:auto;padding-inline:max(20px,env(safe-area-inset-left),3vw) max(20px,env(safe-area-inset-right),3vw)}
+.soft{color:var(--soft)}
+.skip{position:absolute;left:-999px}.skip:focus{left:16px;top:16px;z-index:9;background:#fff;color:#111;padding:10px 16px;border-radius:99px}
+
+/* The page takes its colours from the cover, like the app does. Two layers cross-fade. */
+.light{position:fixed;inset:0;z-index:-1;opacity:0;transition:opacity .9s;
+background:radial-gradient(70vmax 60vmax at 12% 0%,var(--a),transparent 72%),radial-gradient(64vmax 56vmax at 96% 26%,var(--b),transparent 70%),radial-gradient(90vmax 60vmax at 40% 112%,var(--c),transparent 72%),var(--base)}
+.light.on{opacity:1}
+.light::after{content:"";position:absolute;inset:0;background:linear-gradient(#0b101426,#0b101480 60%,#0b1014a6)}
+[data-glass=off] .light,[data-glass=player] .light{opacity:0}
+
+/* Glass */
+.glass{background:linear-gradient(140deg,#ffffff38,#ffffff12 42%,#ffffff21);box-shadow:inset 0 0 0 1px #ffffff2e,inset 0 1px 0 #ffffff73,inset 0 -1px 0 #ffffff1f,0 10px 30px #0000003d;-webkit-backdrop-filter:blur(14px) saturate(1.500);backdrop-filter:blur(14px) saturate(1.500)}
+[data-glass=off] .glass,[data-glass=player] .page.glass{background:#2b3034;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+
+nav.glass{background:linear-gradient(140deg,#ffffff33,#ffffff12 42%,#ffffff1f),#0b101473;-webkit-backdrop-filter:blur(26px) saturate(1.500);backdrop-filter:blur(26px) saturate(1.500)}
+header{position:sticky;top:0;z-index:5;padding-block:12px}
+nav{display:flex;align-items:center;gap:6px;min-height:52px;padding:4px 6px 4px 18px;border-radius:99px}
+nav b{display:flex;align-items:center;gap:10px;margin-right:auto;font-weight:650;white-space:nowrap}
+nav b svg{width:28px;height:28px}
+nav a{padding:10px 14px;border-radius:99px;text-decoration:none;font-size:16px;white-space:nowrap}
+nav a:hover{background:#ffffff1f}
+.go{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:12px 24px;border-radius:99px;background:var(--tone);color:#12100f;font-weight:650;text-decoration:none;transition:background-color .9s,transform .15s}
+.go:hover{transform:scale(1.03)}.go:active{transform:scale(.98)}
+.go svg{width:20px;height:20px}
+nav .go{min-height:44px;padding:8px 20px;background:var(--tone)}
+nav .go:hover{background:var(--tone)}
+.ghost{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 24px;border-radius:99px;font-weight:600;text-decoration:none}
+
+.hero{padding-block:clamp(20px,3vw,40px) 0}
+.top{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px clamp(28px,5vw,80px);align-items:end;padding-bottom:clamp(24px,3vw,40px)}
+.top p{font-size:clamp(17px,1.400vw,19px);max-width:36em}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+
+/* The TV */
+.set{position:relative;width:min(1180px,100%,calc((100svh - 130px)*16/9));min-width:min(100%,640px);margin-inline:auto;filter:drop-shadow(0 40px 60px #0009)}
+.case{position:relative;z-index:1;padding:.7%;padding-bottom:1%;border-radius:clamp(8px,1vw,14px);background:linear-gradient(#5b6268,#1a1e21 2.500%,#0b0d0f 96%,#3c4247);box-shadow:inset 0 0 0 1px #ffffff26}
+.screen{container-type:inline-size;position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:clamp(4px,.6vw,8px);background:#101416;isolation:isolate}
+.foot{display:block;width:34%;height:auto;margin:-1px auto 0}
+.back{position:absolute;inset:0;opacity:0;transition:opacity .7s;background:radial-gradient(80% 90% at 8% 6%,var(--a),transparent 75%),radial-gradient(70% 90% at 100% 20%,var(--b),transparent 72%),radial-gradient(100% 80% at 46% 118%,var(--c),transparent 75%),#0d1215}
+.back.on{opacity:1}
+.back::after{content:"";position:absolute;inset:0;background:#0c11153d}
+[data-glass=off] .back{background:linear-gradient(#212427,#0f1112)}
+.in{position:absolute;inset:0;font-size:1.500cqw;line-height:1.3;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1)}
+.film{opacity:0;overflow:hidden}
+.film svg{width:100%;height:100%;animation:drift 26s ease-in-out infinite alternate}
+.film::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 45%,#000a)}
+@keyframes drift{from{transform:scale(1.040) translateX(-1.400%)}to{transform:scale(1.120) translateX(1.400%)}}
+.name{position:absolute;left:5cqw;top:4.200cqw;right:50cqw;transition:inherit}
+.name b{display:block;font-size:3.200cqw;line-height:1.1;font-weight:700;font-stretch:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name span{display:block;margin-top:.6cqw;color:#ffffffc9}
+.art{position:absolute;left:9cqw;top:12.800cqw;width:25cqw;aspect-ratio:1;border-radius:1cqw;overflow:hidden;box-shadow:0 2cqw 4cqw #0008;transition:opacity .35s,left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1),width .5s cubic-bezier(.2,.8,.2,1)}
+.art svg{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s}
+.art svg.on{opacity:1}
+.songs{position:absolute;left:53cqw;right:4cqw;top:4cqw;transition:inherit}
+.songs button{display:grid;grid-template-columns:4cqw minmax(0,1fr) auto;gap:1.400cqw;align-items:center;width:100%;padding:.65cqw 1.400cqw .65cqw .7cqw;border-radius:1.100cqw;text-align:left}
+.songs button+button{margin-top:.35cqw}
+.songs svg{width:4cqw;height:4cqw;border-radius:.6cqw}
+.songs b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.songs i{display:block;font-style:normal;font-size:1.250cqw;color:#ffffffb8}
+.songs u{text-decoration:none;font-size:1.250cqw;color:#ffffffb8;font-variant-numeric:tabular-nums}
+.songs button:hover{background:#ffffff17}
+.songs button[aria-current=true]{background:linear-gradient(120deg,#ffffff47,#ffffff1f);box-shadow:inset 0 0 0 1px #ffffff33}
+.songs button:focus-visible{outline:.3cqw solid #fff;outline-offset:0}
+.words{position:absolute;left:5cqw;right:42cqw;top:12.500cqw;height:26cqw;overflow:hidden;font-size:3cqw;font-weight:700;font-stretch:92%;line-height:1.2;opacity:0;visibility:hidden;-webkit-mask:linear-gradient(#000 78%,#0000);mask:linear-gradient(#000 78%,#0000);transition:opacity .35s}
+.words ol{transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.words li{height:5.800cqw;opacity:.32;transition:opacity .5s;white-space:nowrap}
+.words li.on{opacity:1}
+.big{position:absolute;left:46cqw;right:5cqw;top:17cqw;opacity:0;transition:opacity .35s}
+.big b{display:block;font-size:4.600cqw;line-height:1.08;font-weight:700;font-stretch:90%}
+.big span{display:block;margin-top:1.200cqw;font-size:1.900cqw;color:#ffffffcc}
+.bar{position:absolute;left:5cqw;right:5cqw;top:42cqw;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1.400cqw;align-items:center;font-size:1.250cqw;font-variant-numeric:tabular-nums}
+.bar div{height:.45cqw;border-radius:9px;background:#ffffff40;overflow:hidden}
+.bar div i{display:block;height:100%;background:#fff;transform-origin:0 50%}
+.keys{position:absolute;left:5cqw;right:5cqw;top:45.500cqw;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.keys div{display:flex;align-items:center;gap:1cqw}
+.keys div:last-child{justify-content:flex-end}
+.keys button{display:grid;place-items:center;width:5cqw;height:5cqw;border-radius:99px;transition:transform .15s}
+.keys button:hover{transform:scale(1.080)}
+.keys button:focus-visible{outline:.3cqw solid #fff;outline-offset:.3cqw}
+.keys svg{width:46%;height:46%}
+.keys .play{width:6.400cqw;height:6.400cqw;background:#fff;color:#111;border-radius:99px}
+.keys [aria-pressed=true]:not(.play){background:#f6f2ec;color:#111}
+.still{position:relative}
+/* Modes */
+[data-view=lyrics] .songs,[data-view=video] .songs,.hides .songs{opacity:0;visibility:hidden}
+[data-view=lyrics] .words{opacity:1;visibility:visible}
+[data-view=lyrics] .art{left:65cqw;top:12.800cqw}
+[data-view=video] .film{opacity:1}
+[data-view=video] .art{opacity:0}
+[data-view=video] .name{transform:translateY(29.500cqw)}
+.name{transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s}
+.hides[data-view=list] .art{left:9cqw;top:6cqw;width:32cqw}
+.hides[data-view=list] .big{opacity:1}
+.hides[data-view=list] .name{opacity:0}
+
+.tune{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 32px;padding-top:26px}
+fieldset{border:0;margin:0;padding:0;display:flex;align-items:center;gap:12px}
+legend{float:left;padding:0;font-size:16px;color:var(--soft)}
+.pick{display:flex;padding:4px;border-radius:99px}
+.pick label{position:relative;display:block}
+.pick input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+.pick span{display:flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:99px;font-size:16px;font-weight:550;white-space:nowrap}
+.pick input:checked+span{background:var(--ink);color:#14110f}
+.pick input:focus-visible+span{outline:3px solid #fff;outline-offset:2px}
+.note{text-align:center;padding-top:14px;font-size:15px;color:var(--soft)}
+
+section{padding-block:clamp(72px,9vw,136px) 0}
+.lead{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px clamp(28px,5vw,80px);align-items:end;margin-bottom:clamp(24px,3vw,44px)}
+
+/* The menu */
+.menu li{display:grid;grid-template-columns:56px minmax(0,3fr) minmax(0,5fr) 250px;gap:8px 28px;align-items:center;padding:20px 0;border-top:1px solid var(--line)}
+.menu li:last-child{border-bottom:1px solid var(--line)}
+.menu li>svg{width:34px;height:34px;color:var(--tone);transition:color .9s}
+.menu h3{font-size:clamp(28px,3vw,40px);font-weight:700;font-stretch:87%;line-height:1.05}
+.pic{display:flex;justify-content:flex-end;align-items:center;gap:8px;height:72px}
+.pic svg{flex:none;height:72px;border-radius:8px}
+.pic .w{width:112px}.pic .q{width:72px}
+.pile svg+svg{margin-left:-38px;box-shadow:-8px 0 16px #0006}
+.field{display:flex;align-items:center;gap:12px;width:250px;height:56px;align-self:center;padding:0 20px;border-radius:99px;font-weight:550}
+.field svg{width:22px;height:22px;border-radius:0}
+.field::after{content:"";width:2px;height:24px;margin-left:-8px;background:var(--tone);animation:blink 1.200s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.rank div{display:flex;align-items:center;gap:6px}
+.rank{gap:12px}.rank b{font-size:32px;font-stretch:80%;font-weight:750;line-height:1}
+.rank svg{width:50px;height:50px;border-radius:7px}
+.wave{align-items:center;gap:5px}
+.wave i{width:6px;border-radius:9px;background:var(--tone);height:calc(var(--h)*1%);transition:background-color .9s}
+
+/* The player */
+.scene{position:relative;margin-top:clamp(72px,9vw,136px);padding-block:clamp(56px,7vw,104px);isolation:isolate;overflow:hidden}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-2;opacity:0;transition:opacity .9s}
+.scene>svg.on{opacity:1}
+.scene::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0b1014f2 46%,#0b1014a6 78%,#0b101466)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:48px clamp(32px,6vw,96px);align-items:center}
+.feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 40px;margin-top:clamp(28px,3vw,44px)}
+.feats dt{font-weight:650;font-size:19px;margin-bottom:4px}
+.feats dd{color:#dfe0df;font-size:16px}
+.remote{width:100%;max-width:400px;height:auto;margin-inline:auto}
+.remote text{font:550 14px "Mona Sans",system-ui,sans-serif;fill:var(--ink)}
+
+/* Install */
+.steps{counter-reset:s}
+.steps>li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px clamp(28px,5vw,80px);padding:28px 0;border-top:1px solid var(--line)}
+.steps p{color:var(--soft);margin-top:6px;max-width:34em}
+.code{display:grid;gap:10px;align-content:start}
+.cmd{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 20px;border-radius:18px;background:#06090bb8;box-shadow:inset 0 0 0 1px #ffffff1a}
+.cmd code{flex:1;overflow-wrap:anywhere;padding-block:8px;font:500 15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.cmd code>:not(#pkg){white-space:nowrap}
+.cmd em{font-style:normal;color:var(--tone);transition:color .9s}
+.cmd button{flex:none;min-height:44px;min-width:78px;padding:8px 16px;border-radius:12px;background:#ffffff1c;font-size:15px;font-weight:600}
+.cmd button:hover{background:#ffffff33}
+.know{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 48px;margin-top:clamp(28px,3vw,44px)}
+.know p{color:var(--soft);margin-top:6px;font-size:16px}
+
+footer{margin-top:clamp(72px,9vw,136px);padding-block:36px 44px;border-top:1px solid var(--line);font-size:16px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:20px 48px;justify-content:space-between}
+footer p{max-width:46em;color:var(--soft)}
+footer ul{display:flex;flex-wrap:wrap;gap:6px 24px}
+footer a{display:inline-block;padding-block:8px}
+
+@container (max-width:620px){
+.in{font-size:2.700cqw}.name b{font-size:5cqw}.name{top:4cqw;right:48cqw}
+.art{left:5cqw;top:16cqw;width:22cqw}
+.songs{left:50cqw;right:3cqw;top:3cqw}.songs button{grid-template-columns:6.400cqw minmax(0,1fr);gap:2cqw;padding:.6cqw}.songs svg{width:6.400cqw;height:6.400cqw}.songs u{display:none}.songs button:nth-child(n+5):not([aria-current=true]),.songs:has(button:nth-child(n+5)[aria-current=true]) button:nth-child(4){display:none}.songs i{font-size:2.400cqw}
+.words{font-size:4.200cqw;top:15cqw;height:23cqw;right:34cqw}.words li{height:7cqw}
+.bar{top:40.500cqw;font-size:2.400cqw;gap:2cqw}.bar div{height:.8cqw}
+.keys{top:44.800cqw}.keys button{width:8cqw;height:8cqw}.keys .play{width:10cqw;height:10cqw}.keys div{gap:1.600cqw}
+.big b{font-size:6cqw}.big span{font-size:3cqw}
+}
+@media(max-width:980px){
+.top,.lead{grid-template-columns:minmax(0,1fr)}
+.menu li{grid-template-columns:44px minmax(0,1fr) 220px}.menu li p{grid-column:2/-1}.menu .pic{grid-column:3;grid-row:1}.field{width:220px}.pic .w{width:100px}.pic .w:nth-child(3){display:none}.rank div:nth-child(3){display:none}
+.two{grid-template-columns:minmax(0,1fr)}
+.scene>svg{top:auto;height:560px}.scene::before{background:linear-gradient(#0b1014 calc(100% - 560px),#0b101473)}
+.know{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+body{font-size:16px}
+.steps>li{grid-template-columns:minmax(0,1fr)}
+nav.glass{background:linear-gradient(140deg,#ffffff2b,#ffffff0a 42%,#ffffff17),#0e161bdb}
+nav a:not(.go){display:none}
+[data-view=lyrics] .art{left:69cqw!important}
+.feats{gap:24px 28px}
+fieldset{flex-wrap:wrap;justify-content:center}legend{width:100%;text-align:center}
+}
+@media(max-width:520px){
+.cmd{padding-left:16px}.cmd code{font-size:14px}
+.hero .wrap.wide{padding-inline:8px}
+.feats,.know{grid-template-columns:minmax(0,1fr)}
+.menu li{grid-template-columns:36px minmax(0,1fr)}.menu .pic{display:none}
+.pick span{padding-inline:14px;font-size:15px}
+.acts>*{flex:1 1 auto}
+nav b{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="light on" aria-hidden="true"></div><div class="light" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="g1" x2="0" y2="1"><stop stop-color="#1b5a70"/><stop offset=".55" stop-color="#e08a62"/><stop offset=".8" stop-color="#f6bd80"/></linearGradient>
+<linearGradient id="g2" x2="0" y2="1"><stop stop-color="#ffd59a"/><stop offset="1" stop-color="#e85d4d"/></linearGradient>
+<linearGradient id="g3" x2="0" y2="1"><stop stop-color="#d77b5c"/><stop offset="1" stop-color="#134557"/></linearGradient>
+<linearGradient id="g4" x2="1" y2="1"><stop stop-color="#ffb02e"/><stop offset="1" stop-color="#f0641e"/></linearGradient>
+<linearGradient id="g5" x2="0" y2="1"><stop stop-color="#101a38"/><stop offset="1" stop-color="#2b4a7c"/></linearGradient>
+<linearGradient id="g6" x2="0" y2="1"><stop stop-color="#152a55"/><stop offset="1" stop-color="#5f83b5"/></linearGradient>
+<linearGradient id="g7" x2="0" y2="1"><stop stop-color="#41648f"/><stop offset="1" stop-color="#0d1a36"/></linearGradient>
+<linearGradient id="g8" x2="0" y2="1"><stop stop-color="#f8dfae"/><stop offset="1" stop-color="#f3b38a"/></linearGradient>
+<linearGradient id="g9" x2="0" y2="1"><stop stop-color="#06171b"/><stop offset="1" stop-color="#0f4a48"/></linearGradient>
+<linearGradient id="ga" x2="0" y2="1"><stop stop-color="#7dffc0" stop-opacity="0"/><stop offset=".6" stop-color="#52e3a4" stop-opacity=".75"/><stop offset="1" stop-color="#b8ff9a" stop-opacity=".95"/></linearGradient>
+<linearGradient id="gb" x2="1"><stop stop-color="#ffe9a8"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></linearGradient>
+<radialGradient id="gc" cx=".36" cy=".34" r=".75"><stop stop-color="#fffdf2"/><stop offset="1" stop-color="#dcd3b4"/></radialGradient>
+
+<symbol id="s0" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><!-- ferry on a fjord -->
+<path fill="url(#g1)" d="M0 0h160v58H0z"/><circle cx="92" cy="43" r="17" fill="url(#g2)"/>
+<path fill="#b86a5b" d="M0 50 16 38l12 7 15-15 14 14 11-6 15 12 17-9 14 8 16-14 14 9 16-11v25H0z"/>
+<path fill="#5d4a57" d="M0 46l14-9 15 13 12-5 17 13H0zM160 37l-15 8-13-3-22 16h50z"/>
+<path fill="url(#g3)" d="M0 57h160v33H0z"/>
+<path fill="#ffd29a" d="M82 59h22v1.200H82zM78 63h27v1.200H78zM85 67h17v1.200H85zM80 72h21v1.300H80zM87 78h10v1.300H87z" opacity=".85"/>
+<path fill="#0d2f3c" d="M0 90V74q22-7 44 1t52 6q34-3 64 3v6z"/>
+<path fill="#0c2530" d="m46 64 3 6h34l5-6z"/><path fill="#f8ecd9" d="M52 59h27v5H52z"/><path fill="#f8ecd9" d="M57 54h14v5H57z"/><path fill="#d84f45" d="M62 48h5v6h-5z"/><path fill="#1b4b5d" d="M54 60.500h3v2h-3zM59 60.500h3v2h-3zM64 60.500h3v2h-3zM69 60.500h3v2h-3zM59 55.500h3v2h-3zM64 55.500h3v2h-3z"/>
+<path fill="#f8ecd9" d="M67 47q5-4 10-2 6-4 10 0-5 3-9 2-5 2-11 0z" opacity=".55"/></symbol>
+
+<symbol id="s1" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><!-- cut oranges -->
+<path fill="#0f6d63" d="M0 0h160v90H0z"/><path fill="#0b564f" d="M0 62 160 30v60H0z"/>
+<g id="cut"><ellipse cx="74" cy="53" rx="38" ry="37" fill="#08413c" opacity=".7"/><circle cx="68" cy="46" r="37" fill="url(#g4)"/><circle cx="68" cy="46" r="33" fill="#fff0cf"/>
+<g fill="#ff8a24"><path id="pip" d="M68 42.500 58.500 19.500a2 2 0 0 1 1.300-2.700 31 31 0 0 1 16.400 0 2 2 0 0 1 1.300 2.700z"/><use href="#pip" transform="rotate(45 68 46)"/><use href="#pip" transform="rotate(90 68 46)"/><use href="#pip" transform="rotate(135 68 46)"/><use href="#pip" transform="rotate(180 68 46)"/><use href="#pip" transform="rotate(225 68 46)"/><use href="#pip" transform="rotate(270 68 46)"/><use href="#pip" transform="rotate(315 68 46)"/></g>
+<path fill="#ffc06a" d="M63 22q5-2 9 0l-1 5q-3-1-6 0zM45 33l4-4 4 4-3 3zM88 60l4-4-5-4-3 4z" opacity=".8"/></g>
+<use href="#cut" transform="translate(99 40) scale(.62)"/><use href="#cut" transform="translate(-34 -26) scale(.72)"/><use href="#cut" transform="translate(112 -28) scale(.5)"/>
+<path fill="#a8d65c" d="M106 42q14-20 30-16-4 18-28 20z"/><path fill="#7fb53f" d="M107 44q16-3 29-18-4 18-28 20z"/></symbol>
+
+<symbol id="s2" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><!-- tram at night -->
+<path fill="url(#g5)" d="M0 0h160v90H0z"/>
+<path fill="#1a2c56" d="M0 22h18v-8h14v14h12V8h17v20h11V16h18v10h13V6h16v18h14V14h14v12h13v44H0z"/>
+<path fill="#ffdf8f" d="M6 28h3v4H6zM23 20h3v4h-3zM50 14h3v4h-3zM56 24h3v4h-3zM77 21h3v4h-3zM108 12h3v4h-3zM114 24h3v4h-3zM137 20h3v4h-3zM152 32h3v4h-3zM40 34h3v4h-3z" opacity=".8"/>
+<path stroke="#0a1026" stroke-width=".7" d="M0 21h160M74 21l6 9 6-9" fill="none"/>
+<path fill="#0c1430" d="M0 68h160v22H0z"/><path fill="url(#gb)" d="m119 57 41-4v24z" opacity=".55"/>
+<rect x="36" y="30" width="84" height="38" rx="6" fill="#d33a3f"/><path fill="#a42834" d="M36 54h84v8a6 6 0 0 1-6 6H42a6 6 0 0 1-6-6z"/><path fill="#f8efdd" d="M36 51.500h84V54H36z"/>
+<g fill="#ffe6a3"><rect x="41" y="35" width="12" height="13" rx="1.500"/><rect x="56" y="35" width="12" height="13" rx="1.500"/><rect x="86" y="35" width="12" height="13" rx="1.500"/><rect x="103" y="35" width="13" height="15" rx="1.500"/></g>
+<path fill="#7c1f2c" d="M71 35h12v33H71z"/><path fill="#ffe6a3" d="M72.500 37h4v20h-4zM77.700 37h4v20h-4z"/>
+<path fill="#3a2540" d="M45 48v-5a2.500 2.500 0 1 1 4 0v5zM89 48v-4a2.700 2.700 0 1 1 5 0v4z"/>
+<circle cx="116" cy="58" r="2" fill="#fff6d6"/><path fill="#070c1f" d="M48 66h16v5H48zM92 66h16v5H92z"/>
+<path fill="#e8585a" d="M44 74h70v1.300H44zM56 79h48v1.300H56zM70 84h26v1.300H70z" opacity=".45"/><path fill="#ffe6a3" d="M52 76.500h22v1H52zM88 81.500h20v1H88z" opacity=".5"/>
+<path stroke="#a9c3f0" stroke-width=".5" opacity=".45" d="m12 8-4 12m30 24-4 12M70 4l-4 12m62 24-4 12m26-50-4 12M24 52l-4 12M98 6l-4 12m52 40-4 12M8 70l-4 12"/></symbol>
+
+<symbol id="s3" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><!-- moon over the sea -->
+<path fill="url(#g6)" d="M0 0h160v56H0z"/><path fill="#fff" d="M20 12h1v1h-1zM36 26h1v1h-1zM52 8h1v1h-1zM118 14h1v1h-1zM134 28h1v1h-1zM146 10h1v1h-1zM10 36h1v1h-1zM106 34h1v1h-1z" opacity=".8"/>
+<circle cx="80" cy="33" r="22" fill="url(#gc)"/><path fill="#c9bf9f" d="M70 24a5 4 0 1 0 9 2 5 4 0 1 0-9-2zM86 36a4 3.500 0 1 0 8 1 4 3.500 0 1 0-8-1zM72 42a3 2.500 0 1 0 6 1 3 2.500 0 1 0-6-1z" opacity=".65"/>
+<path fill="#e6ecf6" d="M34 46q5-7 12-4 5-7 13-2 7-2 9 6zM96 50q4-5 10-3 6-6 13 0 7-1 9 3z" opacity=".9"/>
+<path fill="url(#g7)" d="M0 54h160v36H0z"/>
+<path fill="#f4ebcc" d="M62 57h36v1.400H62zM68 61h27v1.400H68zM60 65.500h33v1.500H60zM70 70h26v1.600H70zM64 75h22v1.600H64zM73 80h17v1.700H73zM69 85h12v1.700H69z" opacity=".85"/>
+<path fill="#091329" d="m104 72 2.500 5h17l3.500-5zM113 49l13 20h-13z"/><path fill="#d9e2f1" d="M111.500 52v17H101z"/><path fill="#091329" d="M111.700 47h1v26h-1z"/></symbol>
+
+<symbol id="s4" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><!-- poppies -->
+<path fill="url(#g8)" d="M0 0h160v90H0z"/><circle cx="52" cy="24" r="9" fill="#fff6dc"/>
+<path fill="#c9a07c" d="M0 42q30-16 62-3t98-9v60H0z"/><path fill="#7f8a5a" d="M0 52q40-16 84-3t76-5v46H0z"/><path fill="#4d6b45" d="M0 64q44-14 88-4t72-6v36H0z"/><path fill="#2b4a38" d="M0 80q40-10 84-4t76-4v18H0z"/>
+<g fill="none" stroke="#1f3a2c" stroke-width="1.300"><path d="M62 90q-3-22 2-40M92 90q5-20 1-32M114 90q-2-14 4-24M36 90q4-14-2-24M138 90q3-10-1-18M18 90q-1-9 2-14"/></g>
+<g id="pop"><path fill="#b8202a" d="M50 42q-2-14 14-13 17-2 15 13-2 10-15 10T50 42z"/><path fill="#e5383b" d="M50 40q0-11 9-12 7 4 5 20-12 1-14-8zM79 40q0-11-8-12-8 5-7 20 13 1 15-8z"/><path fill="#ff6a5c" d="M53 35q3-6 7-5-1 6-4 9zM76 35q-3-5-6-5 1 5 3 8z"/><ellipse cx="64.500" cy="46" rx="4" ry="2.600" fill="#2a1520"/></g>
+<use href="#pop" transform="translate(44 26) scale(.76)"/><use href="#pop" transform="translate(84 47) scale(.52)"/><use href="#pop" transform="translate(1 46) scale(.5)"/><use href="#pop" transform="translate(112 56) scale(.38)"/><use href="#pop" transform="translate(-6 60) scale(.38)"/></symbol>
+
+<symbol id="s5" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><!-- northern lights -->
+<path fill="url(#g9)" d="M0 0h160v90H0z"/><path fill="#eafff4" d="M14 10h1v1h-1zM30 20h1v1h-1zM66 6h1v1h-1zM98 10h1v1h-1zM126 6h1v1h-1zM150 18h1v1h-1zM142 34h1v1h-1zM8 34h1v1H8z" opacity=".8"/>
+<path fill="url(#ga)" d="M14 6q12 14 26 10t22 6 24 4 26-10 30-2v24q-16-6-30 4t-28 9-22-7-24 1-24-9z"/>
+<path fill="url(#ga)" d="M36 0q10 20 26 18t24 10 32-6 42-14v18q-22 2-38 14t-36 4-26-8-24-12z" opacity=".55"/>
+<path fill="#14504c" d="M0 66 22 48l14 10 18-20 17 18 12-9 20 18 18-15 17 13 22-16v43H0z"/><path fill="#dff6ec" d="m54 38-9 10 6-1 4 4 4-5 5 2zM121 50l-9 7.500 6-1 4 2.500 4-3zM22 48l-8 6.500 6-.5 3 2 4-3z" opacity=".85"/>
+<path fill="#0a2b2c" d="M0 74q40-8 80-2t80-3v21H0z"/>
+<path fill="#061b1d" d="m22 84 5-16 5 16zM30 86l6-20 6 20zM128 84l6-19 6 19zM138 86l5-15 5 15z"/>
+<path fill="#071f21" d="m80 62 15 12v11H66V74z"/><path fill="#0d3a39" d="m80 59 18 14-2.500 2.500L80 64 64.500 75.500 62 73z"/><path fill="#ffcf6e" d="M72 75h6v6h-6zM83 75h6v10h-6z"/><path fill="#ffcf6e" d="M70 87h9v1h-9zM82 87h9v1h-9z" opacity=".5"/></symbol>
+
+<symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m4 10.500 8-6.500 8 6.500V20h-5.500v-6h-5v6H4z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zm5-1.500L20 20"/></symbol>
+<symbol id="i-lib" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 8v11.500h12M8 4h12v11.500H8zM12.500 12V7.500l3.500 2"/><circle cx="11.700" cy="12" r="1.300" fill="currentColor"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" d="M5 19v-6M12 19V5M19 19V10"/></symbol>
+<symbol id="i-pod" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7 15a6.500 6.500 0 1 1 10 0M9.300 12.500a3.300 3.300 0 1 1 5.400 0M12 14.500V20"/><circle cx="12" cy="10.500" r="1.400" fill="currentColor"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.500v15l12.500-7.500z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M6 5h4.200v14H6zM13.800 5H18v14h-4.200z"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path fill="currentColor" d="M5 5v14l10-7zM16.500 5H19v14h-2.500z"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path fill="currentColor" d="M19 5v14L9 12zM5 5h2.500v14H5z"/></symbol>
+<symbol id="i-mix" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 7h3.500l8 10H20m-3-3 3 3-3 3M4 17h3.500l2-2.500M13.500 9.500l2-2.500H20m-3-3 3 3-3 3"/></symbol>
+<symbol id="i-rep" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 11V7.500h13.500m-3-3 3 3-3 3M19 13v3.500H5.500m3 3-3-3 3-3"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M4 6.500h16M4 12h16M4 17.500h10"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m-5-4.500 5 5 5-5M5 20h14"/></symbol>
+</defs></svg>
+
+<header><div class="wrap"><nav class="glass page" aria-label="Page">
+<b><svg viewBox="0 0 64 64" aria-hidden="true"><image href="icon.svg" width="64" height="64"/></svg>Music launcher</b>
+<a href="#menu">Menu</a><a href="#player">Player</a><a href="#install">Install</a><a href="#know">Limits</a><a href="https://github.com/nickcst/Youtube-Music-LG-WebOS">GitHub</a>
+<a class="go" data-file href="https://github.com/nickcst/Youtube-Music-LG-WebOS/releases/latest">Download</a>
+</nav></div></header>
+
+<main id="main">
+<div class="hero">
+<div class="wrap top">
+<h1>YouTube Music on your LG TV</h1>
+<div><p>A free launcher that opens YouTube’s Music section on webOS, and gives it a song list, lyrics, charts and Liquid Glass. Unofficial: not made by Google or LG.</p>
+<div class="acts"><a class="go" data-file href="https://github.com/nickcst/Youtube-Music-LG-WebOS/releases/latest"><svg aria-hidden="true"><use href="#i-down"/></svg>Download <span id="ver">1.26.0</span></a><a class="ghost glass page" href="#install">How to install</a></div></div>
+</div>
+<div class="wrap wide">
+<div class="set"><div class="case"><div class="screen" id="tv" data-view="list" role="group" aria-label="The player, drawn">
+<div class="back on"></div><div class="back"></div>
+<div class="in film" aria-hidden="true"><svg><use href="#s0"/></svg></div>
+<div class="in still">
+<div class="name"><b id="t">Slow Ferry</b><span id="ar">Halden Lights</span></div>
+<div class="art" aria-hidden="true"></div>
+<div class="big" aria-hidden="true"><b id="t2"></b><span id="ar2"></span><span id="al2"></span></div>
+<div class="words" aria-hidden="true"><ol id="words"></ol></div>
+<div class="songs" id="songs"></div>
+<div class="bar" aria-hidden="true"><span id="now">0:48</span><div><i id="fill"></i></div><span id="len">3:12</span></div>
+<div class="keys">
+<div><button class="glass" id="k-list" aria-pressed="true" aria-label="Song list"><svg><use href="#i-list"/></svg></button></div>
+<div><button class="glass" id="k-mix" aria-pressed="false" aria-label="Shuffle"><svg><use href="#i-mix"/></svg></button><button class="glass" id="k-prev" aria-label="Previous"><svg><use href="#i-prev"/></svg></button><button class="play" id="k-play" aria-label="Pause"><svg><use href="#i-pause"/></svg></button><button class="glass" id="k-next" aria-label="Next"><svg><use href="#i-next"/></svg></button><button class="glass" id="k-rep" aria-pressed="false" aria-label="Repeat"><svg><use href="#i-rep"/></svg></button></div>
+<div></div>
+</div></div></div></div>
+<svg class="foot" viewBox="0 0 340 30" aria-hidden="true"><path fill="#14181b" d="M140 0h60l8 20h-76z"/><path fill="#22272b" d="M140 0h60l1 4h-62z"/><path fill="#0e1113" d="M44 22q0-4 5-4h242q5 0 5 4v3H44z"/><path fill="#353b40" d="M49 18h242q3 0 4 1.500H45Q46 18 49 18z"/></svg>
+</div>
+<div class="tune">
+<fieldset><legend>Show</legend><div class="pick glass page" id="views"><label><input type="radio" name="view" value="list" checked><span>Song list</span></label><label><input type="radio" name="view" value="lyrics"><span>Lyrics</span></label><label><input type="radio" name="view" value="video"><span>Video</span></label></div></fieldset>
+<fieldset><legend>Liquid Glass</legend><div class="pick glass page" id="glass"><label><input type="radio" name="glass" value="off"><span>Off</span></label><label><input type="radio" name="glass" value="player"><span>Player only</span></label><label><input type="radio" name="glass" value="all" checked><span>Everywhere</span></label></div></fieldset>
+</div>
+<p class="note">A drawing of the player to try, without sound. The songs and covers are made up.</p>
+</div></div>
+
+<section id="menu"><div class="wrap">
+<div class="lead"><h2>Only music in the menu</h2><p class="soft">YouTube’s own Home and Subscriptions make way for music. Shorts are gone, and so are the suggestions under a playing video. The added names come in 25 languages and follow the one your TV uses.</p></div>
+<ul class="menu">
+<li><svg aria-hidden="true"><use href="#i-home"/></svg><h3>Home</h3><p class="soft">YouTube’s Music page, open as soon as the app starts.</p><div class="pic" aria-hidden="true"><svg class="w"><use href="#s4"/></svg><svg class="w"><use href="#s3"/></svg></div></li>
+<li><svg aria-hidden="true"><use href="#i-search"/></svg><h3>Search</h3><p class="soft">Songs, artists, albums, playlists and podcasts, each in a row of their own. You type on the TV’s own keyboard.</p><div class="pic" aria-hidden="true"><div class="field glass page"><svg><use href="#i-search"/></svg>slow ferry</div></div></li>
+<li><svg aria-hidden="true"><use href="#i-lib"/></svg><h3>Library</h3><p class="soft">Your YouTube Music playlists, albums and liked songs, once you sign in.</p><div class="pic pile" aria-hidden="true"><svg class="q"><use href="#s5"/></svg><svg class="q"><use href="#s1"/></svg><svg class="q"><use href="#s0"/></svg><svg class="q"><use href="#s2"/></svg></div></li>
+<li><svg aria-hidden="true"><use href="#i-chart"/></svg><h3>Charts</h3><p class="soft">The top 100 songs every week and trending videos every day, for your country and the world.</p><div class="pic rank" aria-hidden="true"><div><b>1</b><svg><use href="#s2"/></svg></div><div><b>2</b><svg><use href="#s4"/></svg></div><div><b>3</b><svg><use href="#s1"/></svg></div></div></li>
+<li><svg aria-hidden="true"><use href="#i-pod"/></svg><h3>Podcasts</h3><p class="soft">Shows and episodes have a page of their own, and a row in search.</p><div class="pic wave" id="wave" aria-hidden="true"></div></li>
+</ul></div></section>
+
+<div class="scene" id="player">
+<div class="wrap two">
+<div><h2>A player made for listening</h2>
+<dl class="feats">
+<div><dt>Sound without the video</dt><dd>With the song list or lyrics up, only the sound is loaded, in the same quality. Turn video on and it goes on from the same place.</dd></div>
+<div><dt>The queue as a list</dt><dd>Every song beside the cover. Albums get one big cover and numbered tracks.</dd></div>
+<div><dt>Or only the cover</dt><dd>One button hides the list, and the cover grows with the song, artist and album beside it.</dd></div>
+<div><dt>Music while you browse</dt><dd>It plays on while you look around the app. What’s playing waits in the left menu, with moving bars.</dd></div>
+<div><dt>Shuffle and Repeat</dt><dd>Right beside Previous and Next, also where YouTube leaves them out.</dd></div>
+<div><dt>Colours from the cover</dt><dd>Liquid Glass lights the background from the cover you’re on. It’s off until you choose it in Settings.</dd></div>
+</dl></div>
+<svg class="remote" viewBox="0 0 400 520" role="img" aria-label="A remote: the arrows go between the buttons and the song list, Back leaves the player, Red opens Music, Yellow opens Library, and Play and Pause work everywhere in the app.">
+<defs><linearGradient id="r1" x2="1"><stop stop-color="#4a5056"/><stop offset=".12" stop-color="#2c3135"/><stop offset=".85" stop-color="#1b1f22"/><stop offset="1" stop-color="#0d0f11"/></linearGradient><radialGradient id="r2" cx=".4" cy=".3" r=".9"><stop stop-color="#454b51"/><stop offset="1" stop-color="#171a1d"/></radialGradient></defs>
+<path fill="#0007" d="M146 40q0-32 54-32t54 32l-6 432q-2 40-48 40t-48-40z" transform="translate(14 8)"/>
+<path fill="url(#r1)" d="M146 40q0-32 54-32t54 32l-6 432q-2 40-48 40t-48-40z"/><path fill="none" stroke="#ffffff30" d="M147.500 42q0-32.500 52.500-32.500T252.500 42"/>
+<circle cx="172" cy="52" r="11" fill="#d5383d"/><rect x="189" y="41" width="22" height="22" rx="11" fill="#3b4146"/><circle cx="228" cy="52" r="11" fill="#3b4146"/>
+<circle cx="200" cy="150" r="46" fill="url(#r2)"/><circle cx="200" cy="150" r="46" fill="none" stroke="#ffffff2b"/><circle cx="200" cy="150" r="19" fill="#f6f2ec"/><path fill="#f6f2ec" d="m200 111 6 8h-12zM200 189l6-8h-12zM161 150l8-6v12zM239 150l-8-6v12z"/>
+<rect x="162" y="216" width="32" height="26" rx="13" fill="#3b4146"/><path fill="none" stroke="#f6f2ec" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" d="M183 234h-4a5 5 0 0 0 0-10h-7m4-4-4 4 4 4" transform="translate(0 .5)"/><rect x="206" y="216" width="32" height="26" rx="13" fill="#3b4146"/>
+<rect x="162" y="264" width="32" height="26" rx="13" fill="#3b4146"/><path fill="#f6f2ec" d="M173 270.500v13l11-6.500z"/><rect x="206" y="264" width="32" height="26" rx="13" fill="#3b4146"/><path fill="#f6f2ec" d="M216.500 271h4v12h-4zM224 271h4v12h-4z"/>
+<rect x="162" y="316" width="17" height="10" rx="5" fill="#e0453f"/><rect x="182" y="316" width="17" height="10" rx="5" fill="#4aa35c"/><rect x="202" y="316" width="17" height="10" rx="5" fill="#f0bd3c"/><rect x="222" y="316" width="17" height="10" rx="5" fill="#4f7fd6"/>
+<g fill="none" stroke="#ffffff8c"><path d="M246 150h26M162 229h-28M238 277h34M170.500 326v28H134M210.500 326v28H272"/></g>
+<text x="280" y="146">Arrows move</text><text x="280" y="164">between buttons</text><text x="280" y="182">and the list</text>
+<text x="126" y="226" text-anchor="end">Back leaves</text><text x="126" y="244" text-anchor="end">the player</text>
+<text x="280" y="274">Play and Pause</text><text x="280" y="292">work everywhere</text>
+<text x="126" y="351" text-anchor="end">Red opens</text><text x="126" y="369" text-anchor="end">Music</text>
+<text x="280" y="351">Yellow opens</text><text x="280" y="369">Library</text>
+</svg>
+</div></div>
+
+<section id="install"><div class="wrap">
+<div class="lead"><h2>Install it from a computer</h2><p class="soft">LG’s store doesn’t have it, so it goes on through the TV’s Developer Mode. You need a computer with Node.js on the same network as the TV.</p></div>
+<ol class="steps">
+<li><div><h3>Turn on Developer Mode</h3><p>Install the Developer Mode app from the LG Content Store on the TV. Sign in with a free LG developer account, then turn on Dev Mode and Key Server.</p></div><div class="code"><p>The app shows the TV’s IP address and a passphrase. You need both in the next step.</p></div></li>
+<li><div><h3>Connect the computer</h3><p>Name the TV “tv”. Give its IP address, port 9922 and the user prisoner. Then type the passphrase from the TV.</p></div><div class="code"><div class="cmd"><code><span>npm install</span> <span>-g</span> <span>@webos-tools/cli</span></code></div><div class="cmd"><code>ares-setup-device</code></div><div class="cmd"><code><span>ares-novacom</span> <span>--device <em>tv</em></span> <span>--getkey</span></code></div></div></li>
+<li><div><h3>Install the app</h3><p>Download the package, and run this in the folder you saved it in. Close the app on the TV first if you’re updating.</p></div><div class="code"><div class="cmd"><code><span>ares-install</span> <span>--device <em>tv</em></span> <span id="pkg">com.nickcst.musictv_1.26.0_all.ipk</span></code></div><p><a data-file href="https://github.com/nickcst/Youtube-Music-LG-WebOS/releases/latest">Download the package</a></p></div></li>
+<li><div><h3>Sign in once</h3><p>The first start opens YouTube’s own sign-in screen. After that the app opens Music right away.</p></div><div class="code"><p>Developer Mode runs out after a while, and the TV then removes the app. Extend it in the Developer Mode app before that. A rooted TV can use Homebrew Channel instead.</p></div></li>
+</ol></div></section>
+
+<section id="know"><div class="wrap">
+<h2>Good to know first</h2>
+<div class="know">
+<div><h3>Premium removes the ads</h3><p>The launcher doesn’t block ads. Sign in with YouTube Premium and they’re gone.</p></div>
+<div><h3>It’s Google’s own page</h3><p>Browsing, sign-in and playback come from YouTube’s TV page. If Google changes it, something here can stop working until it’s fixed.</p></div>
+<div><h3>Leaving the app stops the music</h3><p>webOS puts apps to sleep when you open another one or go to the home screen.</p></div>
+<div><h3>Cast opens YouTube</h3><p>The Cast button on your phone opens the TV’s built-in YouTube app. webOS decides that.</p></div>
+<div><h3>Made on a recent TV</h3><p>Older TVs may leave out some of the changes, such as the smooth animations, or feel slower.</p></div>
+<div><h3>The code is open</h3><p>It’s free under the MIT license. <a href="https://github.com/nickcst/Youtube-Music-LG-WebOS/issues">Report a problem</a> or change it yourself on GitHub.</p></div>
+</div></div></section>
+</main>
+
+<footer><div class="wrap"><p>An unofficial project, not affiliated with or endorsed by Google or LG. YouTube and YouTube Music are trademarks of Google LLC. LG and webOS are trademarks of LG Electronics.</p>
+<ul><li><a href="https://github.com/nickcst/Youtube-Music-LG-WebOS">Source code</a></li><li><a href="https://github.com/nickcst/Youtube-Music-LG-WebOS/releases">All versions</a></li><li><a href="https://github.com/nickcst/Youtube-Music-LG-WebOS/blob/main/LICENSE">License</a></li></ul></div></footer>
+
+<script>
+{
+const songs=[
+['Slow Ferry','Halden Lights','Last Boat Home',192,['#1c5c70','#8f3f3a','#123746','#f2a071'],['The last boat leaves at ten','with half the town asleep','I kept a seat for you','beside the warmest light','and watched the harbour shrink','to something I could hold']],
+['Tangerine Hours','Mira Voss','Peel',174,['#0f6a5f','#a5501c','#0c4a44','#ffad52'],['Sugar on the windowsill','radio on low','you said the day was longer','if we peeled it slow','so we stayed till every hour','was a tangerine glow']],
+['Night Tram','Kollektiv 12','Terminus',221,['#23407a','#8a2833','#141f47','#ff9a8d'],['Line twelve, nobody talking','rain writes on the glass','every stop a small goodbye','that I let pass','take me past the last one','take me past']],
+['Moon on Loan','The Lenders','Tide Tables',206,['#2c4f86','#5c5a52','#14264d','#f2e3b0'],['We borrowed the moon on a Monday','and promised it back by the tide','you carried it home in your pocket','I carried the sky','and nobody noticed the darkness','but the boats and I']],
+['Poppy Season','Ada Fenn','Field Notes',188,['#8c3a2c','#8a6a34','#3d5336','#ff9478'],['Red along the railway','red along the road','every summer spills itself','wherever it has grown','pick one for the kitchen','leave the rest alone']],
+['Green Static','Northbound','Cabin Tapes',243,['#11685c','#2e7a4a','#0b3a3d','#86efb4'],['There’s a hum above the cabin','and it’s moving like a sea','green static on the mountain','tuning into me','turn the lamp down, listen','let it be']]
+];
+const $=id=>document.getElementById(id),root=document.documentElement,tv=$('tv'),pic=i=>'<svg><use href="#s'+i+'"/></svg>';
+const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let at=0,time=48,plays=true,mix=false,rep=false;
+$('songs').innerHTML=songs.map((s,i)=>'<button type="button" data-i="'+i+'">'+pic(i)+'<span><b>'+s[0]+'</b><i>'+s[1]+'</i></span><u>'+clock(s[3])+'</u></button>').join('');
+const art=document.querySelector('.art'),scene=$('player');
+art.innerHTML=songs.map((s,i)=>pic(i)).join('');
+scene.insertAdjacentHTML('afterbegin',songs.map((s,i)=>'<svg aria-hidden="true"><use href="#s'+i+'"/></svg>').join(''));
+$('wave').innerHTML=[22,38,30,58,82,46,70,100,64,88,52,74,40,62,90,56,34,48,26,36,18].map(h=>'<i style="--h:'+h+'"></i>').join('');
+const paint=(list,c)=>{const on=list.find(x=>x.classList.contains('on')),off=list.find(x=>x!==on);['--a','--b','--c'].forEach((n,k)=>off.style.setProperty(n,c[k]));off.classList.add('on');on.classList.remove('on')};
+const lights=[...document.querySelectorAll('.light')],backs=[...document.querySelectorAll('.back')];
+const words=()=>{const s=songs[at],n=Math.min(s[5].length-1,Math.floor(time/5)%s[5].length);[...$('words').children].forEach((l,i)=>l.classList.toggle('on',i===n));const h=$('words').firstChild?$('words').firstChild.offsetHeight:0;$('words').style.transform='translateY('+-h*Math.max(0,Math.min(n-1,2))+'px)'};
+const tick=()=>{const s=songs[at];$('now').textContent=clock(time);$('fill').style.transform='scaleX('+time/s[3]+')';words()};
+const open=(i,from=0)=>{at=(i+songs.length)%songs.length;time=from;const s=songs[at];
+$('t').textContent=$('t2').textContent=s[0];$('ar').textContent=$('ar2').textContent=s[1];$('al2').textContent=s[2];$('len').textContent=clock(s[3]);
+$('words').innerHTML=s[5].map(l=>'<li>'+l+'</li>').join('');
+[...$('songs').children].forEach((b,k)=>b.setAttribute('aria-current',k===at));
+[art,scene].forEach(box=>[...box.children].filter(x=>x.nodeName==='svg'&&!x.classList.contains('remote')).forEach((x,k)=>x.classList.toggle('on',k===at)));
+document.querySelector('.film use').setAttribute('href','#s'+at);
+paint(lights,s[4]);paint(backs,s[4]);root.style.setProperty('--tone',s[4][3]);tick()};
+const play=to=>{plays=to;$('k-play').setAttribute('aria-label',to?'Pause':'Play');$('k-play').querySelector('use').setAttribute('href',to?'#i-pause':'#i-play')};
+const next=()=>{let n=at+1;if(mix)do n=Math.floor(Math.random()*songs.length);while(n===at);open(n);play(true)};
+$('songs').onclick=e=>{const b=e.target.closest('button');if(b){open(+b.dataset.i);play(true)}};
+$('songs').onkeydown=e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key];if(d){const all=[...$('songs').children].filter(b=>b.offsetHeight),b=all[all.indexOf(document.activeElement)+d];if(b)b.focus();e.preventDefault()}};
+$('k-next').onclick=next;$('k-prev').onclick=()=>{time>4?open(at):open(at-1);play(true)};$('k-play').onclick=()=>play(!plays);
+$('k-mix').onclick=e=>e.currentTarget.setAttribute('aria-pressed',mix=!mix);$('k-rep').onclick=e=>e.currentTarget.setAttribute('aria-pressed',rep=!rep);
+const view=v=>{tv.dataset.view=v;document.querySelector('[name=view][value='+v+']').checked=true;tick()};
+const list=on=>{tv.classList.toggle('hides',!on);$('k-list').setAttribute('aria-pressed',on)};
+$('k-list').onclick=()=>{if(tv.dataset.view!=='list'){view('list');list(true)}else list(tv.classList.contains('hides'))};
+$('views').onchange=e=>view(e.target.value);
+$('glass').onchange=e=>root.dataset.glass=e.target.value;
+setInterval(()=>{if(!plays||still||document.hidden)return;time+=.5;if(time>=songs[at][3])rep?open(at):next();else tick()},500);
+for(const c of document.querySelectorAll('.cmd')){const b=document.createElement('button');b.type='button';b.textContent='Copy';b.onclick=()=>navigator.clipboard.writeText(c.querySelector('code').textContent).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1600)},()=>getSelection().selectAllChildren(c.querySelector('code')));c.append(b)}
+open(0,48);addEventListener('resize',words);
+// The newest version, so this page doesn't have to change with every release.
+fetch('https://api.github.com/repos/nickcst/Youtube-Music-LG-WebOS/releases/latest').then(r=>r.ok?r.json():null).then(r=>{const v=r&&/^v(\d+\.\d+\.\d+)$/.exec(r.tag_name),f=r&&r.assets.find(a=>/^[\w.-]+\.ipk$/.test(a.name));if(!v||!f)return;$('ver').textContent=v[1];$('pkg').textContent=f.name;for(const a of document.querySelectorAll('[data-file]'))a.href=f.browser_download_url}).catch(()=>{});
+}
+</script>
+</body>
+</html>
