@@ -151,7 +151,17 @@ test('removes Shorts everywhere and suggestions under a playing video', async ()
     const browse = await read({ contents: { a: { contents: [
       shelf([tile('1'), short]), shelf([short]), shelf([tile('2')], 'TVHTML5_SHELF_RENDERER_TYPE_SHORTS'), shelf([]), other,
     ] } } });
-    assert.deepEqual(browse.contents.a.contents, JSON.parse(JSON.stringify([shelf([tile('1')]), shelf([]), other])));
+    assert.deepEqual(browse.contents.a.contents, JSON.parse(JSON.stringify([shelf([tile('1', 'RDAMVM1')]), shelf([]), other])), 'a song on its own gets its radio');
+    // A podcast doesn't, and a song that has a list keeps it.
+    const episode = tile('5');
+    episode.tileRenderer.onSelectCommand.watchEndpoint.watchEndpointMusicSupportedConfigs = { watchEndpointMusicConfig: { musicVideoType: 'MUSIC_VIDEO_TYPE_PODCAST_EPISODE' } };
+    const lists = (await read({ contents: { a: { contents: [shelf([tile('6', 'PL6'), episode])] } } })).contents.a.contents[0]
+      .shelfRenderer.content.horizontalListRenderer.items.map((one) => one.tileRenderer.onSelectCommand.watchEndpoint.playlistId);
+    assert.deepEqual(lists, ['PL6', undefined]);
+    // Nor does YouTube go on with something else after the last song.
+    const after = await read({ currentVideoEndpoint: { watchEndpoint: { videoId: '1', playlistId: 'PL' } }, contents: { singleColumnWatchNextResults: {
+      autoplay: { autoplay: { sets: [{ nextVideoRenderer: { autoplayEndpointRenderer: { endpoint: { watchEndpoint: { videoId: '7' } } } } }] } } } } });
+    assert.equal(after.contents.singleColumnWatchNextResults.autoplay.autoplay.sets[0].nextVideoRenderer.autoplayEndpointRenderer.endpoint.watchEndpoint.playlistId, 'RDAMVM7');
 
     const watch = (playlistId) => ({
       currentVideoEndpoint: { watchEndpoint: { videoId: '1', playlistId } },

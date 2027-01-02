@@ -1337,6 +1337,7 @@
     queue = queueId && row ? row.items.map(song) : [];
     var playlist = watch.playlist && watch.playlist.playlist;
     var title = playlist && playlist.title;
+    document.documentElement.classList[list && list.contents && !list.contents.length ? 'add' : 'remove']('has-no-row');
     albumName = typeof title === 'string' ? title : textOf(title) || textOf(findAlbumName(watch.results));
     queueChanged = true;
   }
@@ -1544,6 +1545,7 @@
     noteWords(to.videoId, canShowLyrics);
     var button = transportButton('LIST', { text: { simpleText: TEXT.list }, icon: { iconType: 'QUEUE_MUSIC' } }, { commandExecutorCommand: { commands: [] } });
     var without = controls.engagementActions || [];
+    var isAlone = !queue.length;
     var at = without.length && without[0].type === 'REPEAT' ? 1 : 0;
     var all = without.slice(0, at).concat(button, without.slice(at));
     // Two lists, as YouTube keeps the buttons it drew from the same one. It asks again when
@@ -1555,6 +1557,7 @@
         var type = typeOf(to.videoId) || musicType(to);
         // Without that menu there's no telling when they're turned off. See data-gone.
         if (lyricsAreOn && canShowLyrics && Object.keys(menus[to.videoId] || {}).length) return without;
+        if (isAlone) return without;
         return AUDIO_ONLY.test(type) || (modeNow() === 'AUDIO' && isVideoVersion(to.videoId)) ? all : without;
       },
       set: function (value) { all = without = value; }
@@ -3133,6 +3136,7 @@
           [
             function () { removeSuggestions(watch, value); },
             function () { readQueue(watch, value); },
+            function () { addRadioAfter(watch); },
             function () { readAlbum(value, ((value.currentVideoEndpoint || {}).watchEndpoint || {}).videoId); },
             function () { readVersions(value); },
             function () { startWithVersion(value); },
@@ -3343,7 +3347,7 @@
     // The video under the cover can have subtitles.
     '.no-video .ytp-caption-window-container, .no-video .caption-window, .plays-behind .ytp-caption-window-container, .plays-behind .caption-window { display: none !important }' +
     '.is-starting ytlr-player::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: linear-gradient(#212121, #0f0f0f) }' +
-    '.is-starting ytlr-pivot { opacity: 0 !important }' +
+    '.is-starting ytlr-pivot, .has-no-row ytlr-pivot { opacity: 0 !important }' +
     // That of the song before.
     '.is-starting ytlr-progress-bar > div > div:nth-child(2), .lyrics-come ytlr-progress-bar > div > div:nth-child(2), .is-silent ytlr-progress-bar > div > div:nth-child(2) { width: 0 !important }' +
     // It's about to play, so the button is the one to pause it.
@@ -4380,6 +4384,25 @@
   var stopsAt = null;
   var stoppedAt = 0;
 
+  // A song that's opened on its own has no list, and YouTube goes on with something that may
+  // not be music. YouTube Music plays songs like it then, and this is what it calls those.
+  // For what isn't music, YouTube leaves it at the one.
+  function addRadio(to) {
+    if (!to || !to.videoId || to.playlistId || /_PODCAST_EPISODE$/.test(musicType(to)) ||
+      (searchedPodcasts && /^#\/search/.test(window.location.hash))) return;
+    to.playlistId = 'RDAMVM' + to.videoId;
+  }
+
+  function addRadioAfter(watch) {
+    var sets = (watch.autoplay && watch.autoplay.autoplay && watch.autoplay.autoplay.sets) || [];
+    sets.forEach(function (set) {
+      ['autoplayVideoRenderer', 'nextVideoRenderer'].forEach(function (name) {
+        var next = set[name] && set[name].autoplayEndpointRenderer;
+        addRadio(next && next.endpoint && next.endpoint.watchEndpoint);
+      });
+    });
+  }
+
   function noteSongs(part) {
     if (!part || typeof part !== 'object') return;
     var tile = part.tileRenderer || part.lockupViewModel;
@@ -4388,7 +4411,11 @@
       one.texts = [];
       textsIn(tile.header, one.texts);
       textsIn(tile.metadata, one.texts);
-      if (one.id && one.command && one.command.watchEndpoint) songsHere.push(one);
+      if (one.id && one.command && one.command.watchEndpoint) {
+        addRadio(one.command.watchEndpoint);
+        one.list = one.command.watchEndpoint.playlistId;
+        songsHere.push(one);
+      }
       else if (one.command && one.command.browseEndpoint) tilesHere.push(one);
       return;
     }
