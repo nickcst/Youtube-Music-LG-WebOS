@@ -24,7 +24,9 @@ This project is not affiliated with or endorsed by Google or LG.
   Put "podcast" in the search to get podcasts and their episodes instead of music.
 - Searching opens the TV's own keyboard instead of YouTube's. Go back to the search field with Up
   from the first suggestion, and press OK to write something else.
-- A song opened on its own goes on with songs like it, as in YouTube Music, and has them in its list.
+- The player has a button for autoplay, which is the same as Autoplay in YouTube's settings. With
+  it on, a song opened on its own goes on with songs like it, as in YouTube Music, and has them in
+  its list. With it off, it stops after that song, and after the last one of a playlist or album.
 - Shorts are removed everywhere, and so are the suggestions under a playing
   video. Songs from the playlist you're playing stay.
 - When YouTube plays only the audio, the queue is a list beside the cover. Up from the
@@ -88,7 +90,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.30.2_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.31.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -98,7 +100,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.30.2_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.30.2_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.31.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 

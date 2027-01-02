@@ -8,33 +8,33 @@
   var NAMES = ['charts', 'library', 'top', 'trending', 'weekly', 'daily',
     'country', 'world', 'globalTop', 'globalTrending', 'podcasts', 'glass',
     'home', 'playlists', 'songs', 'artists', 'albums', 'glassOff', 'glassPlayer', 'glassAll', 'shuffle', 'repeat',
-    'on', 'list'];
+    'on', 'list', 'autoplay'];
   var TRANSLATIONS = {
-    en: 'Charts|Library|Top 100 songs|Trending videos|Updated weekly|Updated daily|Your country|Worldwide|Global Top 100|Global trending|Podcasts|See-through menus and buttons on a colourful background. Turn it off if the app feels slow.|Home|Playlists|Songs|Artists|Albums|Off|Player only|Everywhere|Shuffle|Repeat|On|Song list',
-    ar: 'القوائم الموسيقية|المكتبة|أفضل 100 أغنية|الفيديوهات الرائجة|يتم التحديث أسبوعيًا|يتم التحديث يوميًا|بلدك|حول العالم|أفضل 100 عالميًا|الرائج عالميًا|البودكاست|قوائم وأزرار شفافة على خلفية ملوّنة. أوقف الميزة إذا أصبح التطبيق بطيئًا.|الصفحة الرئيسية|قوائم التشغيل|الأغاني|الفنانون|الألبومات|إيقاف|المشغّل فقط|في كل مكان|ترتيب عشوائي|تكرار|تشغيل|قائمة الأغاني',
-    cs: 'Hitparády|Knihovna|Top 100 skladeb|Populární videa|Aktualizace každý týden|Aktualizace každý den|Vaše země|Celý svět|Světová Top 100|Populární ve světě|Podcasty|Průhledné nabídky a tlačítka na barevném pozadí. Pokud je aplikace pomalá, vypněte to.|Domů|Playlisty|Skladby|Interpreti|Alba|Vypnuto|Jen v přehrávači|Všude|Náhodně|Opakovat|Zapnuto|Seznam skladeb',
-    da: 'Hitlister|Bibliotek|Top 100-sange|Populære videoer|Opdateres ugentligt|Opdateres dagligt|Dit land|Hele verden|Global top 100|Populært globalt|Podcasts|Gennemsigtige menuer og knapper på en farverig baggrund. Slå det fra, hvis appen føles langsom.|Startside|Playlister|Sange|Kunstnere|Album|Fra|Kun i afspilleren|Overalt|Bland|Gentag|Til|Sangliste',
-    de: 'Charts|Mediathek|Top 100 Songs|Angesagte Videos|Wöchentlich aktualisiert|Täglich aktualisiert|Dein Land|Weltweit|Globale Top 100|Weltweit angesagt|Podcasts|Durchsichtige Menüs und Tasten auf farbigem Hintergrund. Schalte es aus, wenn die App langsam wirkt.|Startseite|Playlists|Songs|Künstler|Alben|Aus|Nur im Player|Überall|Zufallsmix|Wiederholen|An|Titelliste',
-    es: 'Listas de éxitos|Biblioteca|Top 100 canciones|Vídeos en tendencia|Actualización semanal|Actualización diaria|Tu país|Todo el mundo|Top 100 mundial|Tendencias mundiales|Pódcasts|Menús y botones transparentes sobre un fondo de colores. Desactívalo si la aplicación va lenta.|Inicio|Listas de reproducción|Canciones|Artistas|Álbumes|Desactivado|Solo en el reproductor|En toda la aplicación|Aleatorio|Repetir|Activado|Lista de canciones',
-    fi: 'Listat|Kirjasto|Top 100 -kappaleet|Suositut videot|Päivittyy viikoittain|Päivittyy päivittäin|Oma maasi|Koko maailma|Maailman Top 100|Suosittua maailmalla|Podcastit|Läpikuultavat valikot ja painikkeet värikkäällä taustalla. Poista käytöstä, jos sovellus tuntuu hitaalta.|Etusivu|Soittolistat|Kappaleet|Artistit|Albumit|Pois|Vain soittimessa|Kaikkialla|Satunnaistoisto|Toista uudelleen|Päällä|Kappalelista',
-    fr: 'Classements|Bibliothèque|Top 100 des titres|Vidéos tendance|Mis à jour chaque semaine|Mis à jour chaque jour|Votre pays|Monde entier|Top 100 mondial|Tendances mondiales|Podcasts|Menus et boutons transparents sur un fond coloré. Désactivez cette option si l’application semble lente.|Accueil|Playlists|Titres|Artistes|Albums|Désactivé|Lecteur uniquement|Partout|Lecture aléatoire|Répéter|Activé|Liste des titres',
-    he: 'מצעדים|הספרייה|100 השירים המובילים|סרטונים פופולריים|מתעדכן מדי שבוע|מתעדכן מדי יום|המדינה שלך|כל העולם|100 המובילים בעולם|פופולרי בעולם|פודקאסטים|תפריטים ולחצנים שקופים על רקע צבעוני. כדאי לכבות אם האפליקציה איטית.|דף הבית|פלייליסטים|שירים|אומנים|אלבומים|כבוי|רק בנגן|בכל מקום|השמעה אקראית|חזרה|פועל|רשימת השירים',
-    hi: 'चार्ट|लाइब्रेरी|टॉप 100 गाने|ट्रेंडिंग वीडियो|हर हफ़्ते अपडेट|हर दिन अपडेट|आपका देश|दुनिया भर|ग्लोबल टॉप 100|ग्लोबल ट्रेंडिंग|पॉडकास्ट|रंगीन बैकग्राउंड पर पारदर्शी मेन्यू और बटन। ऐप्लिकेशन धीमा लगे तो इसे बंद करें।|होम|प्लेलिस्ट|गाने|कलाकार|एल्बम|बंद|सिर्फ़ प्लेयर में|हर जगह|शफ़ल|दोहराएं|चालू|गानों की सूची',
-    id: 'Tangga lagu|Koleksi|100 lagu teratas|Video trending|Diperbarui tiap minggu|Diperbarui tiap hari|Negara Anda|Seluruh dunia|Top 100 global|Trending global|Podcast|Menu dan tombol transparan di latar berwarna. Nonaktifkan jika aplikasi terasa lambat.|Beranda|Playlist|Lagu|Artis|Album|Nonaktif|Hanya di pemutar|Di semua tempat|Acak|Ulangi|Aktif|Daftar lagu',
-    it: 'Classifiche|Raccolta|Top 100 brani|Video di tendenza|Aggiornamento settimanale|Aggiornamento quotidiano|Il tuo paese|Tutto il mondo|Top 100 mondiale|Tendenze mondiali|Podcast|Menu e pulsanti trasparenti su uno sfondo colorato. Disattiva se l’app sembra lenta.|Home|Playlist|Brani|Artisti|Album|Off|Solo nel player|Ovunque|Riproduzione casuale|Ripeti|On|Elenco brani',
-    ja: 'チャート|ライブラリ|トップ 100 曲|急上昇動画|毎週更新|毎日更新|お住まいの国|全世界|世界トップ 100|世界の急上昇|ポッドキャスト|カラフルな背景に透明なメニューとボタンを表示します。アプリの動作が遅い場合はオフにしてください。|ホーム|再生リスト|曲|アーティスト|アルバム|オフ|プレーヤーのみ|すべての画面|シャッフル|リピート|オン|曲リスト',
-    ko: '차트|보관함|인기곡 100|인기 급상승 동영상|매주 업데이트|매일 업데이트|내 국가|전 세계|글로벌 인기곡 100|글로벌 인기 급상승|팟캐스트|다채로운 배경에 투명한 메뉴와 버튼을 표시합니다. 앱이 느려지면 사용 중지하세요.|홈|재생목록|노래|아티스트|앨범|사용 안함|플레이어만|모든 화면|셔플|반복|사용|곡 목록',
-    nl: "Hitlijsten|Bibliotheek|Top 100 nummers|Trending video's|Wekelijks bijgewerkt|Dagelijks bijgewerkt|Jouw land|Wereldwijd|Wereldwijde top 100|Wereldwijd trending|Podcasts|Doorzichtige menu’s en knoppen op een kleurrijke achtergrond. Zet dit uit als de app traag aanvoelt.|Startpagina|Afspeellijsten|Nummers|Artiesten|Albums|Uit|Alleen in de speler|Overal|Shuffle|Herhalen|Aan|Nummerlijst",
-    no: 'Topplister|Bibliotek|Topp 100 sanger|Populære videoer|Oppdateres ukentlig|Oppdateres daglig|Ditt land|Hele verden|Global topp 100|Populært globalt|Podcaster|Gjennomsiktige menyer og knapper på en fargerik bakgrunn. Slå det av hvis appen føles treg.|Startside|Spillelister|Sanger|Artister|Album|Av|Bare i spilleren|Overalt|Tilfeldig rekkefølge|Gjenta|På|Sangliste',
-    pl: 'Listy przebojów|Biblioteka|Top 100 utworów|Popularne teledyski|Aktualizacja co tydzień|Aktualizacja codziennie|Twój kraj|Cały świat|Światowe Top 100|Popularne na świecie|Podcasty|Przezroczyste menu i przyciski na kolorowym tle. Wyłącz, jeśli aplikacja działa wolno.|Główna|Playlisty|Utwory|Wykonawcy|Albumy|Wyłączone|Tylko w odtwarzaczu|Wszędzie|Losowo|Powtarzaj|Włączone|Lista utworów',
-    pt: 'Paradas|Biblioteca|Top 100 músicas|Vídeos em alta|Atualização semanal|Atualização diária|Seu país|Mundo todo|Top 100 global|Em alta no mundo|Podcasts|Menus e botões transparentes sobre um fundo colorido. Desative se o app ficar lento.|Início|Playlists|Músicas|Artistas|Álbuns|Desativado|Só no player|Em todo o app|Ordem aleatória|Repetir|Ativado|Lista de músicas',
-    ru: 'Чарты|Библиотека|Топ-100 треков|Популярные клипы|Обновляется еженедельно|Обновляется ежедневно|Ваша страна|Весь мир|Мировой топ-100|Популярное в мире|Подкасты|Прозрачные меню и кнопки на цветном фоне. Отключите, если приложение работает медленно.|Главная|Плейлисты|Композиции|Исполнители|Альбомы|Выключено|Только в плеере|Везде|Перемешать|Повтор|Включено|Список треков',
-    sv: 'Topplistor|Bibliotek|Topp 100 låtar|Populära videor|Uppdateras varje vecka|Uppdateras varje dag|Ditt land|Hela världen|Global topp 100|Populärt globalt|Podcaster|Genomskinliga menyer och knappar på en färgglad bakgrund. Stäng av om appen känns långsam.|Startsida|Spellistor|Låtar|Artister|Album|Av|Bara i spelaren|Överallt|Blanda|Upprepa|På|Låtlista',
-    tr: 'Listeler|Kitaplık|En iyi 100 şarkı|Trend videolar|Haftalık güncellenir|Günlük güncellenir|Ülken|Dünya geneli|Dünya Top 100|Dünyada trend|Podcast’ler|Renkli arka plan üzerinde saydam menüler ve düğmeler. Uygulama yavaşlarsa kapatın.|Ana Sayfa|Oynatma listeleri|Şarkılar|Sanatçılar|Albümler|Kapalı|Yalnızca oynatıcıda|Her yerde|Karıştır|Tekrarla|Açık|Şarkı listesi',
-    uk: 'Чарти|Бібліотека|Топ-100 треків|Популярні кліпи|Оновлюється щотижня|Оновлюється щодня|Ваша країна|Увесь світ|Світовий топ-100|Популярне у світі|Подкасти|Прозорі меню та кнопки на кольоровому тлі. Вимкніть, якщо застосунок працює повільно.|Головна|Плейлисти|Композиції|Виконавці|Альбоми|Вимкнено|Лише в програвачі|Усюди|Перемішати|Повторити|Увімкнено|Список треків',
-    vi: 'Bảng xếp hạng|Thư viện|100 bài hát hàng đầu|Video thịnh hành|Cập nhật hằng tuần|Cập nhật hằng ngày|Quốc gia của bạn|Toàn cầu|Top 100 toàn cầu|Thịnh hành toàn cầu|Podcast|Menu và nút trong suốt trên nền nhiều màu. Hãy tắt nếu ứng dụng chạy chậm.|Trang chủ|Danh sách phát|Bài hát|Nghệ sĩ|Đĩa nhạc|Tắt|Chỉ trong trình phát|Mọi nơi|Phát ngẫu nhiên|Lặp lại|Bật|Danh sách bài hát',
-    'zh-Hans': '排行榜|媒体库|热门歌曲 100 首|热门视频|每周更新|每日更新|您所在的国家/地区|全球|全球热门 100 首|全球热门视频|播客|在彩色背景上显示透明的菜单和按钮。如果应用变慢，请将其关闭。|首页|播放列表|歌曲|音乐人|专辑|关闭|仅播放器|全部|随机播放|循环播放|开启|歌曲列表',
-    'zh-Hant': '排行榜|媒體庫|熱門歌曲 100 首|發燒影片|每週更新|每日更新|你所在的國家/地區|全球|全球熱門 100 首|全球發燒影片|Podcast|在彩色背景上顯示透明的選單和按鈕。如果應用程式變慢，請將其關閉。|首頁|播放清單|歌曲|藝人|專輯|關閉|僅限播放器|全部|隨機播放|重複播放|開啟|歌曲清單'
+    en: 'Charts|Library|Top 100 songs|Trending videos|Updated weekly|Updated daily|Your country|Worldwide|Global Top 100|Global trending|Podcasts|See-through menus and buttons on a colourful background. Turn it off if the app feels slow.|Home|Playlists|Songs|Artists|Albums|Off|Player only|Everywhere|Shuffle|Repeat|On|Song list|Autoplay',
+    ar: 'القوائم الموسيقية|المكتبة|أفضل 100 أغنية|الفيديوهات الرائجة|يتم التحديث أسبوعيًا|يتم التحديث يوميًا|بلدك|حول العالم|أفضل 100 عالميًا|الرائج عالميًا|البودكاست|قوائم وأزرار شفافة على خلفية ملوّنة. أوقف الميزة إذا أصبح التطبيق بطيئًا.|الصفحة الرئيسية|قوائم التشغيل|الأغاني|الفنانون|الألبومات|إيقاف|المشغّل فقط|في كل مكان|ترتيب عشوائي|تكرار|تشغيل|قائمة الأغاني|التشغيل التلقائي',
+    cs: 'Hitparády|Knihovna|Top 100 skladeb|Populární videa|Aktualizace každý týden|Aktualizace každý den|Vaše země|Celý svět|Světová Top 100|Populární ve světě|Podcasty|Průhledné nabídky a tlačítka na barevném pozadí. Pokud je aplikace pomalá, vypněte to.|Domů|Playlisty|Skladby|Interpreti|Alba|Vypnuto|Jen v přehrávači|Všude|Náhodně|Opakovat|Zapnuto|Seznam skladeb|Automatické přehrávání',
+    da: 'Hitlister|Bibliotek|Top 100-sange|Populære videoer|Opdateres ugentligt|Opdateres dagligt|Dit land|Hele verden|Global top 100|Populært globalt|Podcasts|Gennemsigtige menuer og knapper på en farverig baggrund. Slå det fra, hvis appen føles langsom.|Startside|Playlister|Sange|Kunstnere|Album|Fra|Kun i afspilleren|Overalt|Bland|Gentag|Til|Sangliste|Automatisk afspilning',
+    de: 'Charts|Mediathek|Top 100 Songs|Angesagte Videos|Wöchentlich aktualisiert|Täglich aktualisiert|Dein Land|Weltweit|Globale Top 100|Weltweit angesagt|Podcasts|Durchsichtige Menüs und Tasten auf farbigem Hintergrund. Schalte es aus, wenn die App langsam wirkt.|Startseite|Playlists|Songs|Künstler|Alben|Aus|Nur im Player|Überall|Zufallsmix|Wiederholen|An|Titelliste|Autoplay',
+    es: 'Listas de éxitos|Biblioteca|Top 100 canciones|Vídeos en tendencia|Actualización semanal|Actualización diaria|Tu país|Todo el mundo|Top 100 mundial|Tendencias mundiales|Pódcasts|Menús y botones transparentes sobre un fondo de colores. Desactívalo si la aplicación va lenta.|Inicio|Listas de reproducción|Canciones|Artistas|Álbumes|Desactivado|Solo en el reproductor|En toda la aplicación|Aleatorio|Repetir|Activado|Lista de canciones|Reproducción automática',
+    fi: 'Listat|Kirjasto|Top 100 -kappaleet|Suositut videot|Päivittyy viikoittain|Päivittyy päivittäin|Oma maasi|Koko maailma|Maailman Top 100|Suosittua maailmalla|Podcastit|Läpikuultavat valikot ja painikkeet värikkäällä taustalla. Poista käytöstä, jos sovellus tuntuu hitaalta.|Etusivu|Soittolistat|Kappaleet|Artistit|Albumit|Pois|Vain soittimessa|Kaikkialla|Satunnaistoisto|Toista uudelleen|Päällä|Kappalelista|Automaattinen toisto',
+    fr: 'Classements|Bibliothèque|Top 100 des titres|Vidéos tendance|Mis à jour chaque semaine|Mis à jour chaque jour|Votre pays|Monde entier|Top 100 mondial|Tendances mondiales|Podcasts|Menus et boutons transparents sur un fond coloré. Désactivez cette option si l’application semble lente.|Accueil|Playlists|Titres|Artistes|Albums|Désactivé|Lecteur uniquement|Partout|Lecture aléatoire|Répéter|Activé|Liste des titres|Lecture automatique',
+    he: 'מצעדים|הספרייה|100 השירים המובילים|סרטונים פופולריים|מתעדכן מדי שבוע|מתעדכן מדי יום|המדינה שלך|כל העולם|100 המובילים בעולם|פופולרי בעולם|פודקאסטים|תפריטים ולחצנים שקופים על רקע צבעוני. כדאי לכבות אם האפליקציה איטית.|דף הבית|פלייליסטים|שירים|אומנים|אלבומים|כבוי|רק בנגן|בכל מקום|השמעה אקראית|חזרה|פועל|רשימת השירים|הפעלה אוטומטית',
+    hi: 'चार्ट|लाइब्रेरी|टॉप 100 गाने|ट्रेंडिंग वीडियो|हर हफ़्ते अपडेट|हर दिन अपडेट|आपका देश|दुनिया भर|ग्लोबल टॉप 100|ग्लोबल ट्रेंडिंग|पॉडकास्ट|रंगीन बैकग्राउंड पर पारदर्शी मेन्यू और बटन। ऐप्लिकेशन धीमा लगे तो इसे बंद करें।|होम|प्लेलिस्ट|गाने|कलाकार|एल्बम|बंद|सिर्फ़ प्लेयर में|हर जगह|शफ़ल|दोहराएं|चालू|गानों की सूची|ऑटोप्ले',
+    id: 'Tangga lagu|Koleksi|100 lagu teratas|Video trending|Diperbarui tiap minggu|Diperbarui tiap hari|Negara Anda|Seluruh dunia|Top 100 global|Trending global|Podcast|Menu dan tombol transparan di latar berwarna. Nonaktifkan jika aplikasi terasa lambat.|Beranda|Playlist|Lagu|Artis|Album|Nonaktif|Hanya di pemutar|Di semua tempat|Acak|Ulangi|Aktif|Daftar lagu|Putar otomatis',
+    it: 'Classifiche|Raccolta|Top 100 brani|Video di tendenza|Aggiornamento settimanale|Aggiornamento quotidiano|Il tuo paese|Tutto il mondo|Top 100 mondiale|Tendenze mondiali|Podcast|Menu e pulsanti trasparenti su uno sfondo colorato. Disattiva se l’app sembra lenta.|Home|Playlist|Brani|Artisti|Album|Off|Solo nel player|Ovunque|Riproduzione casuale|Ripeti|On|Elenco brani|Riproduzione automatica',
+    ja: 'チャート|ライブラリ|トップ 100 曲|急上昇動画|毎週更新|毎日更新|お住まいの国|全世界|世界トップ 100|世界の急上昇|ポッドキャスト|カラフルな背景に透明なメニューとボタンを表示します。アプリの動作が遅い場合はオフにしてください。|ホーム|再生リスト|曲|アーティスト|アルバム|オフ|プレーヤーのみ|すべての画面|シャッフル|リピート|オン|曲リスト|自動再生',
+    ko: '차트|보관함|인기곡 100|인기 급상승 동영상|매주 업데이트|매일 업데이트|내 국가|전 세계|글로벌 인기곡 100|글로벌 인기 급상승|팟캐스트|다채로운 배경에 투명한 메뉴와 버튼을 표시합니다. 앱이 느려지면 사용 중지하세요.|홈|재생목록|노래|아티스트|앨범|사용 안함|플레이어만|모든 화면|셔플|반복|사용|곡 목록|자동재생',
+    nl: "Hitlijsten|Bibliotheek|Top 100 nummers|Trending video's|Wekelijks bijgewerkt|Dagelijks bijgewerkt|Jouw land|Wereldwijd|Wereldwijde top 100|Wereldwijd trending|Podcasts|Doorzichtige menu’s en knoppen op een kleurrijke achtergrond. Zet dit uit als de app traag aanvoelt.|Startpagina|Afspeellijsten|Nummers|Artiesten|Albums|Uit|Alleen in de speler|Overal|Shuffle|Herhalen|Aan|Nummerlijst|Autoplay",
+    no: 'Topplister|Bibliotek|Topp 100 sanger|Populære videoer|Oppdateres ukentlig|Oppdateres daglig|Ditt land|Hele verden|Global topp 100|Populært globalt|Podcaster|Gjennomsiktige menyer og knapper på en fargerik bakgrunn. Slå det av hvis appen føles treg.|Startside|Spillelister|Sanger|Artister|Album|Av|Bare i spilleren|Overalt|Tilfeldig rekkefølge|Gjenta|På|Sangliste|Autoavspilling',
+    pl: 'Listy przebojów|Biblioteka|Top 100 utworów|Popularne teledyski|Aktualizacja co tydzień|Aktualizacja codziennie|Twój kraj|Cały świat|Światowe Top 100|Popularne na świecie|Podcasty|Przezroczyste menu i przyciski na kolorowym tle. Wyłącz, jeśli aplikacja działa wolno.|Główna|Playlisty|Utwory|Wykonawcy|Albumy|Wyłączone|Tylko w odtwarzaczu|Wszędzie|Losowo|Powtarzaj|Włączone|Lista utworów|Autoodtwarzanie',
+    pt: 'Paradas|Biblioteca|Top 100 músicas|Vídeos em alta|Atualização semanal|Atualização diária|Seu país|Mundo todo|Top 100 global|Em alta no mundo|Podcasts|Menus e botões transparentes sobre um fundo colorido. Desative se o app ficar lento.|Início|Playlists|Músicas|Artistas|Álbuns|Desativado|Só no player|Em todo o app|Ordem aleatória|Repetir|Ativado|Lista de músicas|Reprodução automática',
+    ru: 'Чарты|Библиотека|Топ-100 треков|Популярные клипы|Обновляется еженедельно|Обновляется ежедневно|Ваша страна|Весь мир|Мировой топ-100|Популярное в мире|Подкасты|Прозрачные меню и кнопки на цветном фоне. Отключите, если приложение работает медленно.|Главная|Плейлисты|Композиции|Исполнители|Альбомы|Выключено|Только в плеере|Везде|Перемешать|Повтор|Включено|Список треков|Автовоспроизведение',
+    sv: 'Topplistor|Bibliotek|Topp 100 låtar|Populära videor|Uppdateras varje vecka|Uppdateras varje dag|Ditt land|Hela världen|Global topp 100|Populärt globalt|Podcaster|Genomskinliga menyer och knappar på en färgglad bakgrund. Stäng av om appen känns långsam.|Startsida|Spellistor|Låtar|Artister|Album|Av|Bara i spelaren|Överallt|Blanda|Upprepa|På|Låtlista|Autoplay',
+    tr: 'Listeler|Kitaplık|En iyi 100 şarkı|Trend videolar|Haftalık güncellenir|Günlük güncellenir|Ülken|Dünya geneli|Dünya Top 100|Dünyada trend|Podcast’ler|Renkli arka plan üzerinde saydam menüler ve düğmeler. Uygulama yavaşlarsa kapatın.|Ana Sayfa|Oynatma listeleri|Şarkılar|Sanatçılar|Albümler|Kapalı|Yalnızca oynatıcıda|Her yerde|Karıştır|Tekrarla|Açık|Şarkı listesi|Otomatik oynatma',
+    uk: 'Чарти|Бібліотека|Топ-100 треків|Популярні кліпи|Оновлюється щотижня|Оновлюється щодня|Ваша країна|Увесь світ|Світовий топ-100|Популярне у світі|Подкасти|Прозорі меню та кнопки на кольоровому тлі. Вимкніть, якщо застосунок працює повільно.|Головна|Плейлисти|Композиції|Виконавці|Альбоми|Вимкнено|Лише в програвачі|Усюди|Перемішати|Повторити|Увімкнено|Список треків|Автовідтворення',
+    vi: 'Bảng xếp hạng|Thư viện|100 bài hát hàng đầu|Video thịnh hành|Cập nhật hằng tuần|Cập nhật hằng ngày|Quốc gia của bạn|Toàn cầu|Top 100 toàn cầu|Thịnh hành toàn cầu|Podcast|Menu và nút trong suốt trên nền nhiều màu. Hãy tắt nếu ứng dụng chạy chậm.|Trang chủ|Danh sách phát|Bài hát|Nghệ sĩ|Đĩa nhạc|Tắt|Chỉ trong trình phát|Mọi nơi|Phát ngẫu nhiên|Lặp lại|Bật|Danh sách bài hát|Tự động phát',
+    'zh-Hans': '排行榜|媒体库|热门歌曲 100 首|热门视频|每周更新|每日更新|您所在的国家/地区|全球|全球热门 100 首|全球热门视频|播客|在彩色背景上显示透明的菜单和按钮。如果应用变慢，请将其关闭。|首页|播放列表|歌曲|音乐人|专辑|关闭|仅播放器|全部|随机播放|循环播放|开启|歌曲列表|自动播放',
+    'zh-Hant': '排行榜|媒體庫|熱門歌曲 100 首|發燒影片|每週更新|每日更新|你所在的國家/地區|全球|全球熱門 100 首|全球發燒影片|Podcast|在彩色背景上顯示透明的選單和按鈕。如果應用程式變慢，請將其關閉。|首頁|播放清單|歌曲|藝人|專輯|關閉|僅限播放器|全部|隨機播放|重複播放|開啟|歌曲清單|自動播放'
   };
 
   // Same as language() in ../text.js.
@@ -1527,8 +1527,75 @@
       controls.engagementActions = [transportButton('REPEAT', states[0].button.buttonRenderer, { commandExecutorCommand: steps })]
         .concat(controls.engagementActions || []);
     }
+    addAutoplayButton(reply, controls);
     addListButton(reply, controls);
     document.documentElement.classList[buttons.length ? 'remove' : 'add']('no-queue-buttons');
+  }
+
+  // Whether YouTube goes on with other songs after the last one. It only has that in its
+  // settings. This button is the same setting, so the two always agree. YouTube keeps it
+  // for each account on the TV.
+  var AUTONAV = 'AUTONAV_FOR_SIGN_OUT';
+  var autoplayBefore = true;
+  var autoplayOf = null;
+
+  function autoplays() {
+    var kept = null;
+    try {
+      kept = parse.call(JSON, localStorage.getItem('yt.leanback.default::' + (AUTONAV === 'AUTONAV' ? 'autoplay-enabled' : AUTONAV))).data;
+    } catch (e) { /* never changed */ }
+    return kept && typeof kept === 'object' ? kept : {};
+  }
+
+  function autoplayIsOn() {
+    var kept = autoplays();
+    var who = Object.keys(kept);
+    if (!who.length) return true;
+    if (who.length === 1) return kept[who[0]] !== false;
+    return kept.hasOwnProperty(autoplayOf) ? kept[autoplayOf] !== false : autoplayBefore;
+  }
+
+  function addAutoplayButton(reply, controls) {
+    var over = reply.playerOverlays && reply.playerOverlays.playerOverlayRenderer;
+    var told = over && over.isAutoplayEnabled;
+    AUTONAV = told === undefined ? 'AUTONAV' : signedOut ? 'AUTONAV_FOR_SIGN_OUT' : 'AUTONAV_FOR_LIVING_ROOM';
+    if (told !== undefined && !signedOut) autoplayBefore = told;
+    var change = { clientSettingEnum: { item: AUTONAV } };
+    Object.defineProperty(change, 'boolValue', { enumerable: true, get: function () { return !autoplayIsOn(); } });
+    var button = transportButton('AUTOPLAY', { text: { simpleText: TEXT.autoplay }, icon: { iconType: 'AUTOPLAY' } },
+      { setClientSettingEndpoint: { settingDatas: [change] } });
+    var all = controls.engagementActions || [];
+    var at = all.length && all[0].type === 'REPEAT' ? 1 : 0;
+    controls.engagementActions = all.slice(0, at).concat(button, all.slice(at));
+  }
+
+  // YouTube changes it a moment after the press. Which account that is for tells whose it is.
+  function pressAutoplay() {
+    var before = autoplays();
+    [60, 400].forEach(function (wait) {
+      setTimeout(function () {
+        var now = autoplays();
+        Object.keys(now).forEach(function (who) { if (now[who] !== before[who]) autoplayOf = who; });
+        markButtons();
+      }, wait);
+    });
+  }
+
+  // A radio has no end, so with that off it stops after the song, as a song on its own does.
+  // You can still go on yourself.
+  function endRadio(watch) {
+    if (queueId && !/^RDAMVM/.test(queueId)) return;
+    var sets = (watch.autoplay && watch.autoplay.autoplay && watch.autoplay.autoplay.sets) || [];
+    sets.forEach(function (set) {
+      var first = Object.getOwnPropertyDescriptor(set, 'autoplayVideoRenderer');
+      if (set.mode !== 'NORMAL' || !first) return;
+      Object.defineProperty(set, 'autoplayVideoRenderer', {
+        configurable: true,
+        enumerable: true,
+        get: function () { return autoplayIsOn() ? (first.get ? first.get() : first.value) : undefined; },
+        set: function (value) { first = { value: value }; }
+      });
+    });
   }
 
   // Hides the list, so the cover has the screen to itself, or brings it back. It comes after
@@ -1638,11 +1705,11 @@
     var fits = {};
     for (var i = 0; i < labels.length; i++) {
       var label = labels[i].getAttribute('aria-label');
-      if (!label || (label !== movedLabels.SHUFFLE && label !== movedLabels.REPEAT && label !== movedLabels.LIST)) continue;
+      if (!label || (label !== movedLabels.SHUFFLE && label !== movedLabels.REPEAT && label !== movedLabels.LIST && label !== movedLabels.AUTOPLAY)) continue;
       var button = labels[i];
       while (!/^item-/.test(button.getAttribute('idomkey') || '')) button = button.parentElement;
-      if (label === movedLabels.LIST) {
-        found.list = button;
+      if (label === movedLabels.LIST || label === movedLabels.AUTOPLAY) {
+        found[label === movedLabels.LIST ? 'list' : 'autoplay'] = button;
         continue;
       }
       var isShuffle = label === movedLabels.SHUFFLE;
@@ -1654,7 +1721,7 @@
       fits[name] = !other || end <= 26 * rem;
     }
     for (i = 0; i < old.length; i++) {
-      if (old[i] === found.shuffle || old[i] === found.repeat || old[i] === found.list || (fits.repeat && old[i] === found.repeat.parentNode)) continue;
+      if (old[i] === found.shuffle || old[i] === found.repeat || old[i] === found.list || old[i] === found.autoplay || (fits.repeat && old[i] === found.repeat.parentNode)) continue;
       ['data-button', 'data-moved', 'data-moved-from', 'data-on', 'data-gone'].forEach(function (name) { old[i].removeAttribute(name); });
     }
     if (!root.contains('queue-focus') && !root.contains('is-silent')) root.remove('has-old-icon');
@@ -1667,7 +1734,7 @@
       if (!fits[name]) button.removeAttribute('data-moved');
       else if (button.getAttribute('data-moved') !== name) button.setAttribute('data-moved', name);
       if (name === 'repeat' && fits[name]) button.parentNode.setAttribute('data-moved-from', '');
-      var on = name === 'list' ? (listIsHidden ? '' : 'yes') : name === 'shuffle' ? ((mix.isOurs ? mix.on : shuffleIsOn) ? 'yes' : '') :
+      var on = name === 'list' ? (listIsHidden ? '' : 'yes') : name === 'autoplay' ? (autoplayIsOn() ? 'yes' : '') : name === 'shuffle' ? ((mix.isOurs ? mix.on : shuffleIsOn) ? 'yes' : '') :
         repeat.state === REPEAT + 'ONE' ? 'one' : repeat.state === REPEAT + 'ALL' ? 'yes' : '';
       if ((button.getAttribute('data-on') || '') !== on) button.setAttribute('data-on', on);
     });
@@ -1698,7 +1765,7 @@
     if (isWatching()) markButtons();
     var button = document.querySelectorAll('[data-button]');
     for (var i = 0; i < button.length; i++) {
-      if (isPressed(button[i])) ({ repeat: pressRepeat, shuffle: pressShuffle, list: pressList })[button[i].getAttribute('data-button')]();
+      if (isPressed(button[i])) ({ repeat: pressRepeat, shuffle: pressShuffle, list: pressList, autoplay: pressAutoplay })[button[i].getAttribute('data-button')]();
     }
     setTimeout(markButtons, 0);
   }
@@ -3156,6 +3223,7 @@
             function () { menuInstead(value); },
             function () { versionsInstead(watch); },
             function () { moveButtons(watch, value); },
+            function () { endRadio(watch); },
             function () { keepMode(value); },
             function () { noteFollows(watch, answeredFor); },
             function () { noteBackground(value, String(text)); },
@@ -4390,14 +4458,25 @@
   function addRadio(to) {
     if (!to || !to.videoId || to.playlistId || /_PODCAST_EPISODE$/.test(musicType(to)) ||
       (searchedPodcasts && /^#\/search/.test(window.location.hash))) return;
-    to.playlistId = 'RDAMVM' + to.videoId;
+    // Only if YouTube is to go on by itself, which you may change until you open it.
+    Object.defineProperty(to, 'playlistId', {
+      configurable: true,
+      enumerable: true,
+      get: function () { return autoplayIsOn() ? 'RDAMVM' + to.videoId : undefined; },
+      set: function (id) { Object.defineProperty(to, 'playlistId', { configurable: true, enumerable: true, writable: true, value: id }); }
+    });
+  }
+
+  function listOf(one) {
+    Object.defineProperty(one, 'list', { configurable: true, enumerable: true, get: function () { return one.command.watchEndpoint.playlistId; } });
   }
 
   function addRadioAfter(watch) {
     var sets = (watch.autoplay && watch.autoplay.autoplay && watch.autoplay.autoplay.sets) || [];
     sets.forEach(function (set) {
       ['autoplayVideoRenderer', 'nextVideoRenderer'].forEach(function (name) {
-        var next = set[name] && set[name].autoplayEndpointRenderer;
+        // The second is for after the last song.
+        var next = set[name] && (set[name].autoplayEndpointRenderer || set[name].autonavEndpointRenderer);
         addRadio(next && next.endpoint && next.endpoint.watchEndpoint);
       });
     });
@@ -4413,7 +4492,7 @@
       textsIn(tile.metadata, one.texts);
       if (one.id && one.command && one.command.watchEndpoint) {
         addRadio(one.command.watchEndpoint);
-        one.list = one.command.watchEndpoint.playlistId;
+        listOf(one);
         songsHere.push(one);
       }
       else if (one.command && one.command.browseEndpoint) tilesHere.push(one);
@@ -5654,7 +5733,7 @@
     if (repeat.state === REPEAT + 'ONE') {
       tube.seekTo(0);
       tube.playVideo();
-    } else {
+    } else if (autoplayIsOn() || (queueId && !/^RDAMVM/.test(queueId))) {
       playBehind(following(true));
     }
   }

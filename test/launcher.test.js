@@ -266,6 +266,47 @@ test('the menu opens when the pointer reaches it and closes when it leaves', asy
   }
 });
 
+test('a radio is only made with autoplay on, which the player has a button for', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: 'tv page' }));
+    await addUserScript(page);
+    await page.goto('https://www.youtube.com/tv#/browse?c=FEtopics_music');
+    const look = (kept) => page.evaluate((data) => {
+      const key = 'yt.leanback.default::AUTONAV_FOR_LIVING_ROOM';
+      localStorage.removeItem(key);
+      const end = (id) => ({ watchEndpoint: { videoId: id } });
+      const answer = (list) => JSON.parse(JSON.stringify({
+        responseContext: { serviceTrackingParams: [{ params: [{ key: 'logged_in', value: '1' }] }] },
+        currentVideoEndpoint: { watchEndpoint: { videoId: 'a', playlistId: list } }, playerOverlays: { playerOverlayRenderer: { isAutoplayEnabled: true } },
+        transportControls: { transportControlsRenderer: { promotedActions: [] } },
+        contents: { singleColumnWatchNextResults: { autoplay: { autoplay: { sets: [{ mode: 'NORMAL',
+          autoplayVideoRenderer: { [list === 'PL' ? 'autonavEndpointRenderer' : 'autoplayEndpointRenderer']: { endpoint: end('b') } },
+          nextVideoRenderer: { autoplayEndpointRenderer: { endpoint: end('b') } } }] } } } } }));
+      const opened = JSON.parse(JSON.stringify({ responseContext: {}, contents: { a: [{ tileRenderer: { onSelectCommand: end('s') } }] } }))
+        .contents.a[0].tileRenderer.onSelectCommand.watchEndpoint;
+      const alone = answer(undefined);
+      const radio = answer('RDAMVMa');
+      const album = answer('PL');
+      // Only now, as it can be changed after the page was there.
+      if (data) localStorage.setItem(key, JSON.stringify({ data }));
+      const set = (reply) => reply.contents.singleColumnWatchNextResults.autoplay.autoplay.sets[0];
+      const button = alone.transportControls.transportControlsRenderer.engagementActions.find((one) => one.type === 'AUTOPLAY');
+      const change = button.button.buttonRenderer.command.setClientSettingEndpoint.settingDatas[0];
+      return [opened.playlistId || null, !!set(alone).autoplayVideoRenderer, !!set(radio).autoplayVideoRenderer, !!set(radio).nextVideoRenderer,
+        set(album).autoplayVideoRenderer.autonavEndpointRenderer.endpoint.watchEndpoint.playlistId || null, change.clientSettingEnum.item, change.boolValue];
+    }, kept);
+    const on = ['RDAMVMs', true, true, true, 'RDAMVMb', 'AUTONAV_FOR_LIVING_ROOM', false];
+    const off = [null, false, false, true, null, 'AUTONAV_FOR_LIVING_ROOM', true];
+    assert.deepEqual(await look(null), on, "on until it's turned off, as for YouTube");
+    assert.deepEqual(await look({ me: false }), off);
+    assert.deepEqual(await look({ me: true }), on);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('names follow the TV language, with English as the fallback', async () => {
   const browser = await chromium.launch();
   const menuName = async (locale) => {
@@ -298,7 +339,7 @@ test('names follow the TV language, with English as the fallback', async () => {
       lines.forEach((l) => assert.equal(l.split('|').length, parts, l));
       return lines.map((l) => l.trim().split(':')[0]);
     };
-    assert.deepEqual(count('webOSUserScripts/userScript.js', 24), count('text.js', 3));
+    assert.deepEqual(count('webOSUserScripts/userScript.js', 25), count('text.js', 3));
   } finally {
     await browser.close();
   }
@@ -651,7 +692,7 @@ test('the player keeps the version you chose, gets the other ready, and has Shuf
       return [all.promotedActions.map((b) => b.type), all.engagementActions.map((b) => b.type),
         window.reply.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents[0].shelfRenderer.headerRenderer.shelfHeaderRenderer.buttons.length];
     });
-    assert.deepEqual(controls, [['OLD', 'SHUFFLE'], ['REPEAT', 'LIST'], 0]);
+    assert.deepEqual(controls, [['OLD', 'SHUFFLE'], ['REPEAT', 'LIST', 'AUTOPLAY'], 0]);
     const repeat = () => page.evaluate(() => {
       if (!document.querySelector('ytlr-player-actions-container')) {
         const box = document.body.appendChild(document.createElement('ytlr-player-actions-container'));
@@ -722,7 +763,7 @@ test('a radio gets Shuffle and Repeat too, which YouTube leaves out', async () =
         stored: JSON.parse(JSON.stringify(set)).nextVideoRenderer.autoplayEndpointRenderer.endpoint.watchEndpoint.videoId,
         on: document.querySelector('[data-button=shuffle]').getAttribute('data-on') };
     });
-    assert.deepEqual(result, { types: ['SHUFFLE', 'REPEAT,LIST', 'OTHER'], off: 'b', played: 'abcd', same: [true, true, true], back: true, stored: 'b', on: 'yes' });
+    assert.deepEqual(result, { types: ['SHUFFLE', 'REPEAT,LIST,AUTOPLAY', 'OTHER'], off: 'b', played: 'abcd', same: [true, true, true], back: true, stored: 'b', on: 'yes' });
   } finally {
     await browser.close();
   }
