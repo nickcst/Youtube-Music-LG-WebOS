@@ -36,6 +36,11 @@ This project is not affiliated with or endorsed by Google or LG.
 - Whether you play songs with or without video is remembered for the next songs and
   the next launch. The other version is loaded while you listen, so switching is quicker.
   A song that has started is never replaced: without video, a music video gets a cover.
+- Without video, only the sound is loaded, in the same quality as with video. The TV then doesn't
+  have to get a hidden picture ready, so songs start sooner. Turning video on loads the picture
+  and goes on from the same place. Seamless switching needs both, so it always loads the picture.
+- Without video, the player opens as soon as you press OK on a song. Lyrics come without
+  YouTube's extra second.
 - Settings has Seamless switching, off until you turn it on: the next songs then play their
   music video, and turning video off only puts the cover over it, so the music never stops.
   It uses more data. The quality stays as YouTube chooses it. Albums keep their own versions.
@@ -77,7 +82,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.25.0_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.26.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -87,7 +92,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.25.0_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.25.0_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.26.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 

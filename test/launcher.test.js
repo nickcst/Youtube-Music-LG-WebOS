@@ -1124,6 +1124,185 @@ test('what the player needs is asked for while you are on a song, and the list c
   }
 });
 
+// YouTube's player, as far as the script uses it.
+function fakePlayer() {
+  window.calls = [];
+  window.state = 1;
+  window.now = 5;
+  let playing = null;
+  const listeners = {};
+  window.tell = (type, what) => { if (type === 'onStateChange') state = what; (listeners[type] || []).forEach((l) => l(what)); };
+  window.api = {
+    addEventListener: (type, listener) => (listeners[type] = listeners[type] || []).push(listener),
+    getPlayerState: () => state, getVideoData: () => ({ video_id: playing }), getCurrentTime: () => now, getDuration: () => 100,
+    loadVideoByPlayerVars: (v) => { calls.push([v.video_id, v.audio_only ? 'sound' : 'picture', v.start].join(' ').trim()); playing = v.video_id; state = 3; },
+    stopVideo: () => {}, pauseVideo: () => {}, playVideo: () => {}, seekTo: () => {}, setInline: () => {}, mute: () => {},
+  };
+  window.yt = {};
+  yt.player = { instances: {} };
+  yt.player.instances.createFromWebPlayerContextConfig = () => api;
+  window.app = yt.player.instances.createFromWebPlayerContextConfig();
+}
+
+test('without video, only the sound is loaded, and the picture when there is something to see', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body>
+      <div id="ytlr-player__player-container-player"><video></video></div>
+      <ytlr-watch-default class="zylon-focus"><ytlr-audio-player-overlay style="display:block;height:9px"></ytlr-audio-player-overlay></ytlr-watch-default>` }));
+    await addUserScript(page);
+    const open = async (mode, seamless = '0') => {
+      await page.goto('https://www.youtube.com/tv?' + Math.random() + '#/watch?v=one&list=PL1');
+      await page.evaluate(([m, s]) => { localStorage.clear(); localStorage.songMode = m; localStorage.seamless = s; }, [mode, seamless]);
+      await page.evaluate(fakePlayer);
+    };
+    const calls = () => page.evaluate(() => calls.splice(0));
+    const load = async (id, more) => {
+      await page.evaluate(([v, m]) => { location.hash = '#/watch?v=' + v + '&list=PL1'; app.loadVideoByPlayerVars({ video_id: v, list: 'PL1', ...m }); }, [id, more]);
+      return calls();
+    };
+    const answer = (id, type, isMusic) => page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, videoDetails: { videoId: id, musicVideoType: type },
+      currentVideoEndpoint: { watchEndpoint: { videoId: id, playlistId: 'PL1' } }, contents: { singleColumnWatchNextResults: isMusic ? { results: { musicWatchMetadataRenderer: {} } } : {} } }));
+    const plays = async (type) => { await page.evaluate((t) => tell(t, 1), 'onStateChange'); await page.waitForTimeout(type || 400); return calls(); };
+
+    await open('VIDEO');
+    assert.deepEqual(await load('one'), ['one picture']);
+    await open('AUDIO', '1');
+    assert.deepEqual(await load('one'), ['one picture'], 'seamless switching needs both');
+    await open('AUDIO');
+    assert.deepEqual(await load('one'), ['one sound']);
+    assert.deepEqual(await load('one', { is_inline_playback_no_ad: '1' }), ['one picture'], 'not for previews');
+
+    // Turning video on for a music video brings its picture, where the song is.
+    await answer('clip', 'MUSIC_VIDEO_TYPE_OMV', true);
+    assert.deepEqual(await load('clip', { oauth_token: 'x' }), ['clip sound']);
+    assert.deepEqual(await plays(), []);
+    await page.evaluate(() => { now = 42; localStorage.songMode = 'VIDEO'; });
+    await page.waitForTimeout(400);
+    assert.deepEqual(await calls(), ['clip picture 42']);
+    assert.deepEqual(await plays(), [], 'only once');
+
+    // Something that isn't music has no cover.
+    await open('AUDIO');
+    await answer('talk', undefined, false);
+    assert.deepEqual(await load('talk'), ['talk picture']);
+
+    // A TV that can't do it gets the picture too, and YouTube isn't told that it went wrong.
+    await page.evaluate(() => { window.errors = []; app.addEventListener('onError', (e) => errors.push(e)); now = 0; });
+    const errors = () => page.evaluate(() => errors.splice(0));
+    for (const id of ['bad', 'worse']) {
+      assert.deepEqual(await load(id), [id + ' sound']);
+      await page.evaluate(() => tell('onError', 5));
+      assert.deepEqual(await calls(), [id + ' picture']);
+      assert.deepEqual(await errors(), []);
+      await plays();
+    }
+    assert.deepEqual(await load('third'), ['third picture'], 'after two of them it stays that way');
+    await page.evaluate(() => tell('onError', 6));
+    assert.deepEqual([await calls(), await errors()], [[], [6]], 'this one is a real one');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('the player is there when you let go of OK, unless you hold it or nothing opens', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const track = (id) => ({ tileRenderer: { header: { trackTileHeaderRenderer: { title: { simpleText: 'Song ' + id }, duration: { simpleText: '2:31' } } },
+      onSelectCommand: { watchEndpoint: { videoId: id, playlistId: 'PL1' } } } });
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body><div id="container"><ytlr-surface-page style="display:block">
+      <ytlr-tile-renderer class="zylon-focus" style="display:block"><yt-formatted-string>Song a</yt-formatted-string></ytlr-tile-renderer></ytlr-surface-page></div>` }));
+    await page.addInitScript(() => { if (!localStorage.songMode) localStorage.songMode = 'AUDIO'; });
+    await addUserScript(page);
+    await page.goto('https://www.youtube.com/tv#/browse?c=VLPL1');
+    await page.evaluate((r) => {
+      JSON.parse(r);
+      window.ups = [];
+      document.addEventListener('keyup', () => ups.push(document.documentElement.classList.contains('is-opening')));
+    }, JSON.stringify({ responseContext: {}, contents: { list: ['a', 'b'].map(track) } }));
+    const see = () => page.evaluate(() => {
+      const info = document.getElementById('start-info');
+      const cover = document.getElementById('start-cover');
+      return [!!info && getComputedStyle(info).display !== 'none' && info.children[0].textContent, !!cover && getComputedStyle(cover).display !== 'none' && cover.style.backgroundImage.includes('/vi/a/'),
+        getComputedStyle(document.querySelector('ytlr-surface-page')).opacity];
+    });
+    await page.keyboard.press('Enter', { delay: 50 });
+    assert.deepEqual(await see(), ['Song a', true, '0']);
+    await page.waitForTimeout(100);
+    assert.deepEqual(await page.evaluate(() => ups.splice(0)), [true], 'YouTube hears it after that');
+    await page.waitForTimeout(1700);
+    assert.deepEqual(await see(), [false, false, '1'], 'the page is back when nothing opened');
+    await page.keyboard.press('Enter', { delay: 600 });
+    assert.deepEqual(await see(), [false, false, '1'], 'held down, YouTube opens its menu');
+    assert.deepEqual(await page.evaluate(() => ups.splice(0)), [false]);
+
+    // With the list, which is known from the page.
+    await page.keyboard.press('Enter', { delay: 50 });
+    await page.evaluate(() => { location.hash = '#/watch?v=a&list=PL1'; });
+    await page.waitForFunction(() => [...document.querySelectorAll('.has-queue #queue b')].map((b) => b.textContent).join() === 'Song a,Song b', null, { timeout: 1500 });
+    await page.evaluate(() => { location.hash = '#/browse?c=VLPL1'; });
+    await page.waitForTimeout(200);
+    assert.deepEqual(await see(), [false, false, '1']);
+
+    await page.evaluate(() => { localStorage.songMode = 'VIDEO'; });
+    await page.keyboard.press('Enter', { delay: 50 });
+    assert.deepEqual(await see(), [false, false, '1'], 'a video has no cover');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('with lyrics on, the next song opens with room for them, and they come without the wait', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body><style>ytlr-watch-default * { display: block; min-height: 5px }</style><ytlr-watch-default class="zylon-focus">
+      <ytlr-audio-player-overlay><ytlr-lyrics-container>La la</ytlr-lyrics-container><ytlr-thumbnail-details></ytlr-thumbnail-details></ytlr-audio-player-overlay></ytlr-watch-default>` }));
+    await page.addInitScript(() => { localStorage.songMode = 'AUDIO'; });
+    await addUserScript(page);
+    await page.goto('https://www.youtube.com/tv#/watch?v=a&list=PL1');
+    // YouTube's own timer for the lyrics, and another one.
+    const waited = await page.evaluate(() => new Promise((done) => {
+      const from = Date.now();
+      const c = { state: { lyricsMode: true } };
+      const times = [];
+      const end = (i) => { times[i] = Date.now() - from; if (times[0] >= 0 && times[1] >= 0) done(times); };
+      setTimeout(function () { c.state.lyricsMode && end(0); }, 1000);
+      setTimeout(() => end(1), 1000);
+    }));
+    assert.ok(waited[0] < 300 && waited[1] >= 950, waited.join());
+    const tile = (id) => ({ tileRenderer: { metadata: { tileMetadataRenderer: { title: { simpleText: 'Song ' + id } } }, onSelectCommand: { watchEndpoint: { videoId: id, playlistId: 'PL1' } } } });
+    const answer = (id, lyrics) => page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, currentVideoEndpoint: { watchEndpoint: { videoId: id, playlistId: 'PL1' } },
+      transportControls: { transportControlsRenderer: { promotedActions: [] } },
+      contents: { singleColumnWatchNextResults: { results: lyrics ? { lyricContentRenderer: { musicLyricContentRenderer: { timedLyricLines: [{}] } } } : {},
+        pivot: { sectionListRenderer: { contents: [{ shelfRenderer: { content: { horizontalListRenderer: { items: ['a', 'b', 'c'].map(tile) } } } }] } } } } }));
+    const classes = () => page.evaluate(() => ['lyrics-come', 'has-queue'].filter((name) => document.documentElement.classList.contains(name)).join());
+    await answer('a', true);
+    await page.waitForTimeout(1400);
+    assert.equal(await classes(), '');
+    await page.evaluate(() => { document.querySelector('ytlr-lyrics-container').style.display = 'none'; location.hash = '#/watch?v=b&list=PL1'; });
+    await page.waitForTimeout(150);
+    assert.equal(await classes(), 'lyrics-come', 'not the list');
+    assert.deepEqual(await page.evaluate(() => { const c = document.getElementById('start-cover'); return [getComputedStyle(c).display, Math.round(c.offsetLeft / innerWidth * 100), document.querySelector('#start-info b').textContent]; }),
+      ['block', 66, 'Song b']);
+    await answer('b', true);
+    await page.evaluate(() => { const old = document.querySelector('ytlr-lyrics-container'); const its = old.cloneNode(true); its.style.display = ''; old.replaceWith(its); document.body.appendChild(document.createElement('video')).dispatchEvent(new Event('loadstart')); });
+    await page.waitForTimeout(150);
+    assert.equal(await classes(), '');
+    // A song without them has the list, as soon as YouTube says so.
+    await page.evaluate(() => { document.querySelector('ytlr-lyrics-container').remove(); location.hash = '#/watch?v=c&list=PL1'; });
+    await page.waitForTimeout(150);
+    assert.equal(await classes(), 'lyrics-come');
+    await answer('c', false);
+    await page.waitForTimeout(600);
+    assert.equal(await classes(), 'has-queue');
+  } finally {
+    await browser.close();
+  }
+});
+
 test('the player without video stays on the screen between songs, with the same button selected', async () => {
   const browser = await chromium.launch();
   try {
