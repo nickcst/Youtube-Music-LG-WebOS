@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>YouTube Music launcher for LG TVs</title>
 <meta name="description" content="A free, unofficial launcher that opens YouTube's Music section on LG webOS TVs, with a song list, lyrics, charts and Liquid Glass.">
-<meta name="theme-color" content="#0b1014">
+<meta name="theme-color" content="#0f0f0f">
 <meta property="og:title" content="YouTube Music on your LG TV">
 <meta property="og:description" content="A free, unofficial launcher for LG webOS TVs, with a song list, lyrics, charts and Liquid Glass.">
 <meta property="og:type" content="website">
@@ -16,7 +16,7 @@
 <link rel="preload" href="fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Mona Sans";src:url(fonts/mona-sans.woff2) format("woff2");font-weight:200 900;font-stretch:75% 125%;font-display:swap}
-:root{color-scheme:dark;--base:#0b1014;--ink:#f6f2ec;--soft:#c3c7c8;--line:#ffffff24;--tone:#f2a071;--a:#1c5c70;--b:#8f3f3a;--c:#123746}
+:root{color-scheme:dark;--base:#0f0f0f;--ink:#fff;--soft:#c9c5c5;--line:#ffffff24;--tone:#ff0033;--a:#8c2a22;--b:#8f3a1c;--c:#40140f}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:80px;background:var(--base);-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ink);font:400 17px/1.55 "Mona Sans",system-ui,sans-serif;overflow-x:clip}
@@ -36,25 +36,23 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .soft{color:var(--soft)}
 .skip{position:absolute;left:-999px}.skip:focus{left:16px;top:16px;z-index:9;background:#fff;color:#111;padding:10px 16px;border-radius:99px}
 
-/* The page takes its colours from the cover, like the app does. Two layers cross-fade. */
-.light{position:fixed;inset:0;z-index:-1;opacity:0;transition:opacity .9s;
-background:radial-gradient(70vmax 60vmax at 12% 0%,var(--a),transparent 72%),radial-gradient(64vmax 56vmax at 96% 26%,var(--b),transparent 70%),radial-gradient(90vmax 60vmax at 40% 112%,var(--c),transparent 72%),var(--base)}
-.light.on{opacity:1}
-.light::after{content:"";position:absolute;inset:0;background:linear-gradient(#0b101426,#0b101480 60%,#0b1014a6)}
+/* The page is YouTube red. Only the TV takes its colours from the cover, like the app does. */
+.light{position:fixed;inset:0;z-index:-1;transition:opacity .9s;
+background:linear-gradient(#0f0f0f00 30%,#0f0f0f8c),radial-gradient(64vmax 56vmax at 6% -6%,#a80024,#a8002400 74%),radial-gradient(60vmax 54vmax at 102% 30%,#7d001b,#7d001b00 72%),radial-gradient(90vmax 46vmax at 40% 114%,#4d0011,#4d001100 74%),var(--base)}
 [data-glass=off] .light,[data-glass=player] .light{opacity:0}
 
 /* Glass */
 .glass{background:linear-gradient(140deg,#ffffff38,#ffffff12 42%,#ffffff21);box-shadow:inset 0 0 0 1px #ffffff2e,inset 0 1px 0 #ffffff73,inset 0 -1px 0 #ffffff1f,0 10px 30px #0000003d;-webkit-backdrop-filter:blur(14px) saturate(1.500);backdrop-filter:blur(14px) saturate(1.500)}
 [data-glass=off] .glass,[data-glass=player] .page.glass{background:#2b3034;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 
-nav.glass{background:linear-gradient(140deg,#ffffff33,#ffffff12 42%,#ffffff1f),#0b101473;-webkit-backdrop-filter:blur(26px) saturate(1.500);backdrop-filter:blur(26px) saturate(1.500)}
+nav.glass{background:linear-gradient(140deg,#ffffff33,#ffffff12 42%,#ffffff1f),#0f0f0f73;-webkit-backdrop-filter:blur(26px) saturate(1.500);backdrop-filter:blur(26px) saturate(1.500)}
 header{position:sticky;top:0;z-index:5;padding-block:12px}
 nav{display:flex;align-items:center;gap:6px;min-height:52px;padding:4px 6px 4px 18px;border-radius:99px}
 nav b{display:flex;align-items:center;gap:10px;margin-right:auto;font-weight:650;white-space:nowrap}
 nav b svg{width:28px;height:28px}
 nav a{padding:10px 14px;border-radius:99px;text-decoration:none;font-size:16px;white-space:nowrap}
 nav a:hover{background:#ffffff1f}
-.go{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:12px 24px;border-radius:99px;background:var(--tone);color:#12100f;font-weight:650;text-decoration:none;transition:background-color .9s,transform .15s}
+.go{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:12px 24px;border-radius:99px;background:var(--tone);color:#fff;font-size:18px;font-weight:700;text-decoration:none;transition:transform .15s}
 .go:hover{transform:scale(1.03)}.go:active{transform:scale(.98)}
 .go svg{width:20px;height:20px}
 nav .go{min-height:44px;padding:8px 20px;background:var(--tone)}
@@ -71,9 +69,9 @@ nav .go:hover{background:var(--tone)}
 .case{position:relative;z-index:1;padding:.7%;padding-bottom:1%;border-radius:clamp(8px,1vw,14px);background:linear-gradient(#5b6268,#1a1e21 2.500%,#0b0d0f 96%,#3c4247);box-shadow:inset 0 0 0 1px #ffffff26}
 .screen{container-type:inline-size;position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:clamp(4px,.6vw,8px);background:#101416;isolation:isolate}
 .foot{display:block;width:34%;height:auto;margin:-1px auto 0}
-.back{position:absolute;inset:0;opacity:0;transition:opacity .7s;background:radial-gradient(80% 90% at 8% 6%,var(--a),transparent 75%),radial-gradient(70% 90% at 100% 20%,var(--b),transparent 72%),radial-gradient(100% 80% at 46% 118%,var(--c),transparent 75%),#0d1215}
+.back{position:absolute;inset:0;opacity:0;transition:opacity .7s;background:radial-gradient(80% 90% at 8% 6%,var(--a),transparent 75%),radial-gradient(70% 90% at 100% 20%,var(--b),transparent 72%),radial-gradient(100% 80% at 46% 118%,var(--c),transparent 75%),#120f0f}
 .back.on{opacity:1}
-.back::after{content:"";position:absolute;inset:0;background:#0c11153d}
+.back::after{content:"";position:absolute;inset:0;background:#0f0f0f3d}
 [data-glass=off] .back{background:linear-gradient(#212427,#0f1112)}
 .in{position:absolute;inset:0;font-size:1.500cqw;line-height:1.3;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1)}
 .film{opacity:0;overflow:hidden}
@@ -135,7 +133,7 @@ legend{float:left;padding:0;font-size:16px;color:var(--soft)}
 .pick label{position:relative;display:block}
 .pick input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
 .pick span{display:flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:99px;font-size:16px;font-weight:550;white-space:nowrap}
-.pick input:checked+span{background:var(--ink);color:#14110f}
+.pick input:checked+span{background:var(--tone);color:#fff;font-weight:700}
 .pick input:focus-visible+span{outline:3px solid #fff;outline-offset:2px}
 .note{text-align:center;padding-top:14px;font-size:15px;color:var(--soft)}
 
@@ -145,7 +143,7 @@ section{padding-block:clamp(72px,9vw,136px) 0}
 /* The menu */
 .menu li{display:grid;grid-template-columns:56px minmax(0,3fr) minmax(0,5fr) 250px;gap:8px 28px;align-items:center;padding:20px 0;border-top:1px solid var(--line)}
 .menu li:last-child{border-bottom:1px solid var(--line)}
-.menu li>svg{width:34px;height:34px;color:var(--tone);transition:color .9s}
+.menu li>svg{width:34px;height:34px;color:var(--tone)}
 .menu h3{font-size:clamp(28px,3vw,40px);font-weight:700;font-stretch:87%;line-height:1.05}
 .pic{display:flex;justify-content:flex-end;align-items:center;gap:8px;height:72px}
 .pic svg{flex:none;height:72px;border-radius:8px}
@@ -159,13 +157,13 @@ section{padding-block:clamp(72px,9vw,136px) 0}
 .rank{gap:12px}.rank b{font-size:32px;font-stretch:80%;font-weight:750;line-height:1}
 .rank svg{width:50px;height:50px;border-radius:7px}
 .wave{align-items:center;gap:5px}
-.wave i{width:6px;border-radius:9px;background:var(--tone);height:calc(var(--h)*1%);transition:background-color .9s}
+.wave i{width:6px;border-radius:9px;background:var(--tone);height:calc(var(--h)*1%)}
 
 /* The player */
 .scene{position:relative;margin-top:clamp(72px,9vw,136px);padding-block:clamp(56px,7vw,104px);isolation:isolate;overflow:hidden}
-.scene>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-2;opacity:0;transition:opacity .9s}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-2;opacity:0;filter:grayscale(1) brightness(.5) contrast(1.250);transition:opacity .9s}
 .scene>svg.on{opacity:1}
-.scene::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0b1014f2 46%,#0b1014a6 78%,#0b101466)}
+.scene::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0f0f0ff5 40%,#4a0010d9 74%,#a80024b8)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:48px clamp(32px,6vw,96px);align-items:center}
 .feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 40px;margin-top:clamp(28px,3vw,44px)}
 .feats dt{font-weight:650;font-size:19px;margin-bottom:4px}
@@ -181,7 +179,7 @@ section{padding-block:clamp(72px,9vw,136px) 0}
 .cmd{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 20px;border-radius:18px;background:#06090bb8;box-shadow:inset 0 0 0 1px #ffffff1a}
 .cmd code{flex:1;overflow-wrap:anywhere;padding-block:8px;font:500 15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .cmd code>:not(#pkg){white-space:nowrap}
-.cmd em{font-style:normal;color:var(--tone);transition:color .9s}
+.cmd em{font-style:normal;color:var(--tone)}
 .cmd button{flex:none;min-height:44px;min-width:78px;padding:8px 16px;border-radius:12px;background:#ffffff1c;font-size:15px;font-weight:600}
 .cmd button:hover{background:#ffffff33}
 .know{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 48px;margin-top:clamp(28px,3vw,44px)}
@@ -206,13 +204,13 @@ footer a{display:inline-block;padding-block:8px}
 .top,.lead{grid-template-columns:minmax(0,1fr)}
 .menu li{grid-template-columns:44px minmax(0,1fr) 220px}.menu li p{grid-column:2/-1}.menu .pic{grid-column:3;grid-row:1}.field{width:220px}.pic .w{width:100px}.pic .w:nth-child(3){display:none}.rank div:nth-child(3){display:none}
 .two{grid-template-columns:minmax(0,1fr)}
-.scene>svg{top:auto;height:560px}.scene::before{background:linear-gradient(#0b1014 calc(100% - 560px),#0b101473)}
+.scene>svg{top:auto;height:560px}.scene::before{background:linear-gradient(#0f0f0f calc(100% - 560px),#8c001ebf)}
 .know{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:760px){
 body{font-size:16px}
 .steps>li{grid-template-columns:minmax(0,1fr)}
-nav.glass{background:linear-gradient(140deg,#ffffff2b,#ffffff0a 42%,#ffffff17),#0e161bdb}
+nav.glass{background:linear-gradient(140deg,#ffffff2b,#ffffff0a 42%,#ffffff17),#171112db}
 nav a:not(.go){display:none}
 [data-view=lyrics] .art{left:69cqw!important}
 .feats{gap:24px 28px}
@@ -232,7 +230,7 @@ nav b{font-size:15px}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="light on" aria-hidden="true"></div><div class="light" aria-hidden="true"></div>
+<div class="light" aria-hidden="true"></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
@@ -249,7 +247,7 @@ nav b{font-size:15px}
 <linearGradient id="gb" x2="1"><stop stop-color="#ffe9a8"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></linearGradient>
 <radialGradient id="gc" cx=".36" cy=".34" r=".75"><stop stop-color="#fffdf2"/><stop offset="1" stop-color="#dcd3b4"/></radialGradient>
 
-<symbol id="s0" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><!-- ferry on a fjord -->
+<symbol id="s4" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><!-- ferry on a fjord -->
 <path fill="url(#g1)" d="M0 0h160v58H0z"/><circle cx="92" cy="43" r="17" fill="url(#g2)"/>
 <path fill="#b86a5b" d="M0 50 16 38l12 7 15-15 14 14 11-6 15 12 17-9 14 8 16-14 14 9 16-11v25H0z"/>
 <path fill="#5d4a57" d="M0 46l14-9 15 13 12-5 17 13H0zM160 37l-15 8-13-3-22 16h50z"/>
@@ -289,7 +287,7 @@ nav b{font-size:15px}
 <path fill="#f4ebcc" d="M62 57h36v1.400H62zM68 61h27v1.400H68zM60 65.500h33v1.500H60zM70 70h26v1.600H70zM64 75h22v1.600H64zM73 80h17v1.700H73zM69 85h12v1.700H69z" opacity=".85"/>
 <path fill="#091329" d="m104 72 2.500 5h17l3.500-5zM113 49l13 20h-13z"/><path fill="#d9e2f1" d="M111.500 52v17H101z"/><path fill="#091329" d="M111.700 47h1v26h-1z"/></symbol>
 
-<symbol id="s4" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><!-- poppies -->
+<symbol id="s0" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><!-- poppies -->
 <path fill="url(#g8)" d="M0 0h160v90H0z"/><circle cx="52" cy="24" r="9" fill="#fff6dc"/>
 <path fill="#c9a07c" d="M0 42q30-16 62-3t98-9v60H0z"/><path fill="#7f8a5a" d="M0 52q40-16 84-3t76-5v46H0z"/><path fill="#4d6b45" d="M0 64q44-14 88-4t72-6v36H0z"/><path fill="#2b4a38" d="M0 80q40-10 84-4t76-4v18H0z"/>
 <g fill="none" stroke="#1f3a2c" stroke-width="1.300"><path d="M62 90q-3-22 2-40M92 90q5-20 1-32M114 90q-2-14 4-24M36 90q4-14-2-24M138 90q3-10-1-18M18 90q-1-9 2-14"/></g>
@@ -338,12 +336,12 @@ nav b{font-size:15px}
 <div class="back on"></div><div class="back"></div>
 <div class="in film" aria-hidden="true"><svg><use href="#s0"/></svg></div>
 <div class="in still">
-<div class="name"><b id="t">Slow Ferry</b><span id="ar">Halden Lights</span></div>
+<div class="name"><b id="t">Poppy Season</b><span id="ar">Ada Fenn</span></div>
 <div class="art" aria-hidden="true"></div>
 <div class="big" aria-hidden="true"><b id="t2"></b><span id="ar2"></span><span id="al2"></span></div>
 <div class="words" aria-hidden="true"><ol id="words"></ol></div>
 <div class="songs" id="songs"></div>
-<div class="bar" aria-hidden="true"><span id="now">0:48</span><div><i id="fill"></i></div><span id="len">3:12</span></div>
+<div class="bar" aria-hidden="true"><span id="now">0:48</span><div><i id="fill"></i></div><span id="len">3:08</span></div>
 <div class="keys">
 <div><button class="glass" id="k-list" aria-pressed="true" aria-label="Song list"><svg><use href="#i-list"/></svg></button></div>
 <div><button class="glass" id="k-mix" aria-pressed="false" aria-label="Shuffle"><svg><use href="#i-mix"/></svg></button><button class="glass" id="k-prev" aria-label="Previous"><svg><use href="#i-prev"/></svg></button><button class="play" id="k-play" aria-label="Pause"><svg><use href="#i-pause"/></svg></button><button class="glass" id="k-next" aria-label="Next"><svg><use href="#i-next"/></svg></button><button class="glass" id="k-rep" aria-pressed="false" aria-label="Repeat"><svg><use href="#i-rep"/></svg></button></div>
@@ -361,10 +359,10 @@ nav b{font-size:15px}
 <section id="menu"><div class="wrap">
 <div class="lead"><h2>Only music in the menu</h2><p class="soft">YouTube’s own Home and Subscriptions make way for music. Shorts are gone, and so are the suggestions under a playing video. The added names come in 25 languages and follow the one your TV uses.</p></div>
 <ul class="menu">
-<li><svg aria-hidden="true"><use href="#i-home"/></svg><h3>Home</h3><p class="soft">YouTube’s Music page, open as soon as the app starts.</p><div class="pic" aria-hidden="true"><svg class="w"><use href="#s4"/></svg><svg class="w"><use href="#s3"/></svg></div></li>
+<li><svg aria-hidden="true"><use href="#i-home"/></svg><h3>Home</h3><p class="soft">YouTube’s Music page, open as soon as the app starts.</p><div class="pic" aria-hidden="true"><svg class="w"><use href="#s0"/></svg><svg class="w"><use href="#s3"/></svg></div></li>
 <li><svg aria-hidden="true"><use href="#i-search"/></svg><h3>Search</h3><p class="soft">Songs, artists, albums, playlists and podcasts, each in a row of their own. You type on the TV’s own keyboard.</p><div class="pic" aria-hidden="true"><div class="field glass page"><svg><use href="#i-search"/></svg>slow ferry</div></div></li>
-<li><svg aria-hidden="true"><use href="#i-lib"/></svg><h3>Library</h3><p class="soft">Your YouTube Music playlists, albums and liked songs, once you sign in.</p><div class="pic pile" aria-hidden="true"><svg class="q"><use href="#s5"/></svg><svg class="q"><use href="#s1"/></svg><svg class="q"><use href="#s0"/></svg><svg class="q"><use href="#s2"/></svg></div></li>
-<li><svg aria-hidden="true"><use href="#i-chart"/></svg><h3>Charts</h3><p class="soft">The top 100 songs every week and trending videos every day, for your country and the world.</p><div class="pic rank" aria-hidden="true"><div><b>1</b><svg><use href="#s2"/></svg></div><div><b>2</b><svg><use href="#s4"/></svg></div><div><b>3</b><svg><use href="#s1"/></svg></div></div></li>
+<li><svg aria-hidden="true"><use href="#i-lib"/></svg><h3>Library</h3><p class="soft">Your YouTube Music playlists, albums and liked songs, once you sign in.</p><div class="pic pile" aria-hidden="true"><svg class="q"><use href="#s5"/></svg><svg class="q"><use href="#s1"/></svg><svg class="q"><use href="#s4"/></svg><svg class="q"><use href="#s2"/></svg></div></li>
+<li><svg aria-hidden="true"><use href="#i-chart"/></svg><h3>Charts</h3><p class="soft">The top 100 songs every week and trending videos every day, for your country and the world.</p><div class="pic rank" aria-hidden="true"><div><b>1</b><svg><use href="#s2"/></svg></div><div><b>2</b><svg><use href="#s0"/></svg></div><div><b>3</b><svg><use href="#s1"/></svg></div></div></li>
 <li><svg aria-hidden="true"><use href="#i-pod"/></svg><h3>Podcasts</h3><p class="soft">Shows and episodes have a page of their own, and a row in search.</p><div class="pic wave" id="wave" aria-hidden="true"></div></li>
 </ul></div></section>
 
@@ -424,12 +422,12 @@ nav b{font-size:15px}
 <script>
 {
 const songs=[
-['Slow Ferry','Halden Lights','Last Boat Home',192,['#1c5c70','#8f3f3a','#123746','#f2a071'],['The last boat leaves at ten','with half the town asleep','I kept a seat for you','beside the warmest light','and watched the harbour shrink','to something I could hold']],
-['Tangerine Hours','Mira Voss','Peel',174,['#0f6a5f','#a5501c','#0c4a44','#ffad52'],['Sugar on the windowsill','radio on low','you said the day was longer','if we peeled it slow','so we stayed till every hour','was a tangerine glow']],
-['Night Tram','Kollektiv 12','Terminus',221,['#23407a','#8a2833','#141f47','#ff9a8d'],['Line twelve, nobody talking','rain writes on the glass','every stop a small goodbye','that I let pass','take me past the last one','take me past']],
-['Moon on Loan','The Lenders','Tide Tables',206,['#2c4f86','#5c5a52','#14264d','#f2e3b0'],['We borrowed the moon on a Monday','and promised it back by the tide','you carried it home in your pocket','I carried the sky','and nobody noticed the darkness','but the boats and I']],
-['Poppy Season','Ada Fenn','Field Notes',188,['#8c3a2c','#8a6a34','#3d5336','#ff9478'],['Red along the railway','red along the road','every summer spills itself','wherever it has grown','pick one for the kitchen','leave the rest alone']],
-['Green Static','Northbound','Cabin Tapes',243,['#11685c','#2e7a4a','#0b3a3d','#86efb4'],['There’s a hum above the cabin','and it’s moving like a sea','green static on the mountain','tuning into me','turn the lamp down, listen','let it be']]
+['Poppy Season','Ada Fenn','Field Notes',188,['#8c2a22','#8f3a1c','#40140f'],['Red along the railway','red along the road','every summer spills itself','wherever it has grown','pick one for the kitchen','leave the rest alone']],
+['Tangerine Hours','Mira Voss','Peel',174,['#0f6a5f','#a5501c','#0c4a44'],['Sugar on the windowsill','radio on low','you said the day was longer','if we peeled it slow','so we stayed till every hour','was a tangerine glow']],
+['Night Tram','Kollektiv 12','Terminus',221,['#23407a','#8a2833','#141f47'],['Line twelve, nobody talking','rain writes on the glass','every stop a small goodbye','that I let pass','take me past the last one','take me past']],
+['Moon on Loan','The Lenders','Tide Tables',206,['#2c4f86','#5c5a52','#14264d'],['We borrowed the moon on a Monday','and promised it back by the tide','you carried it home in your pocket','I carried the sky','and nobody noticed the darkness','but the boats and I']],
+['Slow Ferry','Halden Lights','Last Boat Home',192,['#1c5c70','#8f3f3a','#123746'],['The last boat leaves at ten','with half the town asleep','I kept a seat for you','beside the warmest light','and watched the harbour shrink','to something I could hold']],
+['Green Static','Northbound','Cabin Tapes',243,['#11685c','#2e7a4a','#0b3a3d'],['There’s a hum above the cabin','and it’s moving like a sea','green static on the mountain','tuning into me','turn the lamp down, listen','let it be']]
 ];
 const $=id=>document.getElementById(id),root=document.documentElement,tv=$('tv'),pic=i=>'<svg><use href="#s'+i+'"/></svg>';
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
@@ -441,7 +439,7 @@ art.innerHTML=songs.map((s,i)=>pic(i)).join('');
 scene.insertAdjacentHTML('afterbegin',songs.map((s,i)=>'<svg aria-hidden="true"><use href="#s'+i+'"/></svg>').join(''));
 $('wave').innerHTML=[22,38,30,58,82,46,70,100,64,88,52,74,40,62,90,56,34,48,26,36,18].map(h=>'<i style="--h:'+h+'"></i>').join('');
 const paint=(list,c)=>{const on=list.find(x=>x.classList.contains('on')),off=list.find(x=>x!==on);['--a','--b','--c'].forEach((n,k)=>off.style.setProperty(n,c[k]));off.classList.add('on');on.classList.remove('on')};
-const lights=[...document.querySelectorAll('.light')],backs=[...document.querySelectorAll('.back')];
+const backs=[...document.querySelectorAll('.back')];
 const words=()=>{const s=songs[at],n=Math.min(s[5].length-1,Math.floor(time/5)%s[5].length);[...$('words').children].forEach((l,i)=>l.classList.toggle('on',i===n));const h=$('words').firstChild?$('words').firstChild.offsetHeight:0;$('words').style.transform='translateY('+-h*Math.max(0,Math.min(n-1,2))+'px)'};
 const tick=()=>{const s=songs[at];$('now').textContent=clock(time);$('fill').style.transform='scaleX('+time/s[3]+')';words()};
 const open=(i,from=0)=>{at=(i+songs.length)%songs.length;time=from;const s=songs[at];
@@ -450,7 +448,7 @@ $('words').innerHTML=s[5].map(l=>'<li>'+l+'</li>').join('');
 [...$('songs').children].forEach((b,k)=>b.setAttribute('aria-current',k===at));
 [art,scene].forEach(box=>[...box.children].filter(x=>x.nodeName==='svg'&&!x.classList.contains('remote')).forEach((x,k)=>x.classList.toggle('on',k===at)));
 document.querySelector('.film use').setAttribute('href','#s'+at);
-paint(lights,s[4]);paint(backs,s[4]);root.style.setProperty('--tone',s[4][3]);tick()};
+paint(backs,s[4]);tick()};
 const play=to=>{plays=to;$('k-play').setAttribute('aria-label',to?'Pause':'Play');$('k-play').querySelector('use').setAttribute('href',to?'#i-pause':'#i-play')};
 const next=()=>{let n=at+1;if(mix)do n=Math.floor(Math.random()*songs.length);while(n===at);open(n);play(true)};
 $('songs').onclick=e=>{const b=e.target.closest('button');if(b){open(+b.dataset.i);play(true)}};
