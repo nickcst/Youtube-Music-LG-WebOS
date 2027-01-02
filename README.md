@@ -108,6 +108,9 @@ npm test        # tests this launcher, needs Playwright and Chromium
 npm run icons   # regenerates the icons, needs Playwright
 ```
 
+To publish the versions in `dist` that have no release yet, press **Run workflow** under
+Actions > Publish releases on GitHub.
+
 The address is in `app/config.js`. The icons are cropped
 from `assets/logo.png`.
 

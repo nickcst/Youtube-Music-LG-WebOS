@@ -1,0 +1,19 @@
+# Only runs when you press Run workflow on GitHub.
+name: Publish releases
+on: workflow_dispatch
+permissions:
+  contents: write
+concurrency: publish-releases
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Publish the versions that have no release yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone --quiet --branch main "https://github.com/$GITHUB_REPOSITORY" app
+          cd app
+          ./tools/publish-releases.sh
