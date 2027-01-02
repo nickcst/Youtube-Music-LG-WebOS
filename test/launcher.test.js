@@ -986,6 +986,29 @@ test('a button hides the list, and the cover grows with the song, artist and alb
     assert.equal(await press(), false, 'and back');
     await page.waitForTimeout(600);
     assert.deepEqual(await look(), [false, 'visible', 18.8]);
+    // YouTube may have drawn its buttons again just before you press.
+    assert.equal(await page.evaluate(() => {
+      const button = document.querySelector('[data-button=list]');
+      button.removeAttribute('data-button');
+      button.classList.remove('zylon-focus');
+      button.querySelector('yt-button-container').classList.add('zylon-focus');
+      const event = new Event('keydown', { bubbles: true });
+      event.keyCode = 13;
+      document.body.dispatchEvent(event);
+      return document.documentElement.classList.contains('big-cover');
+    }), true, 'a button that was just drawn works too');
+    await page.waitForTimeout(400);
+    // With the pointer, and YouTube's place for messages over the button.
+    assert.equal(await page.evaluate(() => {
+      const over = document.body.appendChild(document.createElement('yt-toast-stage'));
+      const at = document.querySelector('[data-button=list]').getBoundingClientRect();
+      const click = (x, y) => over.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: x, clientY: y }));
+      click(at.left - 50, at.top - 50);
+      const before = document.documentElement.classList.contains('big-cover');
+      click(at.left + at.width / 2, at.top + at.height / 2);
+      over.remove();
+      return before + ' ' + document.documentElement.classList.contains('big-cover');
+    }), 'true false', 'only a click on the button counts');
     await page.evaluate(() => { localStorage.setItem('songMode', 'VIDEO'); show(false); });
     assert.equal((await names()).includes('LIST'), false, 'not with a video');
   } finally {

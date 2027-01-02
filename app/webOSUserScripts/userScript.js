@@ -1561,12 +1561,31 @@
     });
   }
 
+  var listPressedAt = 0;
+
   function pressList() {
+    // A slow TV can tell of the same click twice.
+    if (Date.now() - listPressedAt < 300) return;
     listIsHidden = !listIsHidden;
+    // You're at the button, also if the focus was on its way back to the list.
+    if (spot && spot.song) spot = { place: placeInRow() };
     try {
       localStorage.setItem('listHidden', listIsHidden ? '1' : '0');
     } catch (e) { /* only until the app closes */ }
     showQueue();
+    listPressedAt = Date.now();
+    if (chosenTiming() === '1') setTimeout(showPress, 700);
+  }
+
+  // What came of it, for when it seems to do nothing.
+  function showPress() {
+    var lyrics = document.querySelector('ytlr-lyrics-container');
+    showTimes(['Song list button: ' + (listIsHidden ? 'hide' : 'show'),
+      'Screen: ' + (document.documentElement.className.match(/has-queue|big-cover|queue-focus|queue-idle|has-album|is-covered|lyrics-come|is-starting|is-opening/g) || []).join(', '),
+      'Songs: ' + shownQueue().length + ', with a name: ' + shownQueue().filter(function (item) { return item.title; }).length,
+      'Changing: ' + [change && 'song', soon && 'soon', opening && 'opening', leftListAt && 'end of song'].filter(Boolean).join(', '),
+      'Cover: ' + isShown(document.querySelector('ytlr-audio-player-overlay')) + '. Lyrics: ' + isShown(lyrics) + '. In the player: ' + playerHasFocus(),
+      'Kind: ' + kindOf(playingId())]);
   }
 
   // Marks them for the styles below, which put them there. They stay where YouTube
@@ -1672,6 +1691,8 @@
   }
 
   function pressMoved(isPressed) {
+    // YouTube may just have drawn them again.
+    if (isWatching()) markButtons();
     var button = document.querySelectorAll('[data-button]');
     for (var i = 0; i < button.length; i++) {
       if (isPressed(button[i])) ({ repeat: pressRepeat, shuffle: pressShuffle, list: pressList })[button[i].getAttribute('data-button')]();
@@ -1679,10 +1700,19 @@
     setTimeout(markButtons, 0);
   }
   window.addEventListener('keydown', function (event) {
-    pressMoved(function (button) { return isOK(event) && button.classList.contains('zylon-focus'); });
+    if (!isOK(event)) return;
+    pressMoved(function (button) { return button.classList.contains('zylon-focus') || !!button.querySelector('.zylon-focus'); });
   }, true);
   window.addEventListener('mousedown', function (event) {
-    pressMoved(function (button) { return button.contains(event.target); });
+    pressMoved(function (button) {
+      if (button.contains(event.target)) return true;
+      // The place YouTube has for its messages can be over the button.
+      var over = event.target;
+      while (over && over.nodeName !== 'YT-TOAST-STAGE') over = over.parentElement;
+      if (!over) return false;
+      var at = button.getBoundingClientRect();
+      return event.clientX >= at.left && event.clientX <= at.right && event.clientY >= at.top && event.clientY <= at.bottom;
+    });
   }, true);
 
   // Whether you last chose songs with or without video: AUDIO or VIDEO. YouTube forgets
@@ -5472,6 +5502,8 @@
     if (!timingBox) {
       timingBox = document.createElement('div');
       timingBox.id = 'load-times';
+      // It's only to be read: a click is for the button under it.
+      timingBox.style.pointerEvents = 'none';
       document.body.appendChild(timingBox);
     }
     timingBox.textContent = lines.join('\n');
