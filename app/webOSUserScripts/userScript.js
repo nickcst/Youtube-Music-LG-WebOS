@@ -8,33 +8,33 @@
   var NAMES = ['charts', 'library', 'top', 'trending', 'weekly', 'daily',
     'country', 'world', 'globalTop', 'globalTrending', 'podcasts', 'glass',
     'home', 'playlists', 'songs', 'artists', 'albums', 'glassOff', 'glassPlayer', 'glassAll', 'shuffle', 'repeat',
-    'seamless', 'seamlessAbout', 'on', 'animations', 'animationsAbout', 'list'];
+    'on', 'list'];
   var TRANSLATIONS = {
-    en: 'Charts|Library|Top 100 songs|Trending videos|Updated weekly|Updated daily|Your country|Worldwide|Global Top 100|Global trending|Podcasts|See-through menus and buttons on a colourful background. Turn it off if the app feels slow.|Home|Playlists|Songs|Artists|Albums|Off|Player only|Everywhere|Shuffle|Repeat|Seamless switching|The music keeps playing when you turn video on or off. Songs then always stream their music video, also without video, which uses more data. Songs also take longer to start.|On|Smooth animations|Pages and lists glide, and going back is quicker. It applies the next time the app opens. Turn it off if the app feels slow.|Song list',
-    ar: 'القوائم الموسيقية|المكتبة|أفضل 100 أغنية|الفيديوهات الرائجة|يتم التحديث أسبوعيًا|يتم التحديث يوميًا|بلدك|حول العالم|أفضل 100 عالميًا|الرائج عالميًا|البودكاست|قوائم وأزرار شفافة على خلفية ملوّنة. أوقف الميزة إذا أصبح التطبيق بطيئًا.|الصفحة الرئيسية|قوائم التشغيل|الأغاني|الفنانون|الألبومات|إيقاف|المشغّل فقط|في كل مكان|ترتيب عشوائي|تكرار|تبديل بلا انقطاع|تستمر الموسيقى عند تشغيل الفيديو أو إيقافه. يتم دائمًا بث الفيديو الموسيقي للأغاني، حتى بدون عرضه، مما يستهلك بيانات أكثر. كما يستغرق بدء الأغاني وقتًا أطول.|تشغيل|حركات سلسة|تنزلق الصفحات والقوائم بسلاسة، والرجوع أسرع. يسري ذلك عند فتح التطبيق في المرة القادمة. أوقِفها إذا بدا التطبيق بطيئًا.|قائمة الأغاني',
-    cs: 'Hitparády|Knihovna|Top 100 skladeb|Populární videa|Aktualizace každý týden|Aktualizace každý den|Vaše země|Celý svět|Světová Top 100|Populární ve světě|Podcasty|Průhledné nabídky a tlačítka na barevném pozadí. Pokud je aplikace pomalá, vypněte to.|Domů|Playlisty|Skladby|Interpreti|Alba|Vypnuto|Jen v přehrávači|Všude|Náhodně|Opakovat|Plynulé přepínání|Hudba hraje dál, když zapnete nebo vypnete video. Skladby pak vždy streamují svůj videoklip, i bez obrazu, což spotřebuje více dat. Skladby se také spouštějí déle.|Zapnuto|Plynulé animace|Stránky a seznamy se posouvají plynule a návrat zpět je rychlejší. Projeví se při příštím otevření aplikace. Pokud je aplikace pomalá, vypněte je.|Seznam skladeb',
-    da: 'Hitlister|Bibliotek|Top 100-sange|Populære videoer|Opdateres ugentligt|Opdateres dagligt|Dit land|Hele verden|Global top 100|Populært globalt|Podcasts|Gennemsigtige menuer og knapper på en farverig baggrund. Slå det fra, hvis appen føles langsom.|Startside|Playlister|Sange|Kunstnere|Album|Fra|Kun i afspilleren|Overalt|Bland|Gentag|Problemfrit skift|Musikken spiller videre, når du slår video til eller fra. Sange streamer så altid deres musikvideo, også uden video, hvilket bruger mere data. Sange er også længere om at starte.|Til|Jævne animationer|Sider og lister glider, og det går hurtigere at gå tilbage. Det gælder, næste gang appen åbnes. Slå det fra, hvis appen føles langsom.|Sangliste',
-    de: 'Charts|Mediathek|Top 100 Songs|Angesagte Videos|Wöchentlich aktualisiert|Täglich aktualisiert|Dein Land|Weltweit|Globale Top 100|Weltweit angesagt|Podcasts|Durchsichtige Menüs und Tasten auf farbigem Hintergrund. Schalte es aus, wenn die App langsam wirkt.|Startseite|Playlists|Songs|Künstler|Alben|Aus|Nur im Player|Überall|Zufallsmix|Wiederholen|Nahtloser Wechsel|Die Musik läuft weiter, wenn du das Video ein- oder ausschaltest. Songs streamen dann immer ihr Musikvideo, auch ohne Bild, was mehr Daten verbraucht. Außerdem starten Songs langsamer.|An|Flüssige Animationen|Seiten und Listen gleiten, und Zurück geht schneller. Gilt ab dem nächsten Öffnen der App. Schalte es aus, wenn die App langsam wirkt.|Titelliste',
-    es: 'Listas de éxitos|Biblioteca|Top 100 canciones|Vídeos en tendencia|Actualización semanal|Actualización diaria|Tu país|Todo el mundo|Top 100 mundial|Tendencias mundiales|Pódcasts|Menús y botones transparentes sobre un fondo de colores. Desactívalo si la aplicación va lenta.|Inicio|Listas de reproducción|Canciones|Artistas|Álbumes|Desactivado|Solo en el reproductor|En toda la aplicación|Aleatorio|Repetir|Cambio sin cortes|La música sigue sonando al activar o desactivar el vídeo. Las canciones siempre transmiten su videoclip, también sin vídeo, lo que consume más datos. Además, las canciones tardan más en empezar.|Activado|Animaciones fluidas|Las páginas y listas se deslizan y volver atrás es más rápido. Se aplica la próxima vez que se abra la aplicación. Desactívalo si la aplicación va lenta.|Lista de canciones',
-    fi: 'Listat|Kirjasto|Top 100 -kappaleet|Suositut videot|Päivittyy viikoittain|Päivittyy päivittäin|Oma maasi|Koko maailma|Maailman Top 100|Suosittua maailmalla|Podcastit|Läpikuultavat valikot ja painikkeet värikkäällä taustalla. Poista käytöstä, jos sovellus tuntuu hitaalta.|Etusivu|Soittolistat|Kappaleet|Artistit|Albumit|Pois|Vain soittimessa|Kaikkialla|Satunnaistoisto|Toista uudelleen|Saumaton vaihto|Musiikki jatkuu, kun laitat videon päälle tai pois. Kappaleet suoratoistavat silloin aina musiikkivideonsa, myös ilman kuvaa, mikä kuluttaa enemmän dataa. Kappaleet myös alkavat hitaammin.|Päällä|Sulavat animaatiot|Sivut ja luettelot liukuvat, ja paluu on nopeampaa. Tulee voimaan, kun sovellus avataan seuraavan kerran. Poista käytöstä, jos sovellus tuntuu hitaalta.|Kappalelista',
-    fr: 'Classements|Bibliothèque|Top 100 des titres|Vidéos tendance|Mis à jour chaque semaine|Mis à jour chaque jour|Votre pays|Monde entier|Top 100 mondial|Tendances mondiales|Podcasts|Menus et boutons transparents sur un fond coloré. Désactivez cette option si l’application semble lente.|Accueil|Playlists|Titres|Artistes|Albums|Désactivé|Lecteur uniquement|Partout|Lecture aléatoire|Répéter|Changement sans coupure|La musique continue quand vous activez ou désactivez la vidéo. Les titres diffusent alors toujours leur clip, même sans image, ce qui consomme plus de données. Les titres mettent aussi plus de temps à démarrer.|Activé|Animations fluides|Les pages et les listes glissent et le retour est plus rapide. S’applique à la prochaine ouverture de l’application. Désactivez-les si l’application semble lente.|Liste des titres',
-    he: 'מצעדים|הספרייה|100 השירים המובילים|סרטונים פופולריים|מתעדכן מדי שבוע|מתעדכן מדי יום|המדינה שלך|כל העולם|100 המובילים בעולם|פופולרי בעולם|פודקאסטים|תפריטים ולחצנים שקופים על רקע צבעוני. כדאי לכבות אם האפליקציה איטית.|דף הבית|פלייליסטים|שירים|אומנים|אלבומים|כבוי|רק בנגן|בכל מקום|השמעה אקראית|חזרה|מעבר חלק|המוזיקה ממשיכה להתנגן כשמפעילים או מכבים את הווידאו. השירים תמיד מזרימים את הקליפ שלהם, גם בלי תמונה, וזה צורך יותר נתונים. בנוסף, לשירים לוקח יותר זמן להתחיל.|פועל|הנפשות חלקות|הדפים והרשימות גולשים, והחזרה אחורה מהירה יותר. חל בפתיחה הבאה של האפליקציה. כדאי לכבות אם האפליקציה איטית.|רשימת השירים',
-    hi: 'चार्ट|लाइब्रेरी|टॉप 100 गाने|ट्रेंडिंग वीडियो|हर हफ़्ते अपडेट|हर दिन अपडेट|आपका देश|दुनिया भर|ग्लोबल टॉप 100|ग्लोबल ट्रेंडिंग|पॉडकास्ट|रंगीन बैकग्राउंड पर पारदर्शी मेन्यू और बटन। ऐप्लिकेशन धीमा लगे तो इसे बंद करें।|होम|प्लेलिस्ट|गाने|कलाकार|एल्बम|बंद|सिर्फ़ प्लेयर में|हर जगह|शफ़ल|दोहराएं|बिना रुके स्विच करना|वीडियो चालू या बंद करने पर संगीत चलता रहता है. गाने हमेशा अपना म्यूज़िक वीडियो स्ट्रीम करते हैं, वीडियो बंद होने पर भी, जिससे ज़्यादा डेटा खर्च होता है. गाने शुरू होने में भी ज़्यादा समय लगता है.|चालू|स्मूद ऐनिमेशन|पेज और सूचियां आसानी से खिसकती हैं और वापस जाना तेज़ होता है। यह ऐप्लिकेशन अगली बार खुलने पर लागू होगा। ऐप्लिकेशन धीमा लगे, तो इसे बंद करें।|गानों की सूची',
-    id: 'Tangga lagu|Koleksi|100 lagu teratas|Video trending|Diperbarui tiap minggu|Diperbarui tiap hari|Negara Anda|Seluruh dunia|Top 100 global|Trending global|Podcast|Menu dan tombol transparan di latar berwarna. Nonaktifkan jika aplikasi terasa lambat.|Beranda|Playlist|Lagu|Artis|Album|Nonaktif|Hanya di pemutar|Di semua tempat|Acak|Ulangi|Peralihan tanpa jeda|Musik tetap diputar saat video diaktifkan atau dinonaktifkan. Lagu selalu men-streaming video musiknya, juga tanpa gambar, sehingga memakai lebih banyak data. Lagu juga lebih lama mulai diputar.|Aktif|Animasi halus|Halaman dan daftar bergeser mulus, dan kembali lebih cepat. Berlaku saat aplikasi dibuka lagi. Nonaktifkan jika aplikasi terasa lambat.|Daftar lagu',
-    it: 'Classifiche|Raccolta|Top 100 brani|Video di tendenza|Aggiornamento settimanale|Aggiornamento quotidiano|Il tuo paese|Tutto il mondo|Top 100 mondiale|Tendenze mondiali|Podcast|Menu e pulsanti trasparenti su uno sfondo colorato. Disattiva se l’app sembra lenta.|Home|Playlist|Brani|Artisti|Album|Off|Solo nel player|Ovunque|Riproduzione casuale|Ripeti|Passaggio senza interruzioni|La musica continua quando attivi o disattivi il video. I brani riproducono sempre in streaming il loro video musicale, anche senza immagini, consumando più dati. Inoltre, i brani impiegano più tempo a partire.|On|Animazioni fluide|Pagine ed elenchi scorrono e tornare indietro è più rapido. Si applica alla prossima apertura dell’app. Disattivale se l’app sembra lenta.|Elenco brani',
-    ja: 'チャート|ライブラリ|トップ 100 曲|急上昇動画|毎週更新|毎日更新|お住まいの国|全世界|世界トップ 100|世界の急上昇|ポッドキャスト|カラフルな背景に透明なメニューとボタンを表示します。アプリの動作が遅い場合はオフにしてください。|ホーム|再生リスト|曲|アーティスト|アルバム|オフ|プレーヤーのみ|すべての画面|シャッフル|リピート|シームレス切り替え|動画のオンとオフを切り替えても音楽が止まりません。動画なしのときも常にミュージック ビデオをストリーミングするため、データ使用量が増えます。曲の再生が始まるまでの時間も長くなります。|オン|なめらかなアニメーション|ページやリストがなめらかに動き、前の画面にも速く戻れます。次にアプリを開いたときに反映されます。動作が遅い場合はオフにしてください。|曲リスト',
-    ko: '차트|보관함|인기곡 100|인기 급상승 동영상|매주 업데이트|매일 업데이트|내 국가|전 세계|글로벌 인기곡 100|글로벌 인기 급상승|팟캐스트|다채로운 배경에 투명한 메뉴와 버튼을 표시합니다. 앱이 느려지면 사용 중지하세요.|홈|재생목록|노래|아티스트|앨범|사용 안함|플레이어만|모든 화면|셔플|반복|끊김 없는 전환|동영상을 켜거나 꺼도 음악이 계속 재생됩니다. 동영상이 꺼져 있어도 항상 뮤직비디오를 스트리밍하므로 데이터를 더 많이 사용합니다. 노래가 시작되는 데도 더 오래 걸립니다.|사용|부드러운 애니메이션|페이지와 목록이 부드럽게 움직이고 뒤로 가기가 빨라집니다. 다음에 앱을 열 때 적용됩니다. 앱이 느리면 끄세요.|곡 목록',
-    nl: "Hitlijsten|Bibliotheek|Top 100 nummers|Trending video's|Wekelijks bijgewerkt|Dagelijks bijgewerkt|Jouw land|Wereldwijd|Wereldwijde top 100|Wereldwijd trending|Podcasts|Doorzichtige menu’s en knoppen op een kleurrijke achtergrond. Zet dit uit als de app traag aanvoelt.|Startpagina|Afspeellijsten|Nummers|Artiesten|Albums|Uit|Alleen in de speler|Overal|Shuffle|Herhalen|Naadloos wisselen|De muziek speelt door als je video aan- of uitzet. Nummers streamen dan altijd hun videoclip, ook zonder beeld, wat meer data verbruikt. Nummers starten ook langzamer.|Aan|Vloeiende animaties|Pagina’s en lijsten glijden en teruggaan gaat sneller. Geldt vanaf de volgende keer dat de app opent. Zet dit uit als de app traag aanvoelt.|Nummerlijst",
-    no: 'Topplister|Bibliotek|Topp 100 sanger|Populære videoer|Oppdateres ukentlig|Oppdateres daglig|Ditt land|Hele verden|Global topp 100|Populært globalt|Podcaster|Gjennomsiktige menyer og knapper på en fargerik bakgrunn. Slå det av hvis appen føles treg.|Startside|Spillelister|Sanger|Artister|Album|Av|Bare i spilleren|Overalt|Tilfeldig rekkefølge|Gjenta|Sømløst bytte|Musikken fortsetter når du slår video av eller på. Sanger strømmer da alltid musikkvideoen, også uten video, og det bruker mer data. Sanger bruker også lengre tid på å starte.|På|Myke animasjoner|Sider og lister glir, og det går raskere å gå tilbake. Gjelder neste gang appen åpnes. Slå det av hvis appen føles treg.|Sangliste',
-    pl: 'Listy przebojów|Biblioteka|Top 100 utworów|Popularne teledyski|Aktualizacja co tydzień|Aktualizacja codziennie|Twój kraj|Cały świat|Światowe Top 100|Popularne na świecie|Podcasty|Przezroczyste menu i przyciski na kolorowym tle. Wyłącz, jeśli aplikacja działa wolno.|Główna|Playlisty|Utwory|Wykonawcy|Albumy|Wyłączone|Tylko w odtwarzaczu|Wszędzie|Losowo|Powtarzaj|Płynne przełączanie|Muzyka gra dalej, gdy włączasz lub wyłączasz wideo. Utwory zawsze strumieniują teledysk, także bez obrazu, co zużywa więcej danych. Utwory uruchamiają się też wolniej.|Włączone|Płynne animacje|Strony i listy przesuwają się płynnie, a powrót jest szybszy. Zadziała przy następnym otwarciu aplikacji. Wyłącz, jeśli aplikacja działa wolno.|Lista utworów',
-    pt: 'Paradas|Biblioteca|Top 100 músicas|Vídeos em alta|Atualização semanal|Atualização diária|Seu país|Mundo todo|Top 100 global|Em alta no mundo|Podcasts|Menus e botões transparentes sobre um fundo colorido. Desative se o app ficar lento.|Início|Playlists|Músicas|Artistas|Álbuns|Desativado|Só no player|Em todo o app|Ordem aleatória|Repetir|Troca sem interrupção|A música continua quando você ativa ou desativa o vídeo. As músicas sempre transmitem o clipe, mesmo sem imagem, o que consome mais dados. As músicas também demoram mais para começar.|Ativado|Animações suaves|Páginas e listas deslizam, e voltar é mais rápido. Vale na próxima vez que o app for aberto. Desative se o app ficar lento.|Lista de músicas',
-    ru: 'Чарты|Библиотека|Топ-100 треков|Популярные клипы|Обновляется еженедельно|Обновляется ежедневно|Ваша страна|Весь мир|Мировой топ-100|Популярное в мире|Подкасты|Прозрачные меню и кнопки на цветном фоне. Отключите, если приложение работает медленно.|Главная|Плейлисты|Композиции|Исполнители|Альбомы|Выключено|Только в плеере|Везде|Перемешать|Повтор|Плавное переключение|Музыка не прерывается, когда вы включаете или выключаете видео. Для треков всегда загружается клип, даже без изображения, поэтому расходуется больше трафика. Кроме того, треки запускаются медленнее.|Включено|Плавная анимация|Страницы и списки двигаются плавно, а возврат назад быстрее. Действует со следующего запуска приложения. Отключите, если приложение работает медленно.|Список треков',
-    sv: 'Topplistor|Bibliotek|Topp 100 låtar|Populära videor|Uppdateras varje vecka|Uppdateras varje dag|Ditt land|Hela världen|Global topp 100|Populärt globalt|Podcaster|Genomskinliga menyer och knappar på en färgglad bakgrund. Stäng av om appen känns långsam.|Startsida|Spellistor|Låtar|Artister|Album|Av|Bara i spelaren|Överallt|Blanda|Upprepa|Sömlöst byte|Musiken fortsätter när du slår på eller av video. Låtar strömmar då alltid sin musikvideo, även utan bild, vilket använder mer data. Låtar tar också längre tid att starta.|På|Mjuka animationer|Sidor och listor glider och det går snabbare att gå tillbaka. Gäller nästa gång appen öppnas. Stäng av om appen känns långsam.|Låtlista',
-    tr: 'Listeler|Kitaplık|En iyi 100 şarkı|Trend videolar|Haftalık güncellenir|Günlük güncellenir|Ülken|Dünya geneli|Dünya Top 100|Dünyada trend|Podcast’ler|Renkli arka plan üzerinde saydam menüler ve düğmeler. Uygulama yavaşlarsa kapatın.|Ana Sayfa|Oynatma listeleri|Şarkılar|Sanatçılar|Albümler|Kapalı|Yalnızca oynatıcıda|Her yerde|Karıştır|Tekrarla|Kesintisiz geçiş|Videoyu açıp kapattığınızda müzik çalmaya devam eder. Şarkılar, görüntü kapalıyken bile her zaman müzik videosunu yayınlar ve daha fazla veri kullanır. Şarkıların başlaması da daha uzun sürer.|Açık|Akıcı animasyonlar|Sayfalar ve listeler kayarak geçer, geri dönmek hızlanır. Uygulama bir sonraki açılışında geçerli olur. Uygulama yavaşlarsa kapatın.|Şarkı listesi',
-    uk: 'Чарти|Бібліотека|Топ-100 треків|Популярні кліпи|Оновлюється щотижня|Оновлюється щодня|Ваша країна|Увесь світ|Світовий топ-100|Популярне у світі|Подкасти|Прозорі меню та кнопки на кольоровому тлі. Вимкніть, якщо застосунок працює повільно.|Головна|Плейлисти|Композиції|Виконавці|Альбоми|Вимкнено|Лише в програвачі|Усюди|Перемішати|Повторити|Плавне перемикання|Музика не переривається, коли ви вмикаєте чи вимикаєте відео. Для треків завжди завантажується кліп, навіть без зображення, тому витрачається більше трафіку. Крім того, треки запускаються повільніше.|Увімкнено|Плавна анімація|Сторінки й списки рухаються плавно, а повернення назад швидше. Діє з наступного запуску застосунку. Вимкніть, якщо застосунок працює повільно.|Список треків',
-    vi: 'Bảng xếp hạng|Thư viện|100 bài hát hàng đầu|Video thịnh hành|Cập nhật hằng tuần|Cập nhật hằng ngày|Quốc gia của bạn|Toàn cầu|Top 100 toàn cầu|Thịnh hành toàn cầu|Podcast|Menu và nút trong suốt trên nền nhiều màu. Hãy tắt nếu ứng dụng chạy chậm.|Trang chủ|Danh sách phát|Bài hát|Nghệ sĩ|Đĩa nhạc|Tắt|Chỉ trong trình phát|Mọi nơi|Phát ngẫu nhiên|Lặp lại|Chuyển đổi liền mạch|Nhạc vẫn phát khi bạn bật hoặc tắt video. Bài hát luôn phát trực tuyến video nhạc, kể cả khi không có hình, nên tốn nhiều dữ liệu hơn. Bài hát cũng mất nhiều thời gian hơn để bắt đầu.|Bật|Hiệu ứng mượt|Trang và danh sách trượt mượt, quay lại nhanh hơn. Áp dụng vào lần mở ứng dụng tiếp theo. Hãy tắt nếu ứng dụng chạy chậm.|Danh sách bài hát',
-    'zh-Hans': '排行榜|媒体库|热门歌曲 100 首|热门视频|每周更新|每日更新|您所在的国家/地区|全球|全球热门 100 首|全球热门视频|播客|在彩色背景上显示透明的菜单和按钮。如果应用变慢，请将其关闭。|首页|播放列表|歌曲|音乐人|专辑|关闭|仅播放器|全部|随机播放|循环播放|无缝切换|开启或关闭视频时音乐不会中断。即使关闭视频，歌曲也会始终播放其音乐视频，因此会消耗更多流量。歌曲开始播放也会更慢。|开启|流畅动画|页面和列表平滑移动，返回更快。下次打开应用时生效。如果应用变慢，请关闭。|歌曲列表',
-    'zh-Hant': '排行榜|媒體庫|熱門歌曲 100 首|發燒影片|每週更新|每日更新|你所在的國家/地區|全球|全球熱門 100 首|全球發燒影片|Podcast|在彩色背景上顯示透明的選單和按鈕。如果應用程式變慢，請將其關閉。|首頁|播放清單|歌曲|藝人|專輯|關閉|僅限播放器|全部|隨機播放|重複播放|無縫切換|開啟或關閉影片時音樂不會中斷。即使關閉影片，歌曲也會一律串流音樂影片，因此會使用較多數據。歌曲開始播放的時間也會更長。|開啟|流暢動畫|頁面和清單平順移動，返回更快。下次開啟應用程式時生效。如果應用程式變慢，請關閉。|歌曲清單'
+    en: 'Charts|Library|Top 100 songs|Trending videos|Updated weekly|Updated daily|Your country|Worldwide|Global Top 100|Global trending|Podcasts|See-through menus and buttons on a colourful background. Turn it off if the app feels slow.|Home|Playlists|Songs|Artists|Albums|Off|Player only|Everywhere|Shuffle|Repeat|On|Song list',
+    ar: 'القوائم الموسيقية|المكتبة|أفضل 100 أغنية|الفيديوهات الرائجة|يتم التحديث أسبوعيًا|يتم التحديث يوميًا|بلدك|حول العالم|أفضل 100 عالميًا|الرائج عالميًا|البودكاست|قوائم وأزرار شفافة على خلفية ملوّنة. أوقف الميزة إذا أصبح التطبيق بطيئًا.|الصفحة الرئيسية|قوائم التشغيل|الأغاني|الفنانون|الألبومات|إيقاف|المشغّل فقط|في كل مكان|ترتيب عشوائي|تكرار|تشغيل|قائمة الأغاني',
+    cs: 'Hitparády|Knihovna|Top 100 skladeb|Populární videa|Aktualizace každý týden|Aktualizace každý den|Vaše země|Celý svět|Světová Top 100|Populární ve světě|Podcasty|Průhledné nabídky a tlačítka na barevném pozadí. Pokud je aplikace pomalá, vypněte to.|Domů|Playlisty|Skladby|Interpreti|Alba|Vypnuto|Jen v přehrávači|Všude|Náhodně|Opakovat|Zapnuto|Seznam skladeb',
+    da: 'Hitlister|Bibliotek|Top 100-sange|Populære videoer|Opdateres ugentligt|Opdateres dagligt|Dit land|Hele verden|Global top 100|Populært globalt|Podcasts|Gennemsigtige menuer og knapper på en farverig baggrund. Slå det fra, hvis appen føles langsom.|Startside|Playlister|Sange|Kunstnere|Album|Fra|Kun i afspilleren|Overalt|Bland|Gentag|Til|Sangliste',
+    de: 'Charts|Mediathek|Top 100 Songs|Angesagte Videos|Wöchentlich aktualisiert|Täglich aktualisiert|Dein Land|Weltweit|Globale Top 100|Weltweit angesagt|Podcasts|Durchsichtige Menüs und Tasten auf farbigem Hintergrund. Schalte es aus, wenn die App langsam wirkt.|Startseite|Playlists|Songs|Künstler|Alben|Aus|Nur im Player|Überall|Zufallsmix|Wiederholen|An|Titelliste',
+    es: 'Listas de éxitos|Biblioteca|Top 100 canciones|Vídeos en tendencia|Actualización semanal|Actualización diaria|Tu país|Todo el mundo|Top 100 mundial|Tendencias mundiales|Pódcasts|Menús y botones transparentes sobre un fondo de colores. Desactívalo si la aplicación va lenta.|Inicio|Listas de reproducción|Canciones|Artistas|Álbumes|Desactivado|Solo en el reproductor|En toda la aplicación|Aleatorio|Repetir|Activado|Lista de canciones',
+    fi: 'Listat|Kirjasto|Top 100 -kappaleet|Suositut videot|Päivittyy viikoittain|Päivittyy päivittäin|Oma maasi|Koko maailma|Maailman Top 100|Suosittua maailmalla|Podcastit|Läpikuultavat valikot ja painikkeet värikkäällä taustalla. Poista käytöstä, jos sovellus tuntuu hitaalta.|Etusivu|Soittolistat|Kappaleet|Artistit|Albumit|Pois|Vain soittimessa|Kaikkialla|Satunnaistoisto|Toista uudelleen|Päällä|Kappalelista',
+    fr: 'Classements|Bibliothèque|Top 100 des titres|Vidéos tendance|Mis à jour chaque semaine|Mis à jour chaque jour|Votre pays|Monde entier|Top 100 mondial|Tendances mondiales|Podcasts|Menus et boutons transparents sur un fond coloré. Désactivez cette option si l’application semble lente.|Accueil|Playlists|Titres|Artistes|Albums|Désactivé|Lecteur uniquement|Partout|Lecture aléatoire|Répéter|Activé|Liste des titres',
+    he: 'מצעדים|הספרייה|100 השירים המובילים|סרטונים פופולריים|מתעדכן מדי שבוע|מתעדכן מדי יום|המדינה שלך|כל העולם|100 המובילים בעולם|פופולרי בעולם|פודקאסטים|תפריטים ולחצנים שקופים על רקע צבעוני. כדאי לכבות אם האפליקציה איטית.|דף הבית|פלייליסטים|שירים|אומנים|אלבומים|כבוי|רק בנגן|בכל מקום|השמעה אקראית|חזרה|פועל|רשימת השירים',
+    hi: 'चार्ट|लाइब्रेरी|टॉप 100 गाने|ट्रेंडिंग वीडियो|हर हफ़्ते अपडेट|हर दिन अपडेट|आपका देश|दुनिया भर|ग्लोबल टॉप 100|ग्लोबल ट्रेंडिंग|पॉडकास्ट|रंगीन बैकग्राउंड पर पारदर्शी मेन्यू और बटन। ऐप्लिकेशन धीमा लगे तो इसे बंद करें।|होम|प्लेलिस्ट|गाने|कलाकार|एल्बम|बंद|सिर्फ़ प्लेयर में|हर जगह|शफ़ल|दोहराएं|चालू|गानों की सूची',
+    id: 'Tangga lagu|Koleksi|100 lagu teratas|Video trending|Diperbarui tiap minggu|Diperbarui tiap hari|Negara Anda|Seluruh dunia|Top 100 global|Trending global|Podcast|Menu dan tombol transparan di latar berwarna. Nonaktifkan jika aplikasi terasa lambat.|Beranda|Playlist|Lagu|Artis|Album|Nonaktif|Hanya di pemutar|Di semua tempat|Acak|Ulangi|Aktif|Daftar lagu',
+    it: 'Classifiche|Raccolta|Top 100 brani|Video di tendenza|Aggiornamento settimanale|Aggiornamento quotidiano|Il tuo paese|Tutto il mondo|Top 100 mondiale|Tendenze mondiali|Podcast|Menu e pulsanti trasparenti su uno sfondo colorato. Disattiva se l’app sembra lenta.|Home|Playlist|Brani|Artisti|Album|Off|Solo nel player|Ovunque|Riproduzione casuale|Ripeti|On|Elenco brani',
+    ja: 'チャート|ライブラリ|トップ 100 曲|急上昇動画|毎週更新|毎日更新|お住まいの国|全世界|世界トップ 100|世界の急上昇|ポッドキャスト|カラフルな背景に透明なメニューとボタンを表示します。アプリの動作が遅い場合はオフにしてください。|ホーム|再生リスト|曲|アーティスト|アルバム|オフ|プレーヤーのみ|すべての画面|シャッフル|リピート|オン|曲リスト',
+    ko: '차트|보관함|인기곡 100|인기 급상승 동영상|매주 업데이트|매일 업데이트|내 국가|전 세계|글로벌 인기곡 100|글로벌 인기 급상승|팟캐스트|다채로운 배경에 투명한 메뉴와 버튼을 표시합니다. 앱이 느려지면 사용 중지하세요.|홈|재생목록|노래|아티스트|앨범|사용 안함|플레이어만|모든 화면|셔플|반복|사용|곡 목록',
+    nl: "Hitlijsten|Bibliotheek|Top 100 nummers|Trending video's|Wekelijks bijgewerkt|Dagelijks bijgewerkt|Jouw land|Wereldwijd|Wereldwijde top 100|Wereldwijd trending|Podcasts|Doorzichtige menu’s en knoppen op een kleurrijke achtergrond. Zet dit uit als de app traag aanvoelt.|Startpagina|Afspeellijsten|Nummers|Artiesten|Albums|Uit|Alleen in de speler|Overal|Shuffle|Herhalen|Aan|Nummerlijst",
+    no: 'Topplister|Bibliotek|Topp 100 sanger|Populære videoer|Oppdateres ukentlig|Oppdateres daglig|Ditt land|Hele verden|Global topp 100|Populært globalt|Podcaster|Gjennomsiktige menyer og knapper på en fargerik bakgrunn. Slå det av hvis appen føles treg.|Startside|Spillelister|Sanger|Artister|Album|Av|Bare i spilleren|Overalt|Tilfeldig rekkefølge|Gjenta|På|Sangliste',
+    pl: 'Listy przebojów|Biblioteka|Top 100 utworów|Popularne teledyski|Aktualizacja co tydzień|Aktualizacja codziennie|Twój kraj|Cały świat|Światowe Top 100|Popularne na świecie|Podcasty|Przezroczyste menu i przyciski na kolorowym tle. Wyłącz, jeśli aplikacja działa wolno.|Główna|Playlisty|Utwory|Wykonawcy|Albumy|Wyłączone|Tylko w odtwarzaczu|Wszędzie|Losowo|Powtarzaj|Włączone|Lista utworów',
+    pt: 'Paradas|Biblioteca|Top 100 músicas|Vídeos em alta|Atualização semanal|Atualização diária|Seu país|Mundo todo|Top 100 global|Em alta no mundo|Podcasts|Menus e botões transparentes sobre um fundo colorido. Desative se o app ficar lento.|Início|Playlists|Músicas|Artistas|Álbuns|Desativado|Só no player|Em todo o app|Ordem aleatória|Repetir|Ativado|Lista de músicas',
+    ru: 'Чарты|Библиотека|Топ-100 треков|Популярные клипы|Обновляется еженедельно|Обновляется ежедневно|Ваша страна|Весь мир|Мировой топ-100|Популярное в мире|Подкасты|Прозрачные меню и кнопки на цветном фоне. Отключите, если приложение работает медленно.|Главная|Плейлисты|Композиции|Исполнители|Альбомы|Выключено|Только в плеере|Везде|Перемешать|Повтор|Включено|Список треков',
+    sv: 'Topplistor|Bibliotek|Topp 100 låtar|Populära videor|Uppdateras varje vecka|Uppdateras varje dag|Ditt land|Hela världen|Global topp 100|Populärt globalt|Podcaster|Genomskinliga menyer och knappar på en färgglad bakgrund. Stäng av om appen känns långsam.|Startsida|Spellistor|Låtar|Artister|Album|Av|Bara i spelaren|Överallt|Blanda|Upprepa|På|Låtlista',
+    tr: 'Listeler|Kitaplık|En iyi 100 şarkı|Trend videolar|Haftalık güncellenir|Günlük güncellenir|Ülken|Dünya geneli|Dünya Top 100|Dünyada trend|Podcast’ler|Renkli arka plan üzerinde saydam menüler ve düğmeler. Uygulama yavaşlarsa kapatın.|Ana Sayfa|Oynatma listeleri|Şarkılar|Sanatçılar|Albümler|Kapalı|Yalnızca oynatıcıda|Her yerde|Karıştır|Tekrarla|Açık|Şarkı listesi',
+    uk: 'Чарти|Бібліотека|Топ-100 треків|Популярні кліпи|Оновлюється щотижня|Оновлюється щодня|Ваша країна|Увесь світ|Світовий топ-100|Популярне у світі|Подкасти|Прозорі меню та кнопки на кольоровому тлі. Вимкніть, якщо застосунок працює повільно.|Головна|Плейлисти|Композиції|Виконавці|Альбоми|Вимкнено|Лише в програвачі|Усюди|Перемішати|Повторити|Увімкнено|Список треків',
+    vi: 'Bảng xếp hạng|Thư viện|100 bài hát hàng đầu|Video thịnh hành|Cập nhật hằng tuần|Cập nhật hằng ngày|Quốc gia của bạn|Toàn cầu|Top 100 toàn cầu|Thịnh hành toàn cầu|Podcast|Menu và nút trong suốt trên nền nhiều màu. Hãy tắt nếu ứng dụng chạy chậm.|Trang chủ|Danh sách phát|Bài hát|Nghệ sĩ|Đĩa nhạc|Tắt|Chỉ trong trình phát|Mọi nơi|Phát ngẫu nhiên|Lặp lại|Bật|Danh sách bài hát',
+    'zh-Hans': '排行榜|媒体库|热门歌曲 100 首|热门视频|每周更新|每日更新|您所在的国家/地区|全球|全球热门 100 首|全球热门视频|播客|在彩色背景上显示透明的菜单和按钮。如果应用变慢，请将其关闭。|首页|播放列表|歌曲|音乐人|专辑|关闭|仅播放器|全部|随机播放|循环播放|开启|歌曲列表',
+    'zh-Hant': '排行榜|媒體庫|熱門歌曲 100 首|發燒影片|每週更新|每日更新|你所在的國家/地區|全球|全球熱門 100 首|全球發燒影片|Podcast|在彩色背景上顯示透明的選單和按鈕。如果應用程式變慢，請將其關閉。|首頁|播放清單|歌曲|藝人|專輯|關閉|僅限播放器|全部|隨機播放|重複播放|開啟|歌曲清單'
   };
 
   // Same as language() in ../text.js.
@@ -1408,7 +1408,7 @@
       item = queued(mix.past[mix.past.length - 2]);
     }
     if (!item) return null;
-    var version = item.versions && item.versions[wantedVersion()];
+    var version = item.versions && item.versions[savedMode()];
     var command = (version && version.command) || item.command;
     return command && { autoplayEndpointRenderer: { endpoint: command } };
   }
@@ -1697,14 +1697,6 @@
     }
   }
 
-  function isSeamless() {
-    return chosenSeamless() === '1' && !ALBUM.test(queueId);
-  }
-
-  function wantedVersion() {
-    return isSeamless() ? 'VIDEO' : savedMode();
-  }
-
   // Whether the cover is over a music video that plays.
   function isCovered() {
     var versions = isCoverable(playingId()) && versionsOf(playingId());
@@ -1714,7 +1706,7 @@
   // Turning video off puts the cover over a music video, as loading the other version would
   // stop the music. The next songs come without video.
   function isCoverable(id) {
-    return isSeamless() || isVideoVersion(id);
+    return isVideoVersion(id);
   }
 
   function coverInstead(watch, reply) {
@@ -1756,7 +1748,7 @@
         var next = set[name] && set[name].autoplayEndpointRenderer;
         var to = next && next.endpoint && next.endpoint.watchEndpoint;
         var both = to && versionsOf(to.videoId);
-        var wanted = both && both[wantedVersion()];
+        var wanted = both && both[savedMode()];
         if (wanted && wanted.id !== to.videoId) useVersion(to, wanted);
       });
     });
@@ -1767,7 +1759,7 @@
   }
 
   function versionItems(items) {
-    var mode = wantedVersion();
+    var mode = savedMode();
     if (mode !== 'AUDIO' && mode !== 'VIDEO') return items;
     return items.map(function (item) {
       var both = item.playlistPanelVideoWrapperRenderer;
@@ -2174,7 +2166,7 @@
   // YouTube says itself which version it wants for the songs of an album or playlist, but
   // forgets that when the app closes. Then you'd get videos first.
   function askForVersion(body) {
-    var mode = chosenSeamless() === '1' && !ALBUM.test(body.browseId.slice(2)) ? 'VIDEO' : savedMode();
+    var mode = savedMode();
     if (mode !== 'AUDIO' && mode !== 'VIDEO') return;
     var about = body.browseRequestSupportedMetadata = body.browseRequestSupportedMetadata || {};
     about.musicBrowseRequestMetadata = about.musicBrowseRequestMetadata || {};
@@ -2190,7 +2182,7 @@
     if (!to || !openedList || to.playlistId !== openedList) return;
     openedList = null;
     var versions = versionsOf(to.videoId);
-    var wanted = versions && versions[wantedVersion()];
+    var wanted = versions && versions[savedMode()];
     if (!wanted || wanted.id === to.videoId) return;
     var before = to.videoId;
     useVersion(to, wanted);
@@ -2586,14 +2578,9 @@
   function modeCommands(id, versions, first) {
     noteVersion(id);
     var mode = savedMode();
-    if (mode !== 'AUDIO' && mode !== 'VIDEO') {
-      if (!isSeamless()) return first;
-      mode = versions.VIDEO.id === id ? 'VIDEO' : 'AUDIO';
-      saveMode(mode);
-    }
-    var version = wantedVersion();
+    if (mode !== 'AUDIO' && mode !== 'VIDEO') return first;
     var commands = first ? [first] : [];
-    commands.push({ signalAction: { signal: 'SET_MUSIC_PREFERENCE_' + version + '_MODE' } }, { signalAction: { signal: mode + '_MODE' } });
+    commands.push({ signalAction: { signal: 'SET_MUSIC_PREFERENCE_' + mode + '_MODE' } }, { signalAction: { signal: mode + '_MODE' } });
     return { commandExecutorCommand: { commands: commands } };
   }
 
@@ -2926,47 +2913,17 @@
     }, true);
   });
 
-  // With this on, a song always plays its music video, and turning video off only puts
-  // the cover over it. So the sound never stops. Nothing here changes the quality.
-  var SEAMLESS_MODES = ['0', '1'];
-
-  function chosenSeamless() {
-    try {
-      return localStorage.getItem('seamless') === '1' ? '1' : '0';
-    } catch (e) {
-      return '0';
-    }
-  }
-
-  function setSeamless(mode) {
-    try {
-      localStorage.setItem('seamless', mode);
-    } catch (e) { /* stays as it was */ }
-  }
-
   // YouTube puts every LG TV in a mode for little memory: nothing glides, and each page is
   // loaded again when you go back. This asks for the one other TVs get. Older TVs do have
-  // little memory, so there it's off until it's turned on.
+  // little memory, so they stay without.
   var ANIMATIONS = 'env_forceFullAnimation';
 
-  function chosenAnimations() {
-    var mode = null;
-    try {
-      mode = localStorage.getItem('animations');
-    } catch (e) { /* not chosen */ }
-    if (mode === '0' || mode === '1') return mode;
-    return Number((/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1]) >= 87 ? '1' : '0';
-  }
-
-  function setAnimations(mode) {
-    try {
-      localStorage.setItem('animations', mode);
-    } catch (e) { /* stays as it was */ }
-    document.documentElement.classList[mode === '1' ? 'add' : 'remove']('is-lively');
+  function isLively() {
+    return Number((/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1]) >= 87;
   }
 
   // YouTube reads the address when its own script starts, which is after this one.
-  if (chosenAnimations() === '1' && window.location.search.indexOf(ANIMATIONS) < 0) {
+  if (isLively() && window.location.search.indexOf(ANIMATIONS) < 0) {
     try {
       window.history.replaceState(window.history.state, '', window.location.pathname +
         (window.location.search ? window.location.search + '&' : '?') + ANIMATIONS + '=true' + window.location.hash);
@@ -2976,14 +2933,8 @@
   var SETTINGS = [
     { id: 'LIQUID_GLASS', name: GLASS, about: TEXT.glass, modes: GLASS_MODES,
       names: [TEXT.glassOff, TEXT.glassPlayer, TEXT.glassAll], chosen: chosenGlass, set: setGlass },
-    { id: 'SEAMLESS', name: TEXT.seamless, about: TEXT.seamlessAbout, modes: SEAMLESS_MODES,
-      names: [TEXT.glassOff, TEXT.on], chosen: chosenSeamless, set: setSeamless },
-    { id: 'ANIMATIONS', name: TEXT.animations, about: TEXT.animationsAbout, modes: ['0', '1'],
-      names: [TEXT.glassOff, TEXT.on], chosen: chosenAnimations, set: setAnimations },
     { id: 'LOAD_TIMES', name: 'Load times', about: 'Shows what a song or page waits for when it opens, to find out why it is slow.',
-      modes: ['0', '1'], names: [TEXT.glassOff, TEXT.on], chosen: chosenTiming, set: setTiming },
-    { id: 'SOUND_FIRST', name: 'Sound first (test)', about: 'With video on, the music starts with the cover, and the picture follows when the TV has it ready. The quality stays the same.',
-      modes: ['0', '1'], names: [TEXT.glassOff, TEXT.on], chosen: chosenFirst, set: setFirst }
+      modes: ['0', '1'], names: [TEXT.glassOff, TEXT.on], chosen: chosenTiming, set: setTiming }
   ];
 
   function settingLabel(setting) {
@@ -3566,7 +3517,7 @@
     document.documentElement.appendChild(style);
     markMenu();
     setGlass(chosenGlass());
-    if (chosenAnimations() === '1') document.documentElement.classList.add('is-lively');
+    if (isLively()) document.documentElement.classList.add('is-lively');
     if (!document.body) return;
     new MutationObserver(showGlass).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     // The held picture of the player needs the colours right behind it.
@@ -4189,7 +4140,7 @@
   }
 
   function play(item) {
-    var version = (item.versions && item.versions[wantedVersion()]) || item;
+    var version = (item.versions && item.versions[savedMode()]) || item;
     window.location.hash = '#/watch?v=' + version.id + '&list=' + (version.list || queueId);
   }
 
@@ -4352,7 +4303,7 @@
     // The video if it's the song that plays, and the song if it's the video.
     var isSong = other ? other === both.AUDIO : !AUDIO_ONLY.test(typeOf(id) || '');
     preload(player, other ? { video_id: other.id, list: other.list || queueId } :
-      { video_id: item.id === id ? item.otherId : item.id, list: item.list || queueId }, isSong && !isSeamless() && !soundFailed());
+      { video_id: item.id === id ? item.otherId : item.id, list: item.list || queueId }, isSong && !soundFailed());
   }
   // The song you stop at or point at in the list is most likely the next one.
   var restsAt = null;
@@ -4381,7 +4332,7 @@
       restedAt = Date.now();
       // Its title, buttons and lyrics, too.
       setTimeout(function () {
-        if (restsAt === item) askEarly((item.versions && item.versions[wantedVersion()]) || item);
+        if (restsAt === item) askEarly((item.versions && item.versions[savedMode()]) || item);
       }, 30);
       return;
     }
@@ -4575,7 +4526,7 @@
   var ready = [];
 
   function makeReady(player, item, isPage, isNext) {
-    var version = (item.versions && item.versions[wantedVersion()]) || item;
+    var version = (item.versions && item.versions[savedMode()]) || item;
     if (hasReady(version.id, isNext)) return false;
     ready = ready.concat({ id: version.id, isNext: !!isNext, at: Date.now() }).slice(-3);
     var own = version.command && version.command.watchEndpoint;
@@ -4585,7 +4536,7 @@
     // Without these, YouTube may not see that it's the same one.
     if (own && own.playerParams) about.player_params = own.playerParams;
     if (isNext) about.autoplay = about.autonav = '1';
-    preload(player, about, modeMenu() ? !isSeamless() && !soundFailed() : wantsSound(version.id, own));
+    preload(player, about, modeMenu() ? !soundFailed() : wantsSound(version.id, own));
     return true;
   }
 
@@ -4810,29 +4761,14 @@
   }
 
   // A TV takes seconds to get its video decoder going, and holds the sound back until then.
-  // With this on, the sound YouTube gives the player is also decoded here and played at once,
+  // So the sound YouTube gives the player is also decoded here and played at once,
   // without the decoder. The picture starts muted, further on in the song. Once it's exactly
   // where the sound is, it takes over. It's the same sound, and loaded only once.
+  // On a TV where the two don't line up, or where it hardly wins time, it stops for a week.
   var first = null;
   var seekPicture = null;
   var mixer = null;
   var FIRST_MISSES = 2;
-
-  function chosenFirst() {
-    try {
-      return localStorage.getItem('soundFirst') === '1' ? '1' : '0';
-    } catch (e) {
-      return '0';
-    }
-  }
-
-  function setFirst(mode) {
-    try {
-      localStorage.setItem('soundFirst', mode);
-      localStorage.removeItem('firstMisses');
-      localStorage.removeItem('firstDelay');
-    } catch (e) { /* stays as it was */ }
-  }
 
   function numberIn(name, other) {
     try {
@@ -4849,12 +4785,33 @@
     } catch (e) { /* measured again */ }
   }
 
-  function startFirst(vars) {
-    if (chosenFirst() !== '1' || !vars || !vars.video_id || vars.audio_only || vars.is_inline_playback_no_ad || vars.start > 0 ||
-      document.hidden || numberIn('firstMisses', 0) >= FIRST_MISSES) return;
+  function helpsFirst() {
+    return numberIn('firstMissed', 0) < FIRST_MISSES || Date.now() - numberIn('firstMissedAt', 0) > 7 * 86400000;
+  }
+
+  function noteFirst(isGood) {
+    keepNumber('firstMissed', isGood ? 0 : numberIn('firstMissed', 0) + 1);
+    if (!isGood) keepNumber('firstMissedAt', Date.now());
+  }
+
+  // A TV can stand still for seconds while it opens this, so that's done before YouTube's
+  // page is there, and only if you play videos.
+  var mixerTook = 0;
+
+  function openMixer() {
     var Mixer = window.AudioContext || window.webkitAudioContext;
-    if (!Mixer || !window.MediaSource) return;
-    mixer = mixer || new Mixer();
+    if (mixer || !Mixer || !window.MediaSource || savedMode() !== 'VIDEO' || !helpsFirst()) return;
+    var from = Date.now();
+    try {
+      mixer = new Mixer();
+    } catch (e) { /* the sound waits for the picture */ }
+    mixerTook = Date.now() - from;
+  }
+  openMixer();
+
+  function startFirst(vars) {
+    if (!mixer || !vars || !vars.video_id || vars.audio_only || vars.is_inline_playback_no_ad || vars.start > 0 ||
+      document.hidden || !helpsFirst()) return;
     if (mixer.state === 'suspended') mixer.resume();
     first = { id: vars.video_id, at: Date.now(), parts: [], size: 0, decoded: 0, samples: [], rate: 1 };
     first.timer = setInterval(stepFirst, 20);
@@ -4902,7 +4859,7 @@
     if (!one.startsAt && videoIn().readyState > 2) return endFirst();
     var end = has.end(0);
     var played = one.startsAt ? mixer.currentTime - one.startsAt : 0;
-    if (end < 1.2 || end < one.decoded + 1 || one.decoded - played > 6) return;
+    if (end < .5 || end < one.decoded + 1 || one.decoded - played > 6) return;
     if (one.size > 4000000) {
       one.isLast = true;
       return;
@@ -4915,6 +4872,7 @@
     });
     one.parts = [all];
     one.isDecoding = true;
+    if (!one.startsAt && timing) timing.steps['Sound data in'] = Date.now() - timing.from;
     mixer.decodeAudioData(all.buffer.slice(0), function (sound) {
       one.isDecoding = false;
       if (first === one) playFirst(sound);
@@ -5044,7 +5002,7 @@
     first = null;
     clearInterval(one.timer);
     var isGood = Math.abs(off) < .06;
-    keepNumber('firstMisses', isGood ? 0 : numberIn('firstMisses', 0) + 1);
+    noteFirst(isGood && one.readyAt > .7);
     var video = one.video;
     if (one.rate !== 1) video.playbackRate = 1;
     var volume = video.volume;
@@ -5176,6 +5134,12 @@
 
   function askAboutSong() {
     var one = toAsk;
+    // Drawing the page would hold the sound up.
+    if (one && first && !first.startsAt && Date.now() - first.at < 4000) {
+      clearTimeout(one.timer);
+      one.timer = setTimeout(askAboutSong, 100);
+      return;
+    }
     dropAsk();
     try {
       if (one) one.listener();
@@ -5221,7 +5185,7 @@
     if (soundFailed()) return false;
     // A song has no video, only a picture of its cover.
     if (AUDIO_ONLY.test(kindBefore(id, to))) return true;
-    return modeNow() === 'AUDIO' && !isSeamless() && !isSeen(id, to);
+    return modeNow() === 'AUDIO' && !isSeen(id, to);
   }
 
   function withSound(vars) {
@@ -5423,7 +5387,7 @@
       'Kind: ' + kindOf(one.id),
       'Sound alone: ' + whySound(one)].concat(Object.keys(one.steps).map(function (name) {
         return name + ': ' + seconds(one.steps[name]);
-      }), lastError ? 'Error: ' + String(lastError).slice(0, 90) : []));
+      }), mixerTook > 50 ? 'Mixer opened in: ' + seconds(mixerTook) : [], lastError ? 'Error: ' + String(lastError).slice(0, 90) : []));
     performance.clearResourceTimings();
   }
 
@@ -5478,7 +5442,6 @@
   function whySound(one) {
     if (sound && sound.id === one.id) return 'yes';
     if (one.retried) return 'failed after ' + (one.retried / 1000).toFixed(2) + ' s (' + one.failure + ')';
-    if (isSeamless()) return 'no, Seamless switching is on';
     if (soundFailed()) return 'no, it failed before';
     return modeNow() === 'AUDIO' ? 'no, not known as music' : 'no, video is on';
   }
@@ -5600,7 +5563,7 @@
     var item = at >= 0 && queue[at + (isNext ? 1 : -1)];
     if (at >= 0 && !item && isNext && mode === 'LOOP') item = queue[0];
     if (!item || !item.id) return null;
-    var version = (item.versions && item.versions[wantedVersion()]) || item;
+    var version = (item.versions && item.versions[savedMode()]) || item;
     return (version.command && version.command.watchEndpoint) || { videoId: version.id, playlistId: version.list || queueId };
   }
 

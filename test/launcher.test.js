@@ -288,7 +288,7 @@ test('names follow the TV language, with English as the fallback', async () => {
       lines.forEach((l) => assert.equal(l.split('|').length, parts, l));
       return lines.map((l) => l.trim().split(':')[0]);
     };
-    assert.deepEqual(count('webOSUserScripts/userScript.js', 28), count('text.js', 3));
+    assert.deepEqual(count('webOSUserScripts/userScript.js', 24), count('text.js', 3));
   } finally {
     await browser.close();
   }
@@ -325,12 +325,12 @@ test('Liquid Glass is off until it is turned on in Settings', async () => {
       event.keyCode = 13;
       document.body.dispatchEvent(event);
     }, at);
-    const off = [6, 'Liquid Glass: Off', 0, false];
-    const on = [6, 'Liquid Glass: Everywhere', 2, true];
+    const off = [3, 'Liquid Glass: Off', 0, false];
+    const on = [3, 'Liquid Glass: Everywhere', 2, true];
     assert.deepEqual(await state(), off);
     await press(1);
     const glass = () => page.evaluate(() => document.documentElement.classList.contains('liquid-glass'));
-    assert.deepEqual(await state(), [6, 'Liquid Glass: Player only', 1, false]);
+    assert.deepEqual(await state(), [3, 'Liquid Glass: Player only', 1, false]);
     assert.equal(await glass(), false, 'not outside the player');
     await page.evaluate(() => { document.body.className = 'WEB_PAGE_TYPE_WATCH'; });
     assert.equal(await glass(), true, 'in the player');
@@ -401,7 +401,7 @@ test('choosing On for one setting leaves the other settings with an On alone', a
     await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: '<body><div id="panel"></div>' }));
     await addUserScript(page);
     await page.goto('https://www.youtube.com/tv');
-    const settings = () => page.evaluate(() => ['seamless', 'animations', 'loadTimes'].map((name) => localStorage.getItem(name)));
+    const settings = () => page.evaluate(() => ['liquidGlass', 'loadTimes'].map((name) => localStorage.getItem(name)));
     const choose = (title, at) => page.evaluate(([name, i]) => {
       document.getElementById('panel').innerHTML = `<h2>${name}</h2><div><ytlr-compact-link-renderer>Off</ytlr-compact-link-renderer>
         <ytlr-compact-link-renderer>On</ytlr-compact-link-renderer></div>`;
@@ -410,15 +410,13 @@ test('choosing On for one setting leaves the other settings with an On alone', a
       event.keyCode = 13;
       document.body.dispatchEvent(event);
     }, [title, at]);
-    assert.deepEqual(await settings(), [null, null, null]);
+    assert.deepEqual(await settings(), ['0', null]);
     await choose('Load times', 1);
-    assert.deepEqual(await settings(), [null, null, '1']);
-    await choose('Seamless switching', 1);
-    assert.deepEqual(await settings(), ['1', null, '1']);
+    assert.deepEqual(await settings(), ['0', '1']);
     await choose('Load times', 0);
-    assert.deepEqual(await settings(), ['1', null, '0']);
+    assert.deepEqual(await settings(), ['0', '0']);
     await choose('Something else', 1);
-    assert.deepEqual(await settings(), ['1', null, '0'], "YouTube's own settings aren't ours");
+    assert.deepEqual(await settings(), ['0', '0'], "YouTube's own settings aren't ours");
   } finally {
     await browser.close();
   }
@@ -720,7 +718,7 @@ test('a radio gets Shuffle and Repeat too, which YouTube leaves out', async () =
   }
 });
 
-test('with seamless switching, the video keeps playing and only its cover comes and goes', async () => {
+test('a music video keeps playing when you turn video off, and only its cover comes and goes', async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
@@ -757,13 +755,10 @@ test('with seamless switching, the video keeps playing and only its cover comes 
         next: watch.autoplay.autoplay.sets[0].nextVideoRenderer.autoplayEndpointRenderer.endpoint.watchEndpoint.videoId,
         list: watch.pivot.sectionListRenderer.contents[0].shelfRenderer.content.horizontalListRenderer.items.map((i) => (i.tileRenderer ? i.tileRenderer.onSelectCommand.watchEndpoint.videoId : 'both')) };
     }, [video, list]);
-    const set = (seamless, mode) => page.evaluate(([a, b]) => { localStorage.setItem('seamless', a); localStorage.setItem('songMode', b); }, [seamless, mode]);
-    await set('0', 'AUDIO');
-    assert.deepEqual(await open('a', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'a-video', covers: false, next: 'b', list: ['a', 'b'] }, 'off: the version you chose, for the next songs too');
-    assert.deepEqual(await open('b-video', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'AUDIO_MODE', covers: true, next: 'b', list: ['a', 'b'] }, 'off: a video you open gets a cover, without stopping');
-    await set('1', 'AUDIO');
-    assert.deepEqual(await open('b', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'b-video', covers: false, next: 'b-video', list: ['a-video', 'b-video'] });
-    assert.deepEqual(await open('a-video', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'AUDIO_MODE', covers: true, next: 'b-video', list: ['a-video', 'b-video'] });
+    await page.evaluate(() => { localStorage.setItem('songMode', 'AUDIO'); localStorage.setItem('seamless', '1'); });
+    assert.deepEqual(await open('a', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'a-video', covers: false, next: 'b', list: ['a', 'b'] }, 'the version you chose, for the next songs too, whatever an older version of the app had on');
+    assert.deepEqual(await open('b-video', 'PL1'), { starts: undefined, mode: 'AUDIO_MODE', press: 'AUDIO_MODE', covers: true, next: 'b', list: ['a', 'b'] }, 'a video you open gets a cover, without stopping');
+    await open('a-video', 'PL1');
     await page.evaluate(() => show(true));
     await page.waitForSelector('.is-covered');
     assert.equal(await page.evaluate(() => press()), 'VIDEO_MODE');
@@ -776,15 +771,14 @@ test('with seamless switching, the video keeps playing and only its cover comes 
     await page.keyboard.press('Enter');
     await page.evaluate(() => show(false));
     await page.waitForFunction(() => localStorage.getItem('songMode') === 'VIDEO', null, { timeout: 2000 });
-    assert.equal(await page.evaluate(() => window.preloaded), 0, 'nothing else to load');
-    await set('1', 'AUDIO');
+    await page.evaluate(() => localStorage.setItem('songMode', 'AUDIO'));
     assert.deepEqual((await open('a', 'OLAK5uy_x')).list, ['a', 'b'], 'an album keeps its own songs');
     const asks = (browseId) => page.evaluate((id) => {
       const body = JSON.parse(JSON.stringify({ context: { client: {} }, browseId: id }));
       return body.browseRequestSupportedMetadata && body.browseRequestSupportedMetadata.musicBrowseRequestMetadata.musicPlaybackMode;
     }, browseId);
     assert.equal(await asks('VLOLAK5uy_x'), 'MUSIC_PLAY_BACK_MODE_AUDIO', 'an album opens in the mode you used last');
-    assert.equal(await asks('VLPL1'), 'MUSIC_PLAY_BACK_MODE_VIDEO');
+    assert.equal(await asks('VLPL1'), 'MUSIC_PLAY_BACK_MODE_AUDIO');
     assert.equal(await asks('FEtopics_music'), undefined);
     // The song you stop at on a page is loaded before you open it.
     await page.evaluate(() => {
@@ -848,24 +842,22 @@ async function openPlayer(browser, settings) {
 test('any music video can be switched between list and video, also in lists without both versions', async () => {
   const browser = await chromium.launch();
   try {
-    for (const seamless of ['0', '1']) {
-      const page = await openPlayer(browser, { songMode: 'AUDIO', seamless });
-      // Only the button tells that the video has a song.
-      await page.evaluate(() => { play(video('v', 'OMV'), [song('v', 'OMV'), song('w', 'OMV')], video('s', 'ATV')); show(true); });
-      await page.waitForSelector('.is-covered.has-queue');
-      assert.equal(await page.evaluate(() => pressVideo()), 'VIDEO_MODE');
-      await page.keyboard.press('Enter');
-      await page.evaluate(() => show(false));
-      await page.waitForFunction(() => localStorage.getItem('songMode') === 'VIDEO', null, { timeout: 2000 });
-      assert.equal(await page.evaluate(() => pressVideo()), 'AUDIO_MODE', 'and back');
-      // YouTube has no button for this one.
-      await page.evaluate(() => { localStorage.setItem('songMode', 'AUDIO'); play(video('w', 'OMV'), [song('v', 'OMV'), song('w', 'OMV')]); show(true); });
-      await page.waitForSelector('.is-covered.has-queue');
-      assert.equal(await page.evaluate(() => pressVideo()), 'VIDEO_MODE');
-      // A podcast isn't a song with a video.
-      assert.equal(await page.evaluate(() => { play(video('p', 'PODCAST_EPISODE'), [song('p', 'PODCAST_EPISODE')]); return pressVideo(); }), 'no button');
-      await page.close();
-    }
+    const page = await openPlayer(browser, { songMode: 'AUDIO' });
+    // Only the button tells that the video has a song.
+    await page.evaluate(() => { play(video('v', 'OMV'), [song('v', 'OMV'), song('w', 'OMV')], video('s', 'ATV')); show(true); });
+    await page.waitForSelector('.is-covered.has-queue');
+    assert.equal(await page.evaluate(() => pressVideo()), 'VIDEO_MODE');
+    await page.keyboard.press('Enter');
+    await page.evaluate(() => show(false));
+    await page.waitForFunction(() => localStorage.getItem('songMode') === 'VIDEO', null, { timeout: 2000 });
+    assert.equal(await page.evaluate(() => pressVideo()), 'AUDIO_MODE', 'and back');
+    // YouTube has no button for this one.
+    await page.evaluate(() => { localStorage.setItem('songMode', 'AUDIO'); play(video('w', 'OMV'), [song('v', 'OMV'), song('w', 'OMV')]); show(true); });
+    await page.waitForSelector('.is-covered.has-queue');
+    assert.equal(await page.evaluate(() => pressVideo()), 'VIDEO_MODE');
+    // A podcast isn't a song with a video.
+    assert.equal(await page.evaluate(() => { play(video('p', 'PODCAST_EPISODE'), [song('p', 'PODCAST_EPISODE')]); return pressVideo(); }), 'no button');
+    await page.close();
   } finally {
     await browser.close();
   }
@@ -874,50 +866,48 @@ test('any music video can be switched between list and video, also in lists with
 test('the player decides whether it is a song or a music video, as the page can look the same', async () => {
   const browser = await chromium.launch();
   try {
-    for (const seamless of ['0', '1']) {
-      const page = await openPlayer(browser, { songMode: 'VIDEO', seamless });
-      const has = () => page.evaluate(() => buttons().some((one) => one.type === 'LIST'));
-      const open = (id, type, toggle) => page.evaluate(([id, type, toggle]) => {
-        const kind = type && 'MUSIC_VIDEO_TYPE_' + type;
-        window.details = { videoId: id, musicVideoType: kind };
-        // Nothing in the answer itself tells what it is.
-        play(video(id), [song(id), song('other')], toggle && video(toggle), { musicWatchMetadataRenderer: { title: { simpleText: 'A' } } });
-      }, [id, type, toggle]);
-      for (const [id, type, toggle] of [['v', 'OMV', 's'], ['w', 'OMV'], ['x', '', 'y']]) {
-        await open(id, type, toggle);
-        assert.equal(await has(), false, 'no song list button in the video player: ' + id);
-        await page.waitForTimeout(700);
-        // Turning the video off covers it. Loading the song would take seconds.
-        assert.equal(await page.evaluate(() => pressVideo()), 'AUDIO_MODE', id);
-        await page.keyboard.press('Enter');
-        await page.evaluate(() => show(true));
-        await page.waitForFunction(() => localStorage.getItem('songMode') === 'AUDIO', null, { timeout: 2000 });
-        await page.waitForSelector('.is-covered.has-queue');
-        assert.equal(await has(), true, 'it is there with the list');
-        assert.equal(await page.evaluate(() => pressVideo()), 'VIDEO_MODE', id);
-        await page.keyboard.press('Enter');
-        await page.evaluate(() => show(false));
-        await page.waitForFunction(() => localStorage.getItem('songMode') === 'VIDEO', null, { timeout: 2000 });
-        assert.equal(await has(), false);
-      }
-      // The song itself has a list, and its button loads the video.
-      await open('a', 'ATV', 'b');
-      assert.equal(await has(), true);
-      assert.equal(await page.evaluate(() => pressVideo()), 'b');
-
-      // The player can know later than the page.
-      for (const [id, type, press] of [['late-video', 'OMV', 'AUDIO_MODE'], ['late-song', 'ATV', 'b']]) {
-        await page.evaluate((id) => {
-          window.details = null;
-          play(video(id), [song(id)], video('b'), { musicWatchMetadataRenderer: {} });
-        }, id);
-        assert.equal(await has(), false);
-        await page.evaluate(([id, type]) => { window.details = { videoId: id, musicVideoType: 'MUSIC_VIDEO_TYPE_' + type }; }, [id, type]);
-        assert.equal(await has(), type === 'ATV');
-        assert.equal(await page.evaluate(() => pressVideo()), press, id);
-      }
-      await page.close();
+    const page = await openPlayer(browser, { songMode: 'VIDEO' });
+    const has = () => page.evaluate(() => buttons().some((one) => one.type === 'LIST'));
+    const open = (id, type, toggle) => page.evaluate(([id, type, toggle]) => {
+      const kind = type && 'MUSIC_VIDEO_TYPE_' + type;
+      window.details = { videoId: id, musicVideoType: kind };
+      // Nothing in the answer itself tells what it is.
+      play(video(id), [song(id), song('other')], toggle && video(toggle), { musicWatchMetadataRenderer: { title: { simpleText: 'A' } } });
+    }, [id, type, toggle]);
+    for (const [id, type, toggle] of [['v', 'OMV', 's'], ['w', 'OMV'], ['x', '', 'y']]) {
+      await open(id, type, toggle);
+      assert.equal(await has(), false, 'no song list button in the video player: ' + id);
+      await page.waitForTimeout(700);
+      // Turning the video off covers it. Loading the song would take seconds.
+      assert.equal(await page.evaluate(() => pressVideo()), 'AUDIO_MODE', id);
+      await page.keyboard.press('Enter');
+      await page.evaluate(() => show(true));
+      await page.waitForFunction(() => localStorage.getItem('songMode') === 'AUDIO', null, { timeout: 2000 });
+      await page.waitForSelector('.is-covered.has-queue');
+      assert.equal(await has(), true, 'it is there with the list');
+      assert.equal(await page.evaluate(() => pressVideo()), 'VIDEO_MODE', id);
+      await page.keyboard.press('Enter');
+      await page.evaluate(() => show(false));
+      await page.waitForFunction(() => localStorage.getItem('songMode') === 'VIDEO', null, { timeout: 2000 });
+      assert.equal(await has(), false);
     }
+    // The song itself has a list, and its button loads the video.
+    await open('a', 'ATV', 'b');
+    assert.equal(await has(), true);
+    assert.equal(await page.evaluate(() => pressVideo()), 'b');
+
+    // The player can know later than the page.
+    for (const [id, type, press] of [['late-video', 'OMV', 'AUDIO_MODE'], ['late-song', 'ATV', 'b']]) {
+      await page.evaluate((id) => {
+        window.details = null;
+        play(video(id), [song(id)], video('b'), { musicWatchMetadataRenderer: {} });
+      }, id);
+      assert.equal(await has(), false);
+      await page.evaluate(([id, type]) => { window.details = { videoId: id, musicVideoType: 'MUSIC_VIDEO_TYPE_' + type }; }, [id, type]);
+      assert.equal(await has(), type === 'ATV');
+      assert.equal(await page.evaluate(() => pressVideo()), press, id);
+    }
+    await page.close();
   } finally {
     await browser.close();
   }
@@ -1249,9 +1239,9 @@ test('without video, only the sound is loaded, and the picture when there is som
       <div id="ytlr-player__player-container-player"><video></video></div>
       <ytlr-watch-default class="zylon-focus"><ytlr-audio-player-overlay style="display:block;height:9px"></ytlr-audio-player-overlay></ytlr-watch-default>` }));
     await addUserScript(page);
-    const open = async (mode, seamless = '0') => {
+    const open = async (mode) => {
       await page.goto('https://www.youtube.com/tv?' + Math.random() + '#/watch?v=one&list=PL1');
-      await page.evaluate(([m, s]) => { localStorage.clear(); localStorage.songMode = m; localStorage.seamless = s; }, [mode, seamless]);
+      await page.evaluate((m) => { localStorage.clear(); localStorage.songMode = m; }, mode);
       await page.evaluate(fakePlayer);
     };
     const calls = () => page.evaluate(() => calls.splice(0));
@@ -1265,8 +1255,6 @@ test('without video, only the sound is loaded, and the picture when there is som
 
     await open('VIDEO');
     assert.deepEqual(await load('one'), ['one picture']);
-    await open('AUDIO', '1');
-    assert.deepEqual(await load('one'), ['one picture'], 'seamless switching needs both');
     await open('AUDIO');
     assert.deepEqual(await load('one'), ['one sound']);
     assert.deepEqual(await load('one', { is_inline_playback_no_ad: '1' }), ['one picture'], 'not for previews');
@@ -1303,21 +1291,28 @@ test('without video, only the sound is loaded, and the picture when there is som
   }
 });
 
-test('sound first is off until you turn it on, and leaves a player it cannot help alone', async () => {
+test('the sound goes first only with video on, and a player it cannot help is left alone', async () => {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   try {
     const page = await browser.newPage();
     await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body>
       <div id="ytlr-player__player-container-player"><video></video></div><ytlr-watch-default class="zylon-focus"></ytlr-watch-default>` }));
+    await page.addInitScript(() => {
+      window.mixers = 0;
+      const Real = AudioContext;
+      window.AudioContext = function () { mixers++; return new Real(); };
+    });
     await addUserScript(page);
-    for (const mode of [null, '1']) {
+    await page.goto('https://www.youtube.com/tv');
+    for (const mode of ['AUDIO', 'VIDEO', 'missed']) {
+      await page.evaluate((m) => {
+        localStorage.clear();
+        localStorage.songMode = m === 'AUDIO' ? m : 'VIDEO';
+        if (m === 'missed') { localStorage.firstMissed = 2; localStorage.firstMissedAt = Date.now(); }
+      }, mode);
       await page.goto('https://www.youtube.com/tv?' + Math.random() + '#/watch?v=one&list=PL1');
-      await page.evaluate((m) => { localStorage.clear(); localStorage.songMode = 'VIDEO'; if (m) localStorage.soundFirst = m; }, mode);
       await page.evaluate(fakePlayer);
       const result = await page.evaluate(async () => {
-        const mixers = [];
-        const Real = AudioContext;
-        window.AudioContext = function () { mixers.push(1); return new Real(); };
         const video = document.querySelector('video');
         const source = new MediaSource();
         app.loadVideoByPlayerVars({ video_id: 'one', list: 'PL1' });
@@ -1328,9 +1323,9 @@ test('sound first is off until you turn it on, and leaves a player it cannot hel
         await new Promise((done) => setTimeout(done, 300));
         app.loadVideoByPlayerVars({ video_id: 'two', list: 'PL1' });
         app.pauseVideo();
-        return { calls, mixers: mixers.length, muted: video.muted, own: video.hasOwnProperty('muted'), rate: video.playbackRate, cover: !!document.querySelector('#wait-cover') };
+        return { calls, mixers, muted: video.muted, own: video.hasOwnProperty('muted'), rate: video.playbackRate, cover: !!document.querySelector('#wait-cover') };
       });
-      assert.deepEqual(result, { calls: ['one picture', 'two picture'], mixers: mode ? 1 : 0, muted: false, own: false, rate: 1, cover: false });
+      assert.deepEqual(result, { calls: mode === 'AUDIO' ? ['one sound', 'two sound'] : ['one picture', 'two picture'], mixers: mode === 'VIDEO' ? 1 : 0, muted: false, own: false, rate: 1, cover: false });
     }
   } finally {
     await browser.close();
@@ -1711,7 +1706,7 @@ test('the music goes on while you browse, with the next songs, and back in the p
 test('the song list button is only there with the list, also when YouTube\'s own menu changes the mode', async () => {
   const browser = await chromium.launch();
   try {
-    const page = await openPlayer(browser, { songMode: 'VIDEO', seamless: '0' });
+    const page = await openPlayer(browser, { songMode: 'VIDEO' });
     await page.evaluate(() => {
       window.signal = (name) => ({ signalAction: { signal: name } });
       const item = (displayId, text, commands) => ({ compactLinkRenderer: {
@@ -1800,14 +1795,13 @@ test('the selected tile beside the menu is shown whole, with the line around it'
   const browser = await chromium.launch();
   try {
     for (const dir of ['ltr', 'rtl']) {
-      for (const animations of ['1', '0']) {
-        const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+      for (const chrome of [132, 68]) {
+        const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, userAgent: `Mozilla/5.0 (Web0S; Linux/SmartTV) Chrome/${chrome}.0.0.0 Safari/537.36` });
         await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body dir="${dir}" style="margin:0"><div id="container">
           <div id="list" style="position:absolute;top:200px;left:200px;width:1500px;height:400px;overflow:hidden">
           ${[0, 1].map((i) => `<ytlr-tile-renderer style="position:absolute;top:50px;${dir === 'rtl' ? 'right' : 'left'}:${i * 564}px;width:528px;height:300px;display:block">
             <ytlr-tile-header-renderer style="position:relative;display:block;width:528px;height:297px"></ytlr-tile-header-renderer></ytlr-tile-renderer>`).join('')}
           </div></div>` }));
-        await page.addInitScript((on) => { localStorage.setItem('animations', on); }, animations);
         await addUserScript(page);
         await page.goto('https://www.youtube.com/tv#/browse?c=FEmusic_library');
         for (const i of [0, 1, 0]) {
@@ -1822,8 +1816,8 @@ test('the selected tile beside the menu is shown whole, with the line around it'
             return [rtl ? list.right - box.right : box.left - list.left, box.width, Math.max(box.left - other.right, other.left - box.right)];
           }, dir === 'rtl');
           // The line around it is .47vw: 9 pixels.
-          assert.ok(near >= (i ? 500 : 8.5), `${dir} ${animations} ${i}: cut off at ${near}`);
-          assert.ok(gap > 9, `${dir} ${animations} ${i}: over the next one, ${gap}`);
+          assert.ok(near >= (i ? 500 : 8.5), `${dir} ${chrome} ${i}: cut off at ${near}`);
+          assert.ok(gap > 9, `${dir} ${chrome} ${i}: over the next one, ${gap}`);
           assert.equal(width > 530, await page.evaluate(() => document.documentElement.classList.contains('is-lively')), 'it still grows with animations');
         }
         await page.close();
@@ -1834,7 +1828,7 @@ test('the selected tile beside the menu is shown whole, with the line around it'
   }
 });
 
-test('animations are asked for, except on older TVs or when turned off', async () => {
+test('animations are asked for, except on older TVs', async () => {
   const browser = await chromium.launch();
   try {
     const opened = async (chrome, chosen) => {
@@ -1857,8 +1851,7 @@ test('animations are asked for, except on older TVs or when turned off', async (
     const animated = 'https://www.youtube.com/tv?a=1&env_forceFullAnimation=true#/browse?c=FEtopics_music';
     assert.equal(await opened(132), animated, "before YouTube's own script");
     assert.equal(await opened(68), plain);
-    assert.equal(await opened(68, '1'), animated);
-    assert.equal(await opened(132, '0'), plain);
+    assert.equal(await opened(132, '0'), animated, 'whatever an older version of the app had chosen');
   } finally {
     await browser.close();
   }

@@ -40,29 +40,26 @@ This project is not affiliated with or endorsed by Google or LG.
   A song that has started is never replaced: without video, a music video gets a cover.
 - Without video, only the sound is loaded, in the same quality as with video. The TV then doesn't
   have to get a hidden picture ready, so songs start sooner. Turning video on loads the picture
-  and goes on from the same place. Seamless switching needs both, so it always loads the picture.
+  and goes on from the same place.
 - Without video, the player opens as soon as you press OK on a song. Lyrics come without
   YouTube's extra second.
-- Settings has Seamless switching, off until you turn it on: the next songs then play their
-  music video, and turning video off only puts the cover over it, so the music never stops.
-  It uses more data, and songs take seconds longer to start. The quality stays as YouTube chooses it. Albums keep their own versions.
 - The music goes on while you browse the app. What plays is in the left menu, under your
   account: its cover with moving bars, and how far the song is around it. Up from Home selects it.
   OK goes back to the player, and Right goes to its pause button. Playlists and artists have no
   left menu; there it's in the corner, with Left or Up from the page's first button.
   You can also click it. The remote's play, pause, next, previous and stop buttons work too.
 - The left menu also opens when you point at it.
-- Settings has Smooth animations: pages and lists glide, and pages you've been to open quicker.
-  YouTube turns this off on every LG TV to save memory. It's on for webOS 22 (Chrome 87) and
-  newer, and off on older TVs until you turn it on. A change applies the next time the app opens.
+- Pages and lists glide, and pages you've been to open quicker. YouTube turns this off on every
+  LG TV to save memory. It's on for webOS 22 (Chrome 87) and newer, and off on older TVs.
 - Pages are asked for while you're still on their tile or menu entry, and kept for five minutes,
   so they open without the wait. Liking a song or changing a playlist has them asked for again.
 - Settings has Load times: for 15 seconds after a song or page opens, it shows how long that took
   and what it waited for. It's off until you turn it on.
   In the player it also shows how long it takes to move between buttons.
-- Settings has Sound first, a test: with video on, the music starts with the cover while the TV
-  gets its video decoder going, and the picture takes over without a break. It's the same sound,
-  loaded once. If the two don't line up twice in a row, it stops trying until you turn it on again.
+- With video on, the music starts with the cover while the TV gets its video decoder going, and
+  the picture takes over without a break. It's the same sound, loaded once. On a TV where the two
+  don't line up or it wins no time, it stops trying for a week. This starts with the next launch
+  after you turn video on.
 - Settings has a Liquid Glass theme: off, only in the player, or everywhere. It's off
   until you choose. Its background comes from the cover you're on.
 - The names it adds are in the TV's language, or English if there's no translation.
@@ -90,7 +87,7 @@ Premium removes them once you sign in.
 
 ## Install
 
-Prebuilt package: `dist/com.nickcst.musictv_1.28.0_all.ipk`
+Prebuilt package: `dist/com.nickcst.musictv_1.29.0_all.ipk`
 
 1. On the TV, install **Developer Mode** from the LG Content Store, sign in with
    an LG developer account, and turn on Dev Mode and Key Server.
@@ -100,7 +97,7 @@ Prebuilt package: `dist/com.nickcst.musictv_1.28.0_all.ipk`
    npm install
    npx ares-setup-device        # add the TV: its IP, port 9922, user prisoner
    npx ares-novacom --device <tv> --getkey
-   npx ares-install --device <tv> dist/com.nickcst.musictv_1.28.0_all.ipk
+   npx ares-install --device <tv> dist/com.nickcst.musictv_1.29.0_all.ipk
    npx ares-launch --device <tv> com.nickcst.musictv
    ```
 
