@@ -991,6 +991,27 @@
   var queueId = null;
   var queueChanged = false;
   var AUDIO_ONLY = /_ATV$|_PRIVATELY_OWNED_TRACK$/;
+  var lastError = '';
+
+  // YouTube's player knows whether something is a song or a music video, and YouTube shows
+  // the cover by that. A page about a music video can look just like one about a song.
+  var kinds = {};
+  var kindCount = 0;
+
+  function noteKind(details) {
+    if (!details || !details.videoId) return;
+    if (++kindCount > 500) kinds = {}, kindCount = 1;
+    kinds[details.videoId] = details.isExternallyHostedPodcast ? 'PODCAST' : details.musicVideoType || 'NONE';
+  }
+
+  function typeOf(id) {
+    if (!id) return '';
+    if (!kinds.hasOwnProperty(id)) {
+      var player = document.getElementById('ytlr-player__player-container-player');
+      noteKind(((player && player.getPlayerResponse && player.getPlayerResponse()) || {}).videoDetails);
+    }
+    return kinds.hasOwnProperty(id) ? kinds[id] : '';
+  }
 
   function textOf(value) {
     if (!value) return '';
@@ -1038,7 +1059,7 @@
     // The song itself has to be in there, not in what comes after it.
     if (from >= 0) song({ playlistPanelVideoWrapperRenderer: partAt(text, from + mark.length) || {} });
     from = text.indexOf(CARDS);
-    if (from >= 0) noteAlbum(id, partAt(text, from + CARDS.length), text.indexOf('"musicWatchMetadataRenderer"') < 0);
+    if (from >= 0) noteAlbum(id, partAt(text, from + CARDS.length));
   }
 
   // What YouTube says about the album of a song, also with music videos: its name and cover.
@@ -1046,21 +1067,21 @@
   var albums = {};
   var albumCount = 0;
 
-  function noteAlbum(id, list, isVideo) {
+  function noteAlbum(id, list) {
     var card = list && list.cards && list.cards.length === 1 && list.cards[0].lockupViewModel;
     if (!card || !id || !/_SQUARE$/.test(card.contentImageAspectRatio || (card.styling || {}).contentImageAspectRatio || '')) return;
     var thumbnail = card.contentImage && card.contentImage.thumbnailViewModel;
     var sources = (thumbnail && thumbnail.image && thumbnail.image.sources) || [];
     var art = sources.length ? String(sources[sources.length - 1].url).replace(/^\/\//, 'https://') : '';
     if (++albumCount > 500) albums = {}, albumCount = 1;
-    albums[id] = { name: lockup({ lockupViewModel: card }).name, art: isVideo && /^https:\/\/[\w.-]+\.(googleusercontent|ggpht)\.com\/[^"'()\\\s]+$/.test(art) ? art : null };
+    albums[id] = { name: lockup({ lockupViewModel: card }).name, art: /^https:\/\/[\w.-]+\.(googleusercontent|ggpht)\.com\/[^"'()\\\s]+$/.test(art) ? art : null };
   }
 
   function readAlbum(reply, id) {
     (reply.engagementPanels || []).forEach(function (panel) {
       var content = ((panel.engagementPanelSectionListRenderer || {}).content || {}).structuredDescriptionContentRenderer;
       ((content && content.items) || []).forEach(function (item) {
-        if (item.horizontalCardListRenderer) noteAlbum(id, item.horizontalCardListRenderer, !isSongPage(reply));
+        if (item.horizontalCardListRenderer) noteAlbum(id, item.horizontalCardListRenderer);
       });
     });
   }
@@ -1071,8 +1092,8 @@
     return about ? albums[about].name : '';
   }
 
-  // YouTube describes a song in another way than a video.
-  function isSongPage(reply) {
+  // YouTube describes music in another way than other videos.
+  function isMusicPage(reply) {
     var watch = reply.contents && reply.contents.singleColumnWatchNextResults;
     return !!findWith(watch && watch.results, 'musicWatchMetadataRenderer');
   }
@@ -1361,7 +1382,7 @@
       controls.engagementActions = [transportButton('REPEAT', states[0].button.buttonRenderer, { commandExecutorCommand: steps })]
         .concat(controls.engagementActions || []);
     }
-    controls.engagementActions = withListButton(reply, controls.engagementActions || []);
+    addListButton(reply, controls);
     document.documentElement.classList[buttons.length ? 'remove' : 'add']('no-queue-buttons');
   }
 
@@ -1372,17 +1393,23 @@
     listIsHidden = localStorage.getItem('listHidden') === '1';
   } catch (e) { /* the list is there */ }
 
-  function withListButton(reply, actions) {
+  function addListButton(reply, controls) {
     var to = (reply.currentVideoEndpoint || {}).watchEndpoint || {};
-    var isSong = AUDIO_ONLY.test(musicType(to)) || isSongPage(reply);
-    var made = transportButton('LIST', { text: { simpleText: TEXT.list }, icon: { iconType: 'QUEUE_MUSIC' } }, { commandExecutorCommand: { commands: [] } });
-    var button = made.button;
-    Object.defineProperty(made, 'button', {
+    var button = transportButton('LIST', { text: { simpleText: TEXT.list }, icon: { iconType: 'QUEUE_MUSIC' } }, { commandExecutorCommand: { commands: [] } });
+    var without = controls.engagementActions || [];
+    var at = without.length && without[0].type === 'REPEAT' ? 1 : 0;
+    var all = without.slice(0, at).concat(button, without.slice(at));
+    // Two lists, as YouTube keeps the buttons it drew from the same one. It asks again when
+    // it learns what it plays, and when the cover comes or goes.
+    Object.defineProperty(controls, 'engagementActions', {
+      configurable: true,
       enumerable: true,
-      get: function () { return isSong || (versionsOf(to.videoId) && savedMode() === 'AUDIO') ? button : undefined; }
+      get: function () {
+        var type = typeOf(to.videoId) || musicType(to);
+        return AUDIO_ONLY.test(type) || (modeNow() === 'AUDIO' && isVideoVersion(to.videoId)) ? all : without;
+      },
+      set: function (value) { all = without = value; }
     });
-    var at = actions.length && actions[0].type === 'REPEAT' ? 1 : 0;
-    return actions.slice(0, at).concat(made, actions.slice(at));
   }
 
   function pressList() {
@@ -1498,39 +1525,36 @@
     return !!versions && versions.VIDEO.id === playingId() && isShown(document.querySelector('ytlr-audio-player-overlay'));
   }
 
-  // The music video that plays, if it's one. Turning video off puts the cover over it, as
-  // loading the other version would stop the music. The next songs come without video.
-  var coveredId = null;
-
+  // Turning video off puts the cover over a music video, as loading the other version would
+  // stop the music. The next songs come without video.
   function isCoverable(id) {
-    return isSeamless() || (!!id && id === coveredId);
+    return isSeamless() || isVideoVersion(id);
   }
 
-  // YouTube's button plays the other version of the song. This has it show or hide the
-  // cover instead, which YouTube does itself in this mode if it's told it can.
   function coverInstead(watch, reply) {
     var id = reply.currentVideoEndpoint && reply.currentVideoEndpoint.watchEndpoint &&
       reply.currentVideoEndpoint.watchEndpoint.videoId;
-    var both = versionsOf(id);
-    if (id !== coveredId) coveredId = both && both.VIDEO.id === id ? id : null;
-    var versions = isCoverable(id) && both;
     var controls = reply.transportControls && reply.transportControls.transportControlsRenderer;
-    if (!versions || !controls) return;
-    var isVideo = versions.VIDEO.id === id;
+    if (!id || !controls) return;
+    var versions = versionsOf(id);
+    var isVideo = !!versions && versions.VIDEO.id === id;
+    if (versions) buttonsIn(reply).forEach(function (one) {
+      if (one.type === AV_TOGGLE && one.button && one.button.buttonRenderer) noteFace(isVideo ? 'VIDEO' : 'AUDIO', one.button.buttonRenderer);
+    });
+    // The player may not have said yet what this is. The button then finds out when it's pressed.
+    var isUnknown = !versions && !typeOf(id) && !musicType(reply.currentVideoEndpoint.watchEndpoint) &&
+      !!answers[id] && (!!answers[id].other || answers[id].isMusic);
+    if (!isVideo && !isUnknown) return;
     var hasButton = false;
     buttonsIn(reply).forEach(function (one) {
       if (one.type !== AV_TOGGLE) return;
       var button = one.button && one.button.buttonRenderer;
-      if (button) {
-        noteFace(isVideo ? 'VIDEO' : 'AUDIO', button);
-        if (isVideo) ['text', 'icon'].forEach(function (name) { showFace(button, name); });
-      }
-      if (isVideo) hasButton = coverCommands(one, versions.AUDIO.id) || hasButton;
+      if (button) ['text', 'icon'].forEach(function (name) { showFace(button, name); });
+      hasButton = coverCommands(one, id) || hasButton;
     });
-    if (!isVideo) return;
     // YouTube has none for a video without a song, but it can be covered all the same.
-    if (!hasButton) {
-      controls.promotedActions = [videoButton()].concat((controls.promotedActions || []).filter(function (one) { return one.type !== AV_TOGGLE; }));
+    if (!hasButton && isVideo) {
+      controls.promotedActions = [videoButton(id)].concat((controls.promotedActions || []).filter(function (one) { return one.type !== AV_TOGGLE; }));
     }
     var hasIt = (controls.settingActions || []).some(function (one) { return one.type === MUSIC_DISPLAY; });
     // Without a button, YouTube doesn't draw it.
@@ -1596,34 +1620,45 @@
     });
   }
 
-  function videoButton() {
-    var made = transportButton(AV_TOGGLE, faces.VIDEO, { commandExecutorCommand: coverSteps() });
+  function videoButton(id) {
+    var made = transportButton(AV_TOGGLE, faces.VIDEO, { commandExecutorCommand: coverSteps(id) });
     ['text', 'icon'].forEach(function (name) { showFace(made.button.buttonRenderer, name); });
     return made;
   }
 
   // Shows or hides the cover, whichever it is when you press.
-  function coverSteps() {
+  // What was just asked for. YouTube draws the buttons before the cover has come or gone.
+  var asked = { mode: null, at: 0 };
+
+  function modeNow() {
+    return Date.now() - asked.at < 1500 ? asked.mode : savedMode();
+  }
+
+  function coverSteps(id, own) {
     var steps = {};
     Object.defineProperty(steps, 'commands', {
       enumerable: true,
       get: function () {
+        // A song after all: YouTube's button loads its video.
+        if (own && !isVideoVersion(id) && (typeOf(id) || isShown(document.querySelector('ytlr-audio-player-overlay')))) return [own];
         // The song doesn't change, so no picture is needed.
         if (!change) picture = null;
-        return [{ signalAction: { signal: (isCovered() ? 'VIDEO' : 'AUDIO') + '_MODE' } }];
+        asked = { mode: isCovered() ? 'VIDEO' : 'AUDIO', at: Date.now() };
+        return [{ signalAction: { signal: asked.mode + '_MODE' } }];
       }
     });
     return steps;
   }
 
-  function coverCommands(part, otherId) {
+  function coverCommands(part, id) {
     if (!part || typeof part !== 'object') return false;
-    if (part.watchEndpoint && part.watchEndpoint.videoId === otherId) {
+    if (part.watchEndpoint && part.watchEndpoint.videoId && part.watchEndpoint.videoId !== id) {
+      var own = { watchEndpoint: part.watchEndpoint };
       delete part.watchEndpoint;
-      part.commandExecutorCommand = coverSteps();
+      part.commandExecutorCommand = coverSteps(id, own);
       return true;
     }
-    return Object.keys(part).filter(function (key) { return coverCommands(part[key], otherId); }).length > 0;
+    return Object.keys(part).filter(function (key) { return coverCommands(part[key], id); }).length > 0;
   }
 
   // YouTube moves the focus to Pause when the cover appears. This puts it back on the
@@ -1685,6 +1720,12 @@
   var pageWatcher = new MutationObserver(function () { pageChanged = true; });
 
   function lookNow() {
+    var from = performance.now();
+    lookAround();
+    noteWork(from);
+  }
+
+  function lookAround() {
     if (Date.now() > hurryUntil || !/^#\/watch/.test(window.location.hash)) {
       clearInterval(hurryTimer);
       hurryTimer = null;
@@ -1697,7 +1738,10 @@
       if (!change) showQueue();
       showInfo();
       markButtons();
-    } catch (e) { /* the slower timers go on */ }
+    } catch (e) {
+      // The slower timers go on.
+      lastError = e && e.message;
+    }
     // What this changed itself doesn't count.
     pageWatcher.takeRecords();
     pageChanged = false;
@@ -1873,10 +1917,10 @@
     var hides = !isOver && savedMode() === 'AUDIO' && !isReady;
     if (hides) showStart(id, versions);
     document.documentElement.classList[hides ? 'add' : 'remove']('is-starting');
-    lightPlayer();
-    showInfo();
     if (hides) setTimeout(hideStart, 50);
     else startedAt = 0;
+    lightPlayer();
+    showInfo();
   }
 
   // The player without video is there from the start, with the song's picture until its
@@ -1906,6 +1950,14 @@
     loadCover(id, draw);
   }
 
+  // YouTube's page doesn't allow innerHTML: it throws on a TV from webOS 22 on.
+  function boxWith(id, names) {
+    var box = document.createElement('div');
+    box.id = id;
+    names.forEach(function (name) { box.appendChild(document.createElement(name)); });
+    return box;
+  }
+
   // The title, bar and buttons too, where YouTube will draw its own.
   var startInfo = null;
 
@@ -1924,11 +1976,12 @@
       return;
     }
     if (!startInfo) {
-      startInfo = document.createElement('div');
-      startInfo.id = 'start-info';
-      startInfo.innerHTML = '<b></b><span></span><s></s>' + [6.8, 39.9, 44.6, 50, 55.3, 60, 93.2].map(function (at) {
-        return '<i style="left: ' + at + 'vw"' + (at === 50 ? ' class="main"' : '') + '></i>';
-      }).join('');
+      startInfo = boxWith('start-info', ['b', 'span', 's']);
+      [6.8, 39.9, 44.6, 50, 55.3, 60, 93.2].forEach(function (at) {
+        var button = startInfo.appendChild(document.createElement('i'));
+        button.style.left = at + 'vw';
+        if (at === 50) button.className = 'main';
+      });
     }
     var texts = [(song && song.title) || '', (song && song.artist) || ''];
     [0, 1].forEach(function (i) {
@@ -1947,6 +2000,7 @@
     if (!/^#\/watch/.test(window.location.hash)) return;
     var wasStarting = startedAt;
     startedAt = openedAt = Date.now();
+    if (timing) timing.steps['Page opened'] = openedAt - timing.from;
     if (!wasStarting) hideStart();
   }
 
@@ -1956,7 +2010,12 @@
       var both = queue[i].versions;
       if (both && (both.AUDIO.id === id || both.VIDEO.id === id)) return both;
     }
-    return learned.hasOwnProperty(id) ? learned[id] : undefined;
+    return learned.hasOwnProperty(id) ? learned[id] : learnVersions(id);
+  }
+
+  function isVideoVersion(id) {
+    var both = versionsOf(id);
+    return !!both && both.VIDEO.id === id;
   }
 
   // Only YouTube Music's own lists come with both versions of a song. For other lists, it's
@@ -1968,14 +2027,30 @@
   function readVersions(reply) {
     var to = reply.currentVideoEndpoint && reply.currentVideoEndpoint.watchEndpoint;
     var id = to && to.videoId;
-    if (!id || (versionsOf(id) && !versionsOf(id).isAlone)) return;
-    var item = queued(id);
-    var type = musicType(to) || (item && item.id === id && item.type) || '';
+    if (!id) return;
     var other = null;
     buttonsIn(reply).forEach(function (one) {
       if (one.type === AV_TOGGLE) other = other || otherSong(one.button, id);
     });
-    var isAudio = type ? AUDIO_ONLY.test(type) : other && musicType(other) ? !AUDIO_ONLY.test(musicType(other)) : isSongPage(reply);
+    if (++answerCount > 100) answers = {}, answerCount = 1;
+    answers[id] = { to: to, other: other, isMusic: albums.hasOwnProperty(id) || isMusicPage(reply) };
+    if (learned.hasOwnProperty(id) && learned[id].isAlone && other) delete learned[id];
+    learnVersions(id);
+  }
+
+  // What's needed for that. The player can know later than the page what it's about.
+  var answers = {};
+  var answerCount = 0;
+
+  function learnVersions(id) {
+    if (!answers.hasOwnProperty(id)) return undefined;
+    var to = answers[id].to;
+    var other = answers[id].other;
+    var item = queued(id);
+    var type = typeOf(id) || musicType(to) || (item && item.id === id && item.type) || '';
+    var otherType = other ? typeOf(other.videoId) || musicType(other) : '';
+    if (!type && !otherType) return undefined;
+    var isAudio = type && type !== 'NONE' ? AUDIO_ONLY.test(type) : !!otherType && !AUDIO_ONLY.test(otherType);
     var own = { id: id, command: { watchEndpoint: to } };
     var versions;
     if (other) {
@@ -1986,11 +2061,12 @@
         item.versions = versions;
         item.otherId = item.id === id ? other.id : id;
       }
-    } else if (!isAudio && (/_(OMV|UGC|OFFICIAL_SOURCE_MUSIC)$/.test(type) || (!type && albums.hasOwnProperty(id)))) {
+    } else if (/_(OMV|UGC|OFFICIAL_SOURCE_MUSIC)$/.test(type) || (type === 'NONE' && answers[id].isMusic)) {
       versions = { AUDIO: own, VIDEO: own, isAlone: true };
-    } else return;
+    } else return undefined;
     if (++learnedCount > 300) learned = {}, learnedCount = 1;
     learned[versions.AUDIO.id] = learned[versions.VIDEO.id] = versions;
+    return versions;
   }
 
   function buttonsIn(reply) {
@@ -2549,6 +2625,7 @@
   var parse = JSON.parse;
   JSON.parse = function (text) {
     var value = parse.apply(this, arguments);
+    var from = performance.now();
     try {
       if (value && value.items && value.topbar && String(text).indexOf('guideEntryRenderer') >= 0) {
         tidyMenu(value);
@@ -2556,6 +2633,7 @@
         value.startupBehaviours = (value.startupBehaviours || []).filter(function (b) { return !b.launchToShorts; });
         setTimeout(function () { openMusicAfterSignIn(value); }, 0);
       } else if (value && value.responseContext) {
+        if (value.videoDetails) noteKind(value.videoDetails);
         var login = /"key":"logged_in","value":"([01])"/.exec(stringify(value.responseContext));
         if (login) signedOut = login[1] === '0';
         addSettings(value);
@@ -2575,25 +2653,35 @@
         // chose since, and the queue is read from them.
         if (watch || /"twoColumnRenderer"/.test(text)) delete value.responseContext.maxAgeSeconds;
         if (watch) {
-          removeSuggestions(watch, value);
-          readQueue(watch, value);
-          var opened = ((value.currentVideoEndpoint || {}).watchEndpoint || {}).videoId;
-          readAlbum(value, opened);
-          readVersions(value);
-          startWithVersion(value);
-          answeredAt = Date.now();
-          // YouTube draws the buttons again now, and may hide them.
-          shownAt = 0;
-          answeredFor = ((value.currentVideoEndpoint || {}).watchEndpoint || {}).videoId;
-          // You may just have switched.
-          if (answeredFor && answeredFor === playingId()) noteVersion(answeredFor);
-          coverInstead(watch, value);
-          versionsInstead(watch);
-          moveButtons(watch, value);
-          keepMode(value);
-          noteFollows(watch, answeredFor);
-          noteBackground(value, String(text));
-          hurry();
+          // Each on its own, so that the others go on if YouTube changes what one of them reads.
+          [
+            function () { removeSuggestions(watch, value); },
+            function () { readQueue(watch, value); },
+            function () { readAlbum(value, ((value.currentVideoEndpoint || {}).watchEndpoint || {}).videoId); },
+            function () { readVersions(value); },
+            function () { startWithVersion(value); },
+            function () {
+              answeredAt = Date.now();
+              // YouTube draws the buttons again now, and may hide them.
+              shownAt = 0;
+              answeredFor = ((value.currentVideoEndpoint || {}).watchEndpoint || {}).videoId;
+              // You may just have switched.
+              if (answeredFor && answeredFor === playingId()) noteVersion(answeredFor);
+            },
+            function () { coverInstead(watch, value); },
+            function () { versionsInstead(watch); },
+            function () { moveButtons(watch, value); },
+            function () { keepMode(value); },
+            function () { noteFollows(watch, answeredFor); },
+            function () { noteBackground(value, String(text)); },
+            hurry
+          ].forEach(function (step) {
+            try {
+              step();
+            } catch (e) {
+              lastError = e && e.message;
+            }
+          });
         }
         var moreSongs = value.continuationContents && value.continuationContents.horizontalListContinuation;
         if (moreSongs && moreSongs.items) {
@@ -2602,6 +2690,7 @@
         }
       }
     } catch (e) { /* leave the page as YouTube made it */ }
+    if (busy) noteWork(from);
     return value;
   };
 
@@ -3527,9 +3616,7 @@
 
   function showBigInfo(isEarly) {
     if (!bigInfo) {
-      bigInfo = document.createElement('div');
-      bigInfo.id = 'big-info';
-      bigInfo.innerHTML = '<b></b><span></span><i></i>';
+      bigInfo = boxWith('big-info', ['b', 'span', 'i']);
       document.body.appendChild(bigInfo);
       // So it comes in with the cover the first time too.
       if (bigInfo.offsetHeight < 0) return;
@@ -3648,10 +3735,13 @@
     // Not right away, so it doesn't slow down the start of the song.
     if (!id || id === readyFor || restsAt || player.getCurrentTime() < 3) return;
     readyFor = id;
-    var item = queue.filter(function (one) { return one.otherId && (one.id === id || one.otherId === id); })[0];
-    if (!item) return;
+    var both = versionsOf(id);
+    var other = both && !both.isAlone && (both.AUDIO.id === id ? both.VIDEO : both.AUDIO);
+    var item = other ? null : queue.filter(function (one) { return one.otherId && (one.id === id || one.otherId === id); })[0];
+    if (!other && !item) return;
     ready = [];
-    preload(player, { video_id: item.id === id ? item.otherId : item.id, list: item.list || queueId });
+    preload(player, other ? { video_id: other.id, list: other.list || queueId } :
+      { video_id: item.id === id ? item.otherId : item.id, list: item.list || queueId });
   }
   // The song you stop at or point at in the list is most likely the next one.
   var restsAt = null;
@@ -3993,7 +4083,38 @@
     ready = ready.filter(function (one) { return one !== had; });
     if (chosenTiming() !== '1') return;
     var now = Date.now();
+    watchBusy();
     timing = { id: id, asked: now, from: now - pressedAt < 5000 ? pressedAt : now, had: had && now - had.at, other: !!vars.oauth_token, steps: {} };
+    if (releasedAt >= timing.from) timing.steps['Button let go'] = releasedAt - timing.from;
+  }
+
+  // Only while the times are shown.
+  var releasedAt = 0;
+  var busy = null;
+  window.addEventListener('keyup', function (event) { if (isOK(event)) releasedAt = Date.now(); }, true);
+
+  // Times when the TV could do nothing else, and how much of that was this script reading
+  // YouTube's answers and looking at the page.
+  function watchBusy() {
+    if (busy) return;
+    busy = [];
+    try {
+      // The browser keeps 250 of these, and a few minutes of music need more.
+      performance.setResourceTimingBufferSize(2000);
+      new PerformanceObserver(function (list) { busy = busy.concat(list.getEntries()).slice(-200); }).observe({ entryTypes: ['longtask'] });
+    } catch (e) { /* an older TV doesn't tell */ }
+  }
+
+  var worked = [];
+
+  function noteWork(from) {
+    if (busy) worked = worked.concat({ startTime: from, duration: performance.now() - from }).slice(-400);
+  }
+
+  function sumFrom(list, from, to) {
+    return list.reduce(function (sum, one) {
+      return sum + Math.max(0, Math.min(one.startTime + one.duration, to) - Math.max(one.startTime, from));
+    }, 0);
   }
 
   // What the TV's own player does in the meantime.
@@ -4041,12 +4162,15 @@
     timingBox.textContent = ['Playing after: ' + seconds(Date.now() - one.from),
       'YouTube opened it: ' + seconds(one.asked - one.from),
       'Ready beforehand: ' + (one.had === undefined ? 'no' : 'yes, for ' + seconds(one.had)),
+      'TV busy: ' + seconds(sumFrom(busy || [], zero, zero + one.asked - one.from)) + ' before, ' +
+        seconds(sumFrom(busy || [], zero + one.asked - one.from, performance.now())) + ' after. This app: ' + seconds(sumFrom(worked, zero, performance.now())),
+      'Page details: ' + first(/youtubei\/v1\/next/),
       'Song details: ' + first(/youtubei\/v1\/player/),
       'First music data: ' + first(/videoplayback|initplayback/),
       'Channel sign-in: ' + (one.other ? 'yes' : 'no'),
       'Kind: ' + kindOf(one.id)].concat(Object.keys(one.steps).map(function (name) {
         return name + ': ' + seconds(one.steps[name]);
-      })).join('\n');
+      }), lastError ? 'Error: ' + String(lastError).slice(0, 90) : []).join('\n');
     timingBox.style.display = 'block';
     clearTimeout(timingBox.timer);
     timingBox.timer = setTimeout(function () { timingBox.style.display = 'none'; }, 15000);
