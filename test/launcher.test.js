@@ -1124,6 +1124,102 @@ test('what the player needs is asked for while you are on a song, and the list c
   }
 });
 
+test('a page is asked for while you are on its tile, and kept until something changes it', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const tile = (id) => ({ tileRenderer: { metadata: { tileMetadataRenderer: { title: { simpleText: 'List ' + id } } },
+      onSelectCommand: { clickTrackingParams: 'x', browseEndpoint: { browseId: 'VL' + id } } } });
+    const asked = [];
+    await page.route(/^https:/, (r) => {
+      const url = r.request().url();
+      if (!/youtubei/.test(url)) return r.fulfill({ contentType: 'text/html', body: '<body><div>YouTube</div>' });
+      if (!/browse/.test(url)) return r.fulfill({ json: {} });
+      asked.push(JSON.parse(r.request().postData()).browseId);
+      return r.fulfill({ json: { nr: asked.length, contents: { tvBrowseRenderer: {} } } });
+    });
+    await addUserScript(page);
+    await page.goto('https://www.youtube.com/tv#/browse?c=FEother');
+    const ask = (name, body) => page.evaluate(([to, what]) => new Promise((done) => {
+      const request = new XMLHttpRequest();
+      request.onreadystatechange = () => { if (request.readyState === 4) done(JSON.parse(request.responseText).nr); };
+      request.open('POST', 'https://www.youtube.com/youtubei/v1/' + to + '?t=1', true);
+      request.send(JSON.stringify({ context: { client: {} }, ...what }));
+    }), [name, body]);
+    assert.equal(await ask('browse', { browseId: 'FEother' }), 1);
+    await page.evaluate((r) => JSON.parse(r), JSON.stringify({ responseContext: {}, contents: { list: ['a', 'b', 'c'].map(tile) } }));
+    const stop = (id, time) => page.evaluate(async ([name, ms]) => {
+      document.querySelectorAll('ytlr-tile-renderer').forEach((one) => one.remove());
+      document.body.insertAdjacentHTML('beforeend', '<ytlr-tile-renderer class="zylon-focus"><yt-formatted-string>List ' + name + '</yt-formatted-string></ytlr-tile-renderer>');
+      await new Promise((done) => setTimeout(done, ms));
+    }, [id, time]);
+    const lists = () => asked.filter((id) => /^VL/.test(id));
+    await stop('a', 500);
+    assert.deepEqual(lists(), ['VLa'], 'asked for before you open it');
+    const first = await ask('browse', { browseId: 'VLa' });
+    assert.equal(await ask('browse', { browseId: 'VLa' }), first, 'the same page again, without the wait');
+    assert.deepEqual(lists(), ['VLa']);
+    await stop('b', 40);
+    await stop('c', 500);
+    assert.deepEqual(lists(), ['VLa', 'VLc'], 'not for the tiles on the way');
+    // YouTube's questions about how things go change nothing, adding a song to a list can.
+    await ask('log_event', {});
+    await ask('player', { videoId: 'x' });
+    assert.equal(await ask('browse', { browseId: 'VLa' }), first);
+    await ask('playlist/create', {});
+    assert.notEqual(await ask('browse', { browseId: 'VLa' }), first, 'asked for again after a change');
+    assert.deepEqual(lists(), ['VLa', 'VLc', 'VLa']);
+    await ask('browse', { browseId: 'VLa', continuation: 'more' });
+    assert.equal(lists().length, 4, 'the rest of a list is always asked for');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('the title and list are asked for before the song plays, and nothing of the previous one shows', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: `<body>
+      <div id="ytlr-player__player-container-player"><video></video></div>
+      <ytlr-watch-default class="zylon-focus"><ytlr-progress-bar><div><div></div><div id="line" style="width:50px">.</div></div></ytlr-progress-bar></ytlr-watch-default>` }));
+    await addUserScript(page);
+    await page.goto('https://www.youtube.com/tv#/watch?v=one&list=PL1');
+    await page.evaluate(fakePlayer);
+    // As YouTube waits for a song to play. Any other listener is left alone.
+    const wait = (id) => page.evaluate((name) => {
+      window.asked = [];
+      app.loadVideoByPlayerVars({ video_id: name });
+      const k = () => { asked.push(name); app.removeEventListener('onPlaybackPauseAtStart', l); };
+      const l = function () { k(); };
+      const other = function (a) { asked.push('other ' + a); };
+      app.addEventListener('onPlaybackPauseAtStart', other);
+      app.addEventListener('onPlaybackPauseAtStart', l);
+      window.leave = () => app.removeEventListener('onPlaybackPauseAtStart', l);
+    }, id);
+    const asked = () => page.evaluate(() => asked);
+    const line = () => page.evaluate(() => document.querySelector('#line').offsetWidth);
+    const plays = () => page.evaluate(() => tell('onStateChange', 1));
+    assert.equal(await line(), 50);
+    await wait('two');
+    assert.deepEqual([await asked(), await line()], [[], 0], 'the sound goes first');
+    await page.waitForTimeout(900);
+    assert.deepEqual(await asked(), [], 'nor while the TV still lets go of the old song');
+    await page.evaluate(() => document.querySelector('video').dispatchEvent(new Event('loadstart')));
+    await page.waitForTimeout(500);
+    assert.deepEqual(await asked(), ['two'], 'once, though it still does not play');
+    await plays();
+    await page.waitForTimeout(700);
+    assert.deepEqual([await asked(), await line()], [['two'], 50], 'the bar is back when it plays');
+    await wait('three');
+    await page.evaluate(() => { leave(); document.querySelector('video').dispatchEvent(new Event('loadstart')); });
+    await page.waitForTimeout(900);
+    assert.deepEqual(await asked(), [], 'not when YouTube no longer waits for it');
+  } finally {
+    await browser.close();
+  }
+});
+
 // YouTube's player, as far as the script uses it.
 function fakePlayer() {
   window.calls = [];
@@ -1134,6 +1230,7 @@ function fakePlayer() {
   window.tell = (type, what) => { if (type === 'onStateChange') state = what; (listeners[type] || []).forEach((l) => l(what)); };
   window.api = {
     addEventListener: (type, listener) => (listeners[type] = listeners[type] || []).push(listener),
+    removeEventListener: (type, listener) => { listeners[type] = (listeners[type] || []).filter((l) => l !== listener); },
     getPlayerState: () => state, getVideoData: () => ({ video_id: playing }), getCurrentTime: () => now, getDuration: () => 100,
     loadVideoByPlayerVars: (v) => { calls.push([v.video_id, v.audio_only ? 'sound' : 'picture', v.start].join(' ').trim()); playing = v.video_id; state = 3; },
     stopVideo: () => {}, pauseVideo: () => {}, playVideo: () => {}, seekTo: () => {}, setInline: () => {}, mute: () => {},
