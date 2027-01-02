@@ -1270,7 +1270,8 @@ test('the music goes on while you browse, with the next songs, and back in the p
     await key(412);
     assert.deepEqual(await calls(), ['pause', 'play', 'seek 0']);
 
-    // The bar looks for room at the top of the page. The screen is 1280 wide, so 1% is 12.8.
+    // It's in the menu, between the account and the first page. YouTube has two kinds of menu.
+    // The screen is 1280 wide, so 1% is 12.8.
     const placed = async (html) => {
       await page.evaluate((inner) => {
         const box = document.getElementById('container') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'container' }));
@@ -1278,29 +1279,64 @@ test('the music goes on while you browse, with the next songs, and back in the p
       }, html);
       await page.waitForTimeout(900);
       return page.evaluate(() => {
+        const place = (one) => { const r = one.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), Math.round(r.width)]; };
+        const entries = [...document.querySelectorAll('ytlr-guide-account-entry-renderer, ytlr-guide-entry-renderer')];
         const b = document.getElementById('now-playing');
-        window.barTop = b.offsetTop;
-        const title = document.querySelector('.title');
-        return [Math.round(b.offsetLeft), Math.round(b.offsetLeft + b.offsetWidth), b.className.trim(), !!title && getComputedStyle(title).opacity === '0'];
+        return { bar: place(b), entries: entries.map(place), name: b.className.trim(), names: getComputedStyle(b.children[1]).visibility };
       });
     };
-    const at = (name, left, width, extra = '', top = 50, height = 48) =>
-      `<${name} ${extra} style="position:fixed;display:block;left:${left}px;top:${top}px;width:${width}px;height:${height}px">x</${name}>`;
-    const chips = [470, 650, 800, 930, 1100].map((left) => at('yt-button-container', left, 120, '', 56)).join('');
-    const logo = at('ytlr-logo-entity', 1120, 100);
-    let [from, to, name] = await placed(at('ytlr-text-box', 400, 400) + logo);
-    assert.ok(from >= 800 && to <= 1120 && name === '', 'between the search field and the logo');
-    let hidden;
-    [from, to, name, hidden] = await placed(`<ytlr-tv-secondary-nav-renderer>${at('yt-formatted-string', 140, 250, 'class="title"')}${chips}</ytlr-tv-secondary-nav-renderer>`);
-    assert.ok(to <= 470 && to > 440 && to - from > 280 && hidden, "left of the library's first button, in place of its title");
-    assert.equal(await page.evaluate(() => barTop), 56, 'at the same height as the buttons');
-    [from, to, name, hidden] = await placed(`<ytlr-two-column-renderer>${at('ytlr-playlist-video-list-renderer', 640, 600, '', 0, 700)}</ytlr-two-column-renderer>`);
-    assert.ok(to <= 640 && name === '', "not over a playlist's songs");
-    [, , name] = await placed([100, 400, 700, 1000].map((left) => at('ytlr-tile-renderer', left, 280, '', -40, 300)).join(''));
-    assert.equal(name, 'away', 'aside when covers are everywhere');
-    await placed('');
+    const entry = (name, focus, style = 'position:relative') => `<ytlr-guide-entry-renderer class="${focus}" style="display:block;height:52px;${style}">${name}</ytlr-guide-entry-renderer>`;
+    const account = '<ytlr-guide-account-entry-renderer style="display:block;height:52px;position:relative">Me</ytlr-guide-account-entry-renderer>';
+    const menu = (focus, inner) => `<ytlr-guide-response class="${focus}" style="display:block;position:absolute;left:0;top:42px;width:100px;height:600px">${inner}</ytlr-guide-response>`;
+    // The entries are 36 pixels down in this one, or 10 when it's open.
+    const list = (focus) => menu(focus, account + `<div><yt-virtual-list style="display:block;position:relative;height:500px;padding-top:${focus ? 10 : 36}px">
+      ${entry('Home', focus)}${entry('Search', '')}</yt-virtual-list></div>`);
+    const simple = (focus) => menu(focus, `<yt-focus-container style="display:block;position:relative;height:600px">
+      ${entry('Home', focus)}${entry('Search', '')}${entry('Settings', '', 'position:absolute;bottom:10px')}</yt-focus-container>`);
+    for (const [kind, isOpen, html] of [['list', false, list('')], ['list', true, list('zylon-focus')], ['simple', false, simple('')], ['simple', true, simple('zylon-focus')]]) {
+      const { bar: [top, bottom, width], entries, name, names } = await placed(html);
+      const what = kind + (isOpen ? ' open ' : ' closed ') + JSON.stringify([top, bottom, entries]);
+      const at = kind === 'list' ? 1 : 0;
+      assert.ok(!at || top >= entries[0][1], 'below the account: ' + what);
+      assert.ok(bottom <= entries[at][0] && entries[at][0] - bottom < 12, 'above the first page: ' + what);
+      assert.equal(name, '');
+      assert.equal(names, isOpen ? 'visible' : 'hidden', 'its names come with the menu');
+      assert.equal(width > 250, isOpen);
+      if (!at) assert.equal(entries[2][0], 42 + 600 - 10 - 52, 'Settings stays');
+    }
+    assert.equal(await page.evaluate(() => document.querySelector('#now-playing circle + circle').getAttribute('stroke-dasharray')), '5.0 100');
 
-    // Up from the top of a page selects the bar. OK goes back, without starting the song again.
+    // The arrows go through it: Home, the button, Pause, and your account above it.
+    await placed(list('zylon-focus'));
+    await page.evaluate(() => {
+      window.keys = [];
+      document.addEventListener('keydown', (e) => keys.push(e.keyCode));
+    });
+    const inMenu = async (code) => { await key(code); return page.evaluate(() => [document.getElementById('now-playing').className.trim(), keys.splice(0).join()]); };
+    const focusOn = (name) => page.evaluate((name) => document.querySelectorAll('ytlr-guide-response *').forEach((one) => one.classList.toggle('zylon-focus', one.nodeName === name)), name);
+    assert.deepEqual(await inMenu(38), ['song', '']);
+    assert.deepEqual(await inMenu(40), ['', ''], 'Down: back on Home');
+    assert.deepEqual(await inMenu(40), ['', '40'], "and on, which is YouTube's");
+    await inMenu(38);
+    assert.deepEqual(await inMenu(39), ['pause', '']);
+    assert.deepEqual(await inMenu(37), ['song', '']);
+    assert.deepEqual(await inMenu(38), ['', '38'], 'Up: YouTube goes on to your account');
+    await focusOn('YTLR-GUIDE-ACCOUNT-ENTRY-RENDERER');
+    assert.deepEqual(await inMenu(38), ['', '38']);
+    assert.deepEqual(await inMenu(40), ['song', ''], 'Down from your account');
+    assert.deepEqual(await inMenu(40), ['', '40'], 'YouTube goes on to Home');
+    await inMenu(40);
+    await inMenu(39);
+    assert.deepEqual(await inMenu(39), ['', '39'], 'Right of Pause is the page');
+    await inMenu(40);
+    await page.evaluate(() => document.querySelector('ytlr-guide-response').classList.remove('zylon-focus'));
+    await page.waitForTimeout(50);
+    assert.equal(await page.evaluate(() => document.getElementById('now-playing').className.trim()), '', 'not without the menu open');
+    assert.deepEqual(await calls(), []);
+
+    // Playlists and artists have no menu. There, Up from the top of the page selects it.
+    // OK goes back, without starting the song again.
+    assert.equal((await placed('')).name, 'alone');
     await page.evaluate(() => {
       document.body.insertAdjacentHTML('beforeend', '<ytlr-tile-renderer class="zylon-focus">A song</ytlr-tile-renderer>');
       heard.length = 0;
@@ -1308,15 +1344,15 @@ test('the music goes on while you browse, with the next songs, and back in the p
     const selected = () => page.evaluate(() => document.getElementById('now-playing').className.trim());
     const up = async () => { await key(38); await page.waitForTimeout(450); };
     await up();
-    assert.equal(await selected(), 'song');
+    assert.equal(await selected(), 'alone song');
     await key(39);
-    assert.equal(await selected(), 'pause');
+    assert.equal(await selected(), 'alone pause');
     await key(13);
     assert.deepEqual(await calls(), ['pause']);
     await page.evaluate(() => { const e = new Event('keyup', { bubbles: true }); e.keyCode = 13; document.body.dispatchEvent(e); });
     await key(415);
     await key(40);
-    assert.equal(await selected(), '', 'Down goes back to the page');
+    assert.equal(await selected(), 'alone', 'Down goes back to the page');
     await up();
     await calls();
     await key(13);

@@ -2888,6 +2888,11 @@
   // A little too far, and back.
   var SPRING = 'cubic-bezier(.3, 1.5, .5, 1)';
 
+  // What plays, in the menu, when it shows its names.
+  function openBar(part) {
+    return ['.menu-open #now-playing', '#now-playing.song', '#now-playing.pause'].map(function (one) { return one + part; }).join();
+  }
+
   function glass(selector, rules) {
     return '.liquid-glass ' + selector + ' { ' + rules.replace(/;|$/g, ' !important;') + ' }';
   }
@@ -2924,37 +2929,69 @@
     'ytlr-progress-bar [dir=ltr] > span, yt-icon-button > div yt-formatted-string { color: #fff !important }' +
     // What plays while you browse. The video keeps its size, so its quality doesn't drop.
     '.plays-behind ytlr-player#player-container { display: block !important; visibility: hidden !important }' +
-    '#now-playing { display: none; position: fixed; z-index: 5; top: 3.45vw; right: 15vw; width: 23vw; height: 3.75vw;' +
-    'box-sizing: border-box; padding: .35vw 3.9vw 0 4.1vw; border-radius: 1.9vw; cursor: pointer;' +
-    'background: rgba(52, 52, 60, .96); color: #fff; font-family: Roboto, sans-serif; line-height: 1.5vw }' +
-    // The rest of the page steps back while the bar is selected.
-    '.plays-behind body::after { content: ""; position: fixed; z-index: 4; left: 0; top: 0; width: 100%; height: 100%;' +
-    ' background: #000; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s, visibility .2s }' +
-    '.plays-behind.bar-focus body::after { opacity: .5; visibility: visible }' +
-    '#now-playing { transition: transform .2s ' + EASE + ', opacity .2s, box-shadow .15s }' +
-    '[data-under-bar] { opacity: 0 !important }' +
+    // In line with YouTube's entries: 4.0625vw high, with their icons 4.0625vw from the side.
+    '#now-playing { display: none; position: fixed; z-index: 5; left: 1.72vw; width: 4.7vw; height: 4.0625vw; box-sizing: border-box; cursor: pointer;' +
+    ' border-radius: .85vw; color: #fff; font-family: Roboto, "Noto Sans", Arial, sans-serif }' +
+    '.plays-behind #now-playing { display: block }' +
+    openBar('') + ' { width: 23.1vw } .plays-behind #now-playing.away { opacity: 0; pointer-events: none }' +
+    // YouTube's entries make room for it, in both kinds of menu.
+    '.is-lively ytlr-guide-response yt-virtual-list, .is-lively ytlr-guide-response > yt-focus-container > ytlr-guide-entry-renderer { transition: transform .3s ' + EASE + ' }' +
+    '.plays-behind ytlr-guide-response yt-virtual-list { transform: translateY(2.2vw) }' +
+    '.plays-behind ytlr-guide-response.zylon-focus yt-virtual-list { transform: translateY(4.25vw) }' +
+    '.plays-behind ytlr-guide-response > yt-focus-container > ytlr-guide-entry-renderer:not([style*=bottom]) { transform: translateY(4.45vw) }' +
+    // The cover, the bars on it and how far the song is around it.
+    '#now-playing > i, #now-playing > em { position: absolute; left: .84vw; top: .53vw; width: 3vw; height: 3vw; border-radius: 50% }' +
+    '#now-playing > i { background: #222 center / cover }' +
+    '#now-playing > em { display: -webkit-flex; display: flex; -webkit-justify-content: center; justify-content: center; -webkit-align-items: flex-end; align-items: flex-end;' +
+    ' box-sizing: border-box; padding-bottom: .83vw; background: rgba(0, 0, 0, .45) }' +
+    '#now-playing s { width: .28vw; height: 1.35vw; margin: 0 .1vw; border-radius: .14vw; background: #fff; transform: scaleY(.55); transform-origin: 50% 100% }' +
+    '#now-playing s:nth-child(2) { transform: none } #now-playing s:nth-child(3) { transform: scaleY(.75) } #now-playing s:nth-child(4) { transform: scaleY(.4) }' +
+    '#now-playing.paused s:nth-child(n) { transform: scaleY(.2); opacity: .8 }' +
+    '#now-playing > svg { position: absolute; left: .46vw; top: .15vw; width: 3.76vw; height: 3.76vw; transform: rotate(-90deg); pointer-events: none }' +
+    '#now-playing circle { fill: none; stroke: currentColor; stroke-opacity: .22; stroke-width: 1.7 }' +
+    '#now-playing circle + circle { stroke: #ff2d55; stroke-opacity: 1; stroke-linecap: round }' +
+    // The names and Pause come with the menu.
+    '#now-playing > b, #now-playing > span, #now-playing > u { position: absolute; left: 4.75vw; right: 4.1vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;' +
+    ' opacity: 0; visibility: hidden; transform: translateX(-1.2vw) }' +
+    '#now-playing > b { top: .45vw; font-size: 1.3vw; line-height: 1.7vw; font-weight: 500 }' +
+    '#now-playing > span { top: 2.1vw; font-size: 1.05vw; line-height: 1.4vw }' +
+    '#now-playing > u { left: auto; right: .6vw; top: .53vw; width: 3vw; height: 3vw; border-radius: 50% }' +
+    openBar(' > b') + ', ' + openBar(' > u') + ' { opacity: 1; visibility: visible; transform: none }' +
+    openBar(' > span') + ' { opacity: .7; visibility: visible; transform: none }' +
+    '#now-playing > u::before { content: ""; position: absolute; top: .95vw; left: 1vw; width: .35vw; height: 1.1vw; border: solid; border-width: 0 .33vw }' +
+    '#now-playing.paused > u::before { left: 1.1vw; top: .85vw; width: 0; height: 0; border-width: .65vw 0 .65vw 1.05vw; border-color: transparent; border-left-color: inherit }' +
+    '#now-playing.pause > u { background: #fff; color: #0f0f0f }' +
+    // Selected: as YouTube's entries look then, which has to look as if it's not.
+    '#now-playing.song { background: #f1f1f1; color: #0f0f0f }' +
+    '.bar-focus ytlr-guide-response .zylon-focus, .bar-focus ytlr-guide-entry-renderer.zylon-focus > div > div, .bar-focus ytlr-guide-response .zylon-focus * { background-color: transparent !important; color: #f1f1f1 !important }' +
+    '.bar-focus.bar-focus ytlr-guide-entry-renderer.zylon-focus > div > div { background: none !important; box-shadow: none !important }' +
+    // On pages without the menu: only the cover, in the corner.
+    '#now-playing.alone { border-radius: 2.03vw }' +
+    '#now-playing.alone.song, #now-playing.alone.pause { background: rgba(44, 44, 54, .96); color: #fff }' +
+    '#now-playing.alone.song { box-shadow: 0 0 0 .25vw #fff }' +
+    '[dir=rtl] #now-playing { left: auto; right: 1.72vw }' +
+    '[dir=rtl] #now-playing > i, [dir=rtl] #now-playing > em { left: auto; right: .84vw } [dir=rtl] #now-playing > svg { left: auto; right: .46vw }' +
+    '[dir=rtl] #now-playing > b, [dir=rtl] #now-playing > span { left: 4.1vw; right: 4.75vw } [dir=rtl] #now-playing > u { right: auto; left: .6vw }' +
+    // Moving: only what the TV's graphics chip does by itself.
+    '@keyframes beat { 0%, 100% { transform: scaleY(.25) } 20% { transform: scaleY(.85) } 40% { transform: scaleY(.45) } 60% { transform: none } 80% { transform: scaleY(.6) } }' +
+    '@keyframes bar-comes { from { opacity: 0; transform: translateX(-3vw) } }' +
+    '@keyframes cover-comes { from { opacity: 0; transform: scale(.5) rotate(-60deg) } }' +
+    '.is-lively.plays-behind #now-playing { animation: bar-comes .4s ' + EASE + ' }' +
+    '.is-lively #now-playing > i { animation: cover-comes .45s ' + EASE + ' }' +
+    '.is-lively #now-playing > i, .is-lively #now-playing > em, .is-lively #now-playing > svg { transition: transform .25s ' + SPRING + ' }' +
+    '.is-lively #now-playing > b, .is-lively #now-playing > span, .is-lively #now-playing > u { transition: opacity .2s, transform .25s ' + EASE + ', visibility .2s, background-color .15s }' +
+    '.is-lively #now-playing:not(.paused) s { animation: beat 1.1s ease-in-out infinite }' +
+    '.is-lively #now-playing:not(.paused) s:nth-child(2) { animation-duration: .9s; animation-delay: -.5s }' +
+    '.is-lively #now-playing:not(.paused) s:nth-child(3) { animation-duration: 1.3s; animation-delay: -.2s }' +
+    '.is-lively #now-playing:not(.paused) s:nth-child(4) { animation-duration: 1s; animation-delay: -.8s }' +
+    '.is-lively #now-playing.paused s { transition: transform .3s, opacity .3s }' +
+    '.is-lively #now-playing.song > i, .is-lively #now-playing.song > em { transform: scale(1.1) } .is-lively #now-playing.song > svg { transform: rotate(-90deg) scale(1.1) }' +
     'ytlr-search-keyboard { opacity: 0 !important; pointer-events: none }' +
     '.search-chosen ytlr-search-text-box ytlr-text-box { box-shadow: 0 0 0 .25vw #f1f1f1 !important }' +
     '#search-field { display: none; position: fixed; z-index: 96; box-sizing: border-box; margin: 0; padding: 0 1.7vw; border: 0; outline: 0; ' +
     'background: #26262c; color: #fff; font: 500 1.9vw Roboto, sans-serif; box-shadow: 0 0 0 .25vw #f1f1f1 }' +
     '#load-times { display: none; position: fixed; z-index: 99; right: 2vw; bottom: 2vw; padding: 1vw 1.4vw; border-radius: .8vw; white-space: pre; ' +
     'background: rgba(0, 0, 0, .85); color: #fff; font: 1.3vw/1.5 Roboto, sans-serif }' +
-    '#now-playing.away { opacity: 0; transform: translateY(-2vw); pointer-events: none }' +
-    '#now-playing.song { box-shadow: 0 0 0 .25vw #fff } .bar-focus #now-playing { transform: scale(1.05) }' +
-    '@keyframes bar-comes { from { opacity: 0; transform: translateY(-1.5vw) } }' +
-    '.plays-behind #now-playing { display: block; animation: bar-comes .3s ' + EASE + ' }' +
-    '#now-playing > b, #now-playing > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }' +
-    '#now-playing.small > b, #now-playing.small > span, #now-playing.small > div { display: none }' +
-    '#now-playing > b { font-size: 1.15vw; font-weight: 500 } #now-playing > span { font-size: 1vw; color: #aaa }' +
-    '#now-playing > i { position: absolute; top: .475vw; left: .6vw; width: 2.8vw; height: 2.8vw; border-radius: 50%; background: #222 center / cover }' +
-    '#now-playing > u { position: absolute; top: .375vw; right: .5vw; width: 3vw; height: 3vw; border-radius: 50%; transition: background-color .15s, box-shadow .15s }' +
-    '#now-playing.pause > u { background: rgba(255, 255, 255, .3); box-shadow: 0 0 0 .2vw #fff }' +
-    '#now-playing > u::before { content: ""; position: absolute; top: .95vw; left: 1vw; width: .35vw; height: 1.1vw; border: solid #fff; border-width: 0 .33vw }' +
-    '#now-playing.paused > u::before { left: 1.1vw; top: .85vw; width: 0; height: 0; border-width: .65vw 0 .65vw 1.05vw; border-color: transparent transparent transparent #fff }' +
-    '#now-playing > div { position: absolute; bottom: .2vw; left: 4.1vw; right: 3.9vw; height: .15vw; background: rgba(255, 255, 255, .2) }' +
-    '#now-playing > div > s { display: block; height: 100%; background: #f03; transform: scaleX(0); transform-origin: 0 0 }' +
-    '[dir=rtl] #now-playing > div > s { transform-origin: 100% 0 }' +
-    '[dir=rtl] #now-playing { right: auto; left: 15vw }' +
     // The queue as a list, when YouTube plays only the audio.
     '.is-switching ytlr-audio-player-overlay > div:last-child { transition: transform .3s ' + EASE + ' }' +
     '.has-queue ytlr-audio-player-overlay > div:last-child { transform: translateX(-22vw) }' +
@@ -2983,7 +3020,6 @@
     '.is-starting ytlr-pivot { opacity: 0 !important }' +
     // YouTube's messages stay for seconds, and would be over the list. Below it is room.
     '.has-queue yt-overlay-toast-renderer { margin-top: 43.2vw }' +
-    '.plays-behind yt-overlay-toast-renderer { margin-top: 8.4vw }' +
     '#start-cover { display: none; position: fixed; z-index: 97; left: 18.65vw; top: 15.3vw; width: 18.75vw; height: 18.75vw; border-radius: .7vw; background: #222 center / cover; pointer-events: none }' +
     '[dir=rtl] #start-cover { left: auto; right: 18.65vw }' +
     '.is-starting.has-queue #start-cover { display: block }' +
@@ -3152,8 +3188,9 @@
     '.liquid-glass ytlr-guide-response > div[idomkey]:first-of-type::before, .liquid-glass ytlr-guide-response > div:nth-last-of-type(2)::before { content: ""; position: absolute; top: 1.2vw; bottom: 1.2vw; left: .8vw; right: -.35vw;' +
     ' border-radius: 2vw; background: ' + SHINE + ', rgba(30, 30, 38, .34); box-shadow: ' + RIM + ', 0 .6vw 2.4vw rgba(0, 0, 0, .25); transition: opacity .2s }' +
     '.liquid-glass ytlr-guide-response.zylon-focus > div[idomkey]:first-of-type::before, .liquid-glass ytlr-guide-response:not(.zylon-focus) > div:nth-last-of-type(2)::before { opacity: 0 }' +
-    glass('#now-playing', 'background: ' + SHINE + ', rgba(44, 44, 54, .82); box-shadow: ' + RIM + ', 0 .4vw 1.6vw rgba(0, 0, 0, .3)') +
-    glass('#now-playing.song', 'box-shadow: 0 0 0 .25vw #fff') +
+    glass('#now-playing.song:not(.alone)', FOCUSED + '; border-radius: 1.4vw; color: #fff') +
+    glass('#now-playing.alone.song', 'background: ' + SHINE + ', rgba(44, 44, 54, .9)') +
+    glass('#now-playing.alone.pause', 'background: ' + SHINE + ', rgba(44, 44, 54, .9); box-shadow: ' + RIM) +
     glass('#start-info > i:not(.main)', ON_VIDEO) +
     glass('#queue .playing', 'background: ' + SHINE + ', rgba(255, 255, 255, .06); box-shadow: ' + RIM) +
     // With animations there's a wider one behind it, for a soft edge.
@@ -4568,32 +4605,79 @@
     window.location.hash = '#/watch?v=' + behind.id + (behind.list ? '&list=' + behind.list : '');
   }
 
-  // What plays, at the top of the page.
-  var movedAt = 0;
-  var placeTimer;
-  function noteMove() {
-    movedAt = Date.now();
-    clearTimeout(placeTimer);
-    placeTimer = setTimeout(function () { if (behind) showBar(); }, 350);
-  }
-  window.addEventListener('keydown', noteMove, true);
-  window.addEventListener('wheel', noteMove, true);
-  window.addEventListener('hashchange', noteMove);
+  // What plays, in the menu on the left: its cover, with bars that move while it's on. It isn't
+  // one of YouTube's entries, as YouTube opens a page as soon as you reach one of those.
   var bar = null;
   var barCover = null;
+  var isInMenu = false;
+  // YouTube's own dialogs and menus, which it shouldn't cover.
+  var ON_TOP = /OVERLAY|POPUP|DIALOG/;
+  var menuSeen = null;
+  var menuWatcher = new MutationObserver(noteMenu);
+
+  function noteMenu() {
+    var isOpen = menuHasFocus();
+    document.documentElement.classList[isOpen ? 'add' : 'remove']('menu-open');
+    if (!isOpen && isInMenu) selectBar(null);
+  }
+
+  // The menu if it's there: playlists and artists don't have it.
+  function theMenu() {
+    var menu = document.querySelector('ytlr-guide-response');
+    if (menu !== menuSeen) {
+      menuWatcher.disconnect();
+      menuSeen = menu;
+      if (menu) menuWatcher.observe(menu, { attributes: true, attributeFilter: ['class'] });
+      noteMenu();
+    }
+    return menu && menu.offsetHeight ? menu : null;
+  }
+
+  // YouTube has two kinds of menu: a list with your account above it, or only entries, with
+  // Settings at the bottom of the screen.
+  function firstEntry(menu) {
+    var list = menu.querySelector('yt-virtual-list');
+    return Array.prototype.filter.call((list || menu).querySelectorAll('ytlr-guide-entry-renderer'), function (one) {
+      return !one.style.bottom;
+    }).sort(function (one, other) {
+      return one.getBoundingClientRect().top - other.getBoundingClientRect().top;
+    })[0];
+  }
+
+  // Its place without movement: YouTube slides the entries when the menu opens.
+  function topOf(element) {
+    var top = 0;
+    for (; element; element = element.offsetParent) top += element.offsetTop;
+    return top;
+  }
+
+  function placeBar() {
+    var menu = theMenu();
+    var first = menu && firstEntry(menu);
+    var unit = window.innerWidth / 100;
+    isInMenu = !!first;
+    var top = Math.round(!first ? 1.2 * unit : topOf(menu.querySelector('yt-virtual-list') || first) + .4 * unit) + 'px';
+    if (bar.style.top !== top) bar.style.top = top;
+  }
 
   function showBar() {
     var show = !!behind && !isWatching() && !!document.body;
     document.documentElement.classList[show ? 'add' : 'remove']('plays-behind');
-    if (!show) {
-      hideTitle(null);
-      return selectBar(null);
-    }
+    if (!show) return selectBar(null);
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'now-playing';
-      ['i', 'b', 'span', 'u', 'div'].forEach(function (name) { bar.appendChild(document.createElement(name)); });
-      bar.lastChild.appendChild(document.createElement('s'));
+      ['i', 'b', 'span', 'u', 'em'].forEach(function (name) { bar.appendChild(document.createElement(name)); });
+      for (var i = 0; i < 4; i++) bar.lastChild.appendChild(document.createElement('s'));
+      // How far the song is, around the cover. All the way around is 100.
+      var ring = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      ring.setAttribute('viewBox', '0 0 36 36');
+      for (i = 0; i < 2; i++) {
+        var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        [['cx', 18], ['cy', 18], ['r', 15.9155]].forEach(function (one) { circle.setAttribute(one[0], one[1]); });
+        ring.appendChild(circle);
+      }
+      bar.appendChild(ring);
       document.body.appendChild(bar);
     }
     var item = queued(behind.id) || {};
@@ -4605,15 +4689,27 @@
     // Which song a video is of can become known while it plays.
     if (barCover !== smallCover(behind.id)) {
       barCover = smallCover(behind.id);
-      parts[0].style.backgroundImage = 'url(' + barCover + ')';
+      // A new one, so that it comes in again.
+      var cover = document.createElement('i');
+      cover.style.backgroundImage = 'url(' + barCover + ')';
+      bar.replaceChild(cover, parts[0]);
     }
-    // Not in the middle of a movement.
-    if (selected !== 'song' && selected !== 'pause' && Date.now() - movedAt > 300) placeBar();
-    var name = (tube.getPlayerState() === 2 ? 'paused ' : '') + (selected || (barIsAway ? 'away' : '')) + (bar.offsetWidth < window.innerWidth * .125 ? ' small' : '');
+    placeBar();
+    var now = focusNow();
+    var name = [tube.getPlayerState() === 2 && 'paused', !isInMenu && 'alone', now && ON_TOP.test(now.path) && 'away', selected].filter(Boolean).join(' ');
     if (bar.className !== name) bar.className = name;
     var all = isNew ? tube.getDuration() : 0;
-    parts[4].firstChild.style.transform = 'scaleX(' + (all > 0 ? Math.min(1, tube.getCurrentTime() / all) : 0).toFixed(4) + ')';
+    var done = (all > 0 ? Math.min(100, 100 * tube.getCurrentTime() / all) : 0).toFixed(1) + ' 100';
+    var ringNow = parts[5].lastChild;
+    if (ringNow.getAttribute('stroke-dasharray') !== done) ringNow.setAttribute('stroke-dasharray', done);
   }
+
+  // When the page has come, which can be without the menu.
+  var placeTimer;
+  window.addEventListener('hashchange', function () {
+    clearTimeout(placeTimer);
+    placeTimer = setTimeout(function () { if (behind) showBar(); }, 200);
+  });
 
   ['mousedown', 'mouseup', 'click'].forEach(function (type) {
     window.addEventListener(type, function (event) {
@@ -4626,133 +4722,9 @@
     }, true);
   });
 
-  // Everything at the top of the page that it shouldn't cover.
-  var AT_TOP = ['ytlr-logo-entity', 'ytlr-search-bar yt-focus-container', 'ytlr-text-box', 'yt-button-container', 'ytlr-thumbnail-details',
-    'ytlr-tile-renderer', 'ytlr-lockup-view-model', 'yt-formatted-string', 'yt-keyboard-key', 'yt-icon'].map(function (name) {
-    return 'body #container ' + name;
-  }).join();
-  var HIGH = 3.75;
-  var barIsAway = false;
-
-  function thingsAtTop(unit, isRtl) {
-    var things = [];
-    var known = new Map();
-    Array.prototype.forEach.call(document.querySelectorAll(AT_TOP), function (one) {
-      var place = one.getBoundingClientRect();
-      if (place.bottom <= 0 || place.top > 9 * unit || !place.width || !place.height || place.width > 80 * unit) return;
-      var from = (isRtl ? 100 * unit - place.right : place.left) / unit;
-      var to = from + place.width / unit;
-      // YouTube's messages are gone again soon, and go below the bar.
-      if (to < 0 || from > 100 || (one.closest && one.closest('yt-overlay-toast-renderer'))) return;
-      var area = getComputedStyle(one).visibility !== 'hidden' && seenIn(one, known);
-      if (!area || place.bottom <= area.top || place.top >= area.bottom) return;
-      var isButton = one.nodeName === 'YT-BUTTON-CONTAINER';
-      things.push({ from: from, to: to, top: Math.max(place.top, area.top) / unit, bottom: Math.min(place.bottom, area.bottom) / unit, isButton: isButton,
-        title: !isButton && one.nodeName === 'YT-FORMATTED-STRING' && isTitle(one) ? one : null });
-    });
-    // The songs of a playlist move up there, so it stays above the cover.
-    var songs = document.querySelector('body #container ytlr-two-column-renderer ytlr-playlist-video-list-renderer');
-    var edge = songs && songs.getBoundingClientRect();
-    if (edge && edge.width) things.push({ from: (isRtl ? 100 * unit - edge.right : edge.left) / unit, to: 100, top: 0, bottom: 100 });
-    return things.sort(function (one, other) { return one.from - other.from; });
-  }
-
-  // The name of the library, left of its buttons. The menu says it, too.
-  function isTitle(element) {
-    for (; element; element = element.parentElement) {
-      if (/^(YT-BUTTON-CONTAINER|YTLR-BUTTON|YTLR-TILE-RENDERER|YTLR-SHELF-RENDERER|YTLR-TV-SURFACE-CONTENT-RENDERER)$/.test(element.nodeName)) return false;
-      if (element.nodeName === 'YTLR-TV-SECONDARY-NAV-RENDERER') return true;
-    }
-    return false;
-  }
-
-  function hideTitle(title) {
-    Array.prototype.forEach.call(document.querySelectorAll('[data-under-bar]'), function (one) {
-      if (one !== title) one.removeAttribute('data-under-bar');
-    });
-    if (title && !title.hasAttribute('data-under-bar')) title.setAttribute('data-under-bar', '');
-  }
-
-  // The part of the screen's height where it can be seen, as YouTube cuts off rows you've
-  // passed. Things share most of what they're in, so that's looked up once.
-  function seenIn(element, known) {
-    if (!element || element === document.documentElement) return { top: 0, bottom: window.innerHeight };
-    if (known.has(element)) return known.get(element);
-    var area = seenIn(element.parentElement, known);
-    var looks = area && getComputedStyle(element);
-    if (area && looks.opacity === '0' && !element.hasAttribute('data-under-bar')) area = null;
-    else if (area && looks.overflowY !== 'visible' && element !== document.body) {
-      var place = element.getBoundingClientRect();
-      area = { top: Math.max(area.top, place.top), bottom: Math.min(area.bottom, place.bottom) };
-      if (area.bottom <= area.top) area = null;
-    }
-    known.set(element, area);
-    return area;
-  }
-
-  // The free places at a height, from the menu to the other side.
-  function freeAt(top, things, least) {
-    var at = HAS_MENU.test(window.location.hash) ? 9.5 : 4;
-    var free = [];
-    things.concat({ from: 96.5, to: 100, top: 0, bottom: 100 }).forEach(function (one) {
-      if (one.bottom < top - 0.3 || one.top > top + HIGH + 0.9) return;
-      if (one.from - 1.3 - at >= least) free.push({ from: at, to: one.from - 1.3, before: one });
-      at = Math.max(at, one.to + 1.3);
-    });
-    return free;
-  }
-
-  // Between the search field and YouTube's logo, or else where there's room: before the
-  // library's buttons, for example. It steps aside when covers are all over its place.
-  function placeBar() {
-    var isRtl = document.body.dir === 'rtl';
-    var unit = window.innerWidth / 100;
-    var things = thingsAtTop(unit, isRtl);
-    var found = null;
-    // Nothing there yet: it stays where it was.
-    if (!things.length) {
-      barIsAway = false;
-      return;
-    }
-    var title = things.filter(function (one) { return one.title; })[0];
-    var others = title ? things.filter(function (one) { return !one.title; }) : things;
-    var look = function (top, among, least, beforeButtons) {
-      if (found) return;
-      var free = freeAt(top, among, least);
-      found = free.filter(function (one) { return one.before.isButton; })[0] || (!beforeButtons && free[free.length - 1]) || null;
-      if (!found) return;
-      found.top = top;
-      found.title = among !== things && title.from < found.to && title.to > found.to - 23 ? title.title : null;
-    };
-    look(3.45, things, 18, !!title);
-    if (title) look(3.45, others, 13, true);
-    look(3.45, things, 13);
-    look(1.4, things, 13);
-    // Room for the cover and the button only.
-    look(3.45, things, 8);
-    look(1.4, things, 8);
-    // In line with the library's buttons, which aren't at the same height as the search field.
-    var button = found && (found.before.isButton ? found.before : things.filter(function (one) {
-      return one.isButton && one.top < found.top + HIGH && one.bottom > found.top;
-    })[0]);
-    var level = button && (button.top + button.bottom - HIGH) / 2;
-    var hasRoom = button && freeAt(level, found.title ? others : things, 8).some(function (one) { return one.from <= found.from && one.to >= found.to; });
-    if (hasRoom) found.top = level;
-    barIsAway = !found;
-    hideTitle(found && found.title);
-    if (!found) return;
-    var width = Math.min(23, found.to - found.from);
-    var side = isRtl ? 'left' : 'right';
-    var place = { top: found.top, width: width };
-    place[side] = 100 - found.to;
-    Object.keys(place).forEach(function (name) {
-      var value = Math.round(place[name] * unit) + 'px';
-      if (bar.style[name] !== value) bar.style[name] = value;
-    });
-  }
-
-  // Selecting it with the arrows: Up from the top of a page, or Right from the search field.
-  // YouTube doesn't know about the bar, so it doesn't get the keys meanwhile.
+  // Selecting it with the arrows: it's between your account and the first page in the menu.
+  // YouTube doesn't know about it, so it doesn't get the keys meanwhile, and its own focus
+  // stays where it was: just above or below.
   var selected = null;
   var okIsDown = false;
 
@@ -4761,34 +4733,24 @@
     selected = part;
     document.documentElement.classList[part ? 'add' : 'remove']('bar-focus');
     if (part) showBar();
-    else if (bar) bar.className = bar.className.replace(/\b(song|pause)\b/, '');
+    else if (bar) bar.className = bar.className.replace(/ ?\b(song|pause)\b/, '');
   }
 
-  function middleOf(place) {
-    return place.left + place.width / 2;
+  function moveOn(code) {
+    selectBar(null);
+    pressing = true;
+    press(code);
+    pressing = false;
   }
 
-  // Whether what has YouTube's focus is on that side of the bar.
-  function isThatWay(code) {
-    var focused = focusNow();
-    return !!focused && (middleOf(focused.element.getBoundingClientRect()) - middleOf(bar.getBoundingClientRect())) * (code === LEFT ? -1 : 1) > 0;
+  function middleOf(element) {
+    var place = element.getBoundingClientRect();
+    return place.top + place.height / 2;
   }
 
-  // Whether the bar is the next thing on that side, in a row of buttons. YouTube would pass it:
-  // from the library's first button, for example, it goes on to the menu.
-  function isBeside(code) {
-    var before = focusNow();
-    if (!before || !bar || barIsAway || /GUIDE|OVERLAY|POPUP|DIALOG/.test(before.path)) return false;
-    if (!/^(YT-BUTTON-CONTAINER|YTLR-BUTTON)$/.test(before.element.nodeName) && !/SEARCH-BAR/.test(before.path)) return false;
-    var to = bar.getBoundingClientRect();
-    var from = before.element.getBoundingClientRect();
-    var side = code === LEFT ? -1 : 1;
-    var isLevel = function (place) { return place.width > 0 && place.top < to.bottom && place.bottom > to.top; };
-    if (!isLevel(from) || !to.width || (middleOf(to) - middleOf(from)) * side <= 0) return false;
-    return !Array.prototype.some.call(document.querySelectorAll('body #container yt-button-container, body #container ytlr-tile-renderer, body #container ytlr-text-box'), function (one) {
-      var place = one.getBoundingClientRect();
-      return !one.contains(before.element) && !before.element.contains(one) && isLevel(place) && isShown(one) &&
-        (middleOf(place) - middleOf(from)) * side > 0 && (middleOf(to) - middleOf(place)) * side > 0;
+  function hasAccount() {
+    return Array.prototype.some.call(menuSeen.querySelectorAll('ytlr-guide-account-entry-renderer, ytlr-guide-entry-renderer'), function (one) {
+      return one.offsetHeight > 0 && middleOf(one) < middleOf(bar);
     });
   }
 
@@ -4812,10 +4774,14 @@
         if (type === 'keyup') okIsDown = false;
         return;
       }
-      if (!behind || isWatching() || pressing) return;
+      if (!behind || isWatching() || pressing || !bar) return;
       var forward = document.body.dir === 'rtl' ? LEFT : RIGHT;
+      var before = focusNow();
       if (selected) {
-        if (code !== 13 && (code < LEFT || code > DOWN) && BACK.indexOf(code) < 0) return;
+        var isBack = BACK.indexOf(code) >= 0;
+        // Back is for the menu.
+        if (isBack && isInMenu) return selectBar(null);
+        if (code !== 13 && !isBack && (code < LEFT || code > DOWN)) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         if (type === 'keyup') return;
@@ -4823,32 +4789,32 @@
           okIsDown = true;
           if (selected === 'pause') remote(179);
           else openPlayer();
-        } else if (code === forward && selected === 'song') selectBar('pause');
-        else if (selected === 'pause' && code === LEFT + RIGHT - forward) selectBar('song');
-        else if (code === LEFT || code === RIGHT) {
-          // On to what's beside it, or back to where you came from.
-          var isBack = isThatWay(code);
-          if (!isBack && code === forward) return;
-          selectBar(null);
-          if (!isBack) press(code);
-        } else if (code !== UP) selectBar(null);
+        } else if (code === forward) {
+          if (selected === 'song') selectBar('pause');
+          else if (isInMenu) moveOn(code);
+        } else if (code === LEFT || code === RIGHT) selectBar('song');
+        else if (!isInMenu) {
+          if (code !== UP) selectBar(null);
+        } else if (before && (middleOf(before.element) > middleOf(bar)) !== (code === UP)) selectBar(null);
+        else if (code === DOWN || hasAccount()) moveOn(code);
         showBar();
         return;
       }
-      if (type !== 'keydown' || event.repeat || code < LEFT || code > RIGHT) return;
-      if (code !== UP && isBeside(code)) {
+      if (type !== 'keydown' || code < LEFT || code > DOWN || !before) return;
+      if (isInMenu) {
+        if (!menuHasFocus() || code === LEFT || code === RIGHT) return;
+        var first = firstEntry(menuSeen);
+        if (code === UP ? !first || !(first === before.element || first.contains(before.element)) : middleOf(before.element) > middleOf(bar)) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         selectBar('song');
         return;
       }
-      if (code !== UP && code !== forward) return;
-      var before = focusNow();
-      if (!before || /GUIDE|OVERLAY|POPUP|DIALOG/.test(before.path) || (code === forward && !/SEARCH-BAR/.test(before.path))) return;
-      // It's the bar's turn if YouTube has nowhere to go.
+      if (event.repeat || code === forward || code === DOWN || ON_TOP.test(before.path)) return;
+      // Without the menu, it's the button's turn if YouTube has nowhere to go.
       setTimeout(function () {
         var after = focusNow();
-        if (behind && !isWatching() && !selected && after && after.element === before.element && after.about === before.about) selectBar('song');
+        if (behind && !isWatching() && !selected && !isInMenu && after && after.element === before.element && after.about === before.about) selectBar('song');
       }, 300);
     }, true);
   });
@@ -4892,7 +4858,10 @@
     var edge = menu && menu.getBoundingClientRect();
     var inside = hasMenu && (isRtl ? event.clientX > edge.left : event.clientX < edge.right);
     if (!inside) {
-      if (openedByPointer && hasMenu && menuHasFocus()) press(isRtl ? LEFT : RIGHT);
+      if (openedByPointer && hasMenu && menuHasFocus()) {
+        selectBar(null);
+        press(isRtl ? LEFT : RIGHT);
+      }
       openedByPointer = waitForExit = false;
     } else if (!waitForExit && !menuHasFocus()) {
       // A row can be scrolled far to the right.
